@@ -69,7 +69,7 @@ enum Views {
         ViewPreset(id: "planMain", label: "Plan: main", symbol: "square.grid.3x3", roof: false, loft: false, cam: .plan(.main)),
         ViewPreset(id: "planLoft", label: "Plan: loft", symbol: "square.grid.3x3.topleft.filled", roof: false, loft: true, cam: .plan(.loft)),
         ViewPreset(id: "outside", label: "Whole unit", symbol: "house", roof: false, loft: nil,
-                   cam: .orbit(from: SIMD3(-240, 470, 700), at: SIMD3(116, 20, 185), fov: 40)),
+                   cam: .orbit(from: SIMD3(-307, 540, 874), at: SIMD3(116, 20, 185), fov: 40)),
         ViewPreset(id: "living", label: "Living room", symbol: "sofa", roof: true, loft: true,
                    cam: .standing(at: SIMD3(92, 60, 96), looking: SIMD3(150, 42, 236), fov: 80)),
         ViewPreset(id: "kitchen", label: "Kitchen", symbol: "refrigerator", roof: true, loft: true,
