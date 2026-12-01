@@ -39,9 +39,9 @@ enum PlanPDF {
         text("The Chalet: \(l.name)", 18, .bold).draw(at: CGPoint(x: 36, y: 22))
         let df = DateFormatter(); df.dateStyle = .medium
         text("Measured in feet and inches. Front wall at the bottom. Printed \(df.string(from: Date())).", 9, .regular, .darkGray).draw(at: CGPoint(x: 36, y: 46))
-        let s: CGFloat = 1.72  // points per inch
-        drawFloor(.main, l, rules, origin: CGPoint(x: 52, y: 92), s: s, title: "Main floor")
-        drawFloor(.loft, l, rules, origin: CGPoint(x: 52 + 210 * s + 70, y: 92), s: s, title: "Loft")
+        let s: CGFloat = 1.5  // points per inch
+        drawFloor(.main, l, rules, origin: CGPoint(x: 56, y: 100), s: s, title: "Main floor")
+        drawFloor(.loft, l, rules, origin: CGPoint(x: 56 + 210 * s + 60, y: 100), s: s, title: "Loft")
         // scale bar
         let y: CGFloat = 588, x0: CGFloat = 52
         let ctx = UIGraphicsGetCurrentContext()!
@@ -95,9 +95,21 @@ enum PlanPDF {
             }
             let hull = rules.hull(p), size = rules.size(p)
             let center = P(hull.cx, hull.cz)
-            if p.kind != "plant" && hull.w * Double(s) > 30 {
-                drawCentered(text(p.name, 6.2, .semibold), at: CGPoint(x: center.x, y: center.y - 4))
-                drawCentered(text("\(feetInches(size.w)) × \(feetInches(size.d))", 5.6, .regular, .darkGray), at: CGPoint(x: center.x, y: center.y + 4))
+            if p.kind != "plant" {
+                let name = text(p.name, 6.2, .semibold), dims = text("\(feetInches(size.w)) × \(feetInches(size.d))", 5.6, .regular, .darkGray)
+                let wPts = CGFloat(hull.w) * s, dPts = CGFloat(hull.d) * s
+                let need = max(name.size().width, dims.size().width) + 4
+                if need <= wPts && dPts >= 18 {
+                    drawCentered(name, at: CGPoint(x: center.x, y: center.y - 4))
+                    drawCentered(dims, at: CGPoint(x: center.x, y: center.y + 4))
+                } else if need <= dPts && wPts >= 18 {
+                    // tall, narrow pieces: label along their length
+                    ctx.saveGState(); ctx.translateBy(x: center.x, y: center.y); ctx.rotate(by: -.pi / 2)
+                    drawCentered(name, at: CGPoint(x: 0, y: -4)); drawCentered(dims, at: CGPoint(x: 0, y: 4))
+                    ctx.restoreGState()
+                } else if dims.size().width + 2 <= wPts {
+                    drawCentered(dims, at: center)
+                }
             }
         }
         // outlets

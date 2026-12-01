@@ -877,6 +877,16 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         } else {
             sun.look(at: .zero, from: SIMD3(1.5, 6, 2.5), relativeTo: nil)
         }
+        if arMode == .off {
+            // daylight fades through dusk; at night the sky goes dark and the lamps carry the room
+            let k = max(0, min(1, (pos.elevation + 6) / 12))
+            arView.environment.lighting.intensityExponent = Float(-2.6 + (sky == nil ? 2.35 : 2.95) * k)
+            if let sky, k > 0.45 {
+                arView.environment.background = .skybox(sky)
+            } else {
+                arView.environment.background = .color(UIColor(red: CGFloat(0.04 + 0.5 * k), green: CGFloat(0.06 + 0.55 * k), blue: CGFloat(0.13 + 0.55 * k), alpha: 1))
+            }
+        }
         let warm = max(0, min(1, (20 - up) / 20))
         sun.light.color = UIColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
         sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(1800 + 6500 * min(1, up / 35)))

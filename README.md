@@ -11,12 +11,18 @@ Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model o
 - **Shopping & budget**: add a real product with its exact size, price and link; it appears in 3D at that size. Totals against a budget.
 - **Layouts**: save copies to try ideas, undo/redo, export/import as JSON.
 - **AR**: full size in the real Chalet (tap the two front corners to line it up), one piece at real size anywhere, or a dollhouse on a table.
+- **The real setting** (32 Winding Path, from the satellite view): neighbour units on both rows, golf green and bunkers, trees, parking lot, road. The Sun panel's "Front window and patio face" switch (golf course / parking lot) turns the surroundings and the sun.
+- **Walk**: joystick walk-through at eye height (5′ 4″), no walking through walls or furniture, upstairs/downstairs.
+- **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater clearance, loft headroom, cords, outlet loads, and the widest walking path between rooms with its narrowest point (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
+- **Share**: a dimensioned floor plan PDF of both floors with the piece list and fit check (`PlanPDF.swift`), or a picture of the current view.
+- **Picked products**: LIKIMIO Cal king bed, extendable marble dining table and tufted chairs, modelled from the listings' dimension drawings (builders in `tools/pieces.js`).
 
 ## Files
 ```
 project.yml             XcodeGen spec (the .xcodeproj is generated, not committed)
 Model/                  the 3D model: manifest.json + models.bin + texN.png
 tools/                  export_native.js + pieces.js: how Model/ was made from the web model
+                        (export_native.js also builds the surroundings: site_build + site_env; Model/sky.png is the sky)
 Chalet/Model            Layout.swift (data), Catalog.swift (parts and sizes), Rules.swift (bumps,
                         clearances, snapping, cords, loads), PlannerStore.swift (saving, undo)
 Chalet/Scene            MeshLibrary.swift (builds RealityKit meshes), Camera.swift (views, sun),
