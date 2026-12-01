@@ -10,8 +10,10 @@ enum PlanPDF {
         do {
             try r.writePDF(to: url) { ctx in
                 ctx.beginPage()
+                UIColor.white.setFill(); ctx.fill(page)
                 drawPlans(l, rules: rules, in: page)
                 ctx.beginPage()
+                UIColor.white.setFill(); ctx.fill(page)
                 drawList(l, rules: rules, fit: fit, in: page)
             }
             return url
@@ -80,6 +82,7 @@ enum PlanPDF {
         }
         // pieces (rugs first)
         let pieces = l.pieces.filter { $0.floor == f }.sorted { ($0.kind == "rug" ? 0 : 1) < ($1.kind == "rug" ? 0 : 1) }
+        var labels: [() -> Void] = []
         for p in pieces {
             guard let inf = rules.info(p) else { continue }
             let a = p.rot * .pi / 180, c = cos(a), sn = sin(a)
@@ -95,7 +98,7 @@ enum PlanPDF {
             }
             let hull = rules.hull(p), size = rules.size(p)
             let center = P(hull.cx, hull.cz)
-            if p.kind != "plant" {
+            if p.kind != "plant" { labels.append {
                 let name = text(p.name, 6.2, .semibold), dims = text("\(feetInches(size.w)) × \(feetInches(size.d))", 5.6, .regular, .darkGray)
                 let wPts = CGFloat(hull.w) * s, dPts = CGFloat(hull.d) * s
                 let need = max(name.size().width, dims.size().width) + 4
@@ -110,8 +113,9 @@ enum PlanPDF {
                 } else if dims.size().width + 2 <= wPts {
                     drawCentered(dims, at: center)
                 }
-            }
+            } }
         }
+        labels.forEach { $0() }
         // outlets
         for ol in l.outlets where ol.floor == f {
             let pt = P(ol.x, ol.z)
