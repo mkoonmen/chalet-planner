@@ -1,0 +1,490 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: Add furniture
+
+struct AddSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+    @State private var floor: Floor = .main
+    @State private var custom = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Picker("Floor", selection: $floor) {
+                        ForEach(Floor.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Button { custom = true } label: {
+                        Label("Something specific: enter its exact size", systemImage: "ruler")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                            .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    ForEach(Catalog.groups) { group in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(group.id, systemImage: group.symbol).font(.headline)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+                                ForEach(group.keys, id: \.self) { key in
+                                    if let inf = store.catalog.catalogInfo(key) { tile(key, inf) }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("Add furniture")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .sheet(isPresented: $custom) { ProductForm(store: store, scene: scene, floor: floor, shopping: false) { dismiss() } }
+        }
+        .onAppear { floor = scene.activeFloor }
+    }
+
+    private func tile(_ key: String, _ inf: ModelInfo) -> some View {
+        Button {
+            if floor == .loft && !scene.loftVisible { scene.setLoft(true) }
+            store.addPiece(catalogKey: key, floor: floor, at: scene.centerPoint(on: floor))
+            dismiss()
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(inf.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                Text("\(feetInches(inf.w)) × \(feetInches(inf.d))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                if inf.watts > 0 { Text("plugs in · \(Int(inf.watts)) W").font(.caption2).foregroundStyle(.orange) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            .padding(10)
+            .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A real product (or anything with a known size): name, look, exact size, price, link.
+struct ProductForm: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @State var floor: Floor
+    let shopping: Bool
+    var done: () -> Void = {}
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var look = "sofa3"
+    @State private var w = ""
+    @State private var d = ""
+    @State private var h = ""
+    @State private var price = ""
+    @State private var link = ""
+    @State private var shop = ""
+    @State private var watts = ""
+
+    private var allKeys: [String] {
+        var seen = Set<String>()
+        return Catalog.groups.flatMap { $0.keys }.filter { seen.insert($0).inserted }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("What is it? (e.g. West Elm Harmony sofa)", text: $name)
+                    Picker("Looks like", selection: $look) {
+                        ForEach(allKeys, id: \.self) { k in Text(store.catalog.catalogInfo(k)?.name ?? k).tag(k) }
+                    }
+                    Picker("Floor", selection: $floor) { ForEach(Floor.allCases) { Text($0.label).tag($0) } }
+                }
+                Section("Size in inches (from the product page)") {
+                    numberRow("Width", $w)
+                    numberRow("Depth", $d)
+                    numberRow("Height", $h)
+                }
+                Section("Shopping") {
+                    numberRow("Price ($)", $price)
+                    TextField("Link to the product", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Store", text: $shop)
+                    numberRow("Plugs in (watts)", $watts)
+                }
+            }
+            .navigationTitle(shopping ? "Something to buy" : "Exact size")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Add") { add() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty) }
+            }
+            .onChange(of: look) { fillDefaults() }
+            .onAppear(perform: fillDefaults)
+        }
+    }
+
+    private func fillDefaults() {
+        guard let inf = store.catalog.catalogInfo(look) else { return }
+        w = String(format: "%.0f", inf.w)
+        d = String(format: "%.0f", inf.d)
+        h = String(format: "%.0f", inf.h)
+        if watts.isEmpty || Double(watts) == 0 { watts = inf.watts > 0 ? String(Int(inf.watts)) : "" }
+    }
+
+    private func numberRow(_ label: String, _ text: Binding<String>) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            TextField("0", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 120)
+        }
+    }
+
+    private func add() {
+        let inf = store.catalog.catalogInfo(look)
+        let size = (Double(w) ?? inf?.w ?? 24, Double(d) ?? inf?.d ?? 24, Double(h) ?? inf?.h ?? 24)
+        if floor == .loft && !scene.loftVisible { scene.setLoft(true) }
+        if let p = store.addPiece(catalogKey: look, floor: floor, at: scene.centerPoint(on: floor), name: name.trimmingCharacters(in: .whitespaces),
+                                  size: size, price: Double(price), link: link.isEmpty ? nil : link,
+                                  status: shopping ? .toBuy : .own) {
+            store.updatePiece(p.id, undoable: false) { piece in
+                piece.store = shop.isEmpty ? nil : shop
+                if let wv = Double(watts) { piece.watts = wv }
+            }
+        }
+        dismiss()
+        done()
+    }
+}
+
+// MARK: Outlets and wiring
+
+struct OutletsSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let l = store.current, rules = store.rules, loads = rules.loads(l)
+        let plugged = l.pieces.filter { $0.watts > 0 }
+        let over = l.outlets.filter { (loads[$0.id]?.watts ?? 0) > Plan.circuitLimit }
+        NavigationStack {
+            List {
+                Section {
+                    Toggle("Show outlets and cords", isOn: Binding(get: { scene.outletsVisible }, set: { scene.setOutletsVisible($0) }))
+                    Button {
+                        let f = scene.activeFloor
+                        store.addOutlet(floor: f, near: scene.centerPoint(on: f) ?? (105, f == .main ? 117 : 66))
+                        dismiss()
+                    } label: { Label("Add an outlet", systemImage: "plus.circle") }
+                } footer: {
+                    Text("Outlets and switches are placed from your move-in photos. Tap a dot in the 3D view to see what's on it, or drag it along the wall. Blue cords reach; red ones are past a 6 ft cord.")
+                }
+                Section("What plugs in where") {
+                    ForEach(plugged) { p in
+                        let c = rules.cord(p, in: l)
+                        let long = (c?.length ?? 999) > Plan.cordLength
+                        Button {
+                            store.selection = .piece(p.id)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.name).font(.subheadline.weight(.semibold))
+                                    Text("\(Int(p.watts)) W · \(p.floor.label) → \(c?.outlet.label ?? "no outlet on this floor")").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(c.map { feetInches($0.length) } ?? "—").font(.subheadline.weight(.bold)).monospacedDigit()
+                                    .foregroundStyle(long ? Color.red : Color.primary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Section("Load on each outlet") {
+                    ForEach(l.outlets.filter { $0.kind.powered }) { o in
+                        let w = loads[o.id]?.watts ?? 0
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(o.label).font(.subheadline)
+                                if o.guess { Text("unconfirmed").font(.caption2).foregroundStyle(.purple) }
+                                Spacer()
+                                Text("\(Int(w)) W").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(w > Plan.circuitLimit ? Color.red : Color.primary)
+                            }
+                            ProgressView(value: min(1, w / Plan.circuitLimit)).tint(w > Plan.circuitLimit ? .red : (w > 1000 ? .orange : .green))
+                            if let n = loads[o.id]?.names, !n.isEmpty { Text(n.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary) }
+                        }
+                    }
+                }
+                Section {
+                    if over.isEmpty {
+                        Label("No outlet is over the safe load for a 15 amp circuit.", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                    } else {
+                        Label("Too much on \(over.map(\.label).joined(separator: ", ")). Move something to an outlet on another wall.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    }
+                } header: { Text("Check") }
+                Section("Wiring notes for this unit") {
+                    Text("The sofa wall has no outlets, so lamps by the sofa need a cord from the front-wall outlets in the corner.")
+                    Text("The loft outlet on the back wall sits behind the bed headboard; leave a gap or use a flat plug.")
+                    Text("Give the grow tent its own outlet. Keep space heaters off any outlet the grow tent or an AC uses.")
+                    Text("Don't run cords under rugs or across the stairs. Ask the landlord which outlets share a breaker before plugging in a heater.")
+                }
+                .font(.footnote)
+            }
+            .navigationTitle("Outlets & wiring")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: Shopping and budget
+
+struct ShopSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+    @State private var adding = false
+
+    var body: some View {
+        let l = store.current
+        let toBuy = l.pieces.filter { $0.status == .toBuy }, bought = l.pieces.filter { $0.status == .bought }
+        let toBuyTotal = toBuy.compactMap(\.price).reduce(0, +), boughtTotal = bought.compactMap(\.price).reduce(0, +)
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        Text("Budget")
+                        Spacer()
+                        TextField("$0", value: Binding(get: { store.current.budget }, set: { v in store.update(undoable: false) { $0.budget = v } }), format: .currency(code: "USD"))
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 140)
+                    }
+                    total("Still to buy", toBuyTotal, toBuy.filter { $0.price == nil }.count)
+                    total("Already bought", boughtTotal, 0)
+                    if let b = l.budget, b > 0 {
+                        let left = b - toBuyTotal - boughtTotal
+                        HStack {
+                            Text(left >= 0 ? "Left after everything" : "Over budget by").font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text(money(abs(left))).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(left >= 0 ? Color.green : Color.red)
+                        }
+                        ProgressView(value: min(1, (toBuyTotal + boughtTotal) / b)).tint(left >= 0 ? .green : .red)
+                    }
+                }
+                Section {
+                    Button { adding = true } label: { Label("Add something I'm shopping for", systemImage: "plus.circle.fill") }
+                } footer: {
+                    Text("Put in the size from the product page and it shows up in the 3D at that exact size, so you can see if it fits before you buy.")
+                }
+                list("To buy", toBuy)
+                list("Bought", bought)
+                if toBuy.isEmpty && bought.isEmpty {
+                    Section { Text("Nothing on the list yet. Add a product, or open any piece and set its status to To buy.").font(.footnote).foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle("Shopping & budget")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .sheet(isPresented: $adding) { ProductForm(store: store, scene: scene, floor: scene.activeFloor, shopping: true) { dismiss() } }
+        }
+    }
+
+    private func total(_ label: String, _ v: Double, _ missing: Int) -> some View {
+        HStack {
+            Text(label)
+            if missing > 0 { Text("(\(missing) without a price)").font(.caption).foregroundStyle(.secondary) }
+            Spacer()
+            Text(money(v)).monospacedDigit().font(.subheadline.weight(.semibold))
+        }
+    }
+
+    @ViewBuilder private func list(_ title: String, _ items: [Piece]) -> some View {
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items) { p in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).font(.subheadline.weight(.semibold))
+                            let s = store.rules.size(p)
+                            Text("\(feetInches(s.w)) × \(feetInches(s.d))\(p.store.map { " · " + $0 } ?? "")").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if let price = p.price { Text(money(price)).monospacedDigit().font(.subheadline) }
+                        if let s = p.link, let url = URL(string: s), url.scheme != nil {
+                            Link(destination: url) { Image(systemName: "safari") }.buttonStyle(.borderless)
+                        }
+                        Menu {
+                            ForEach(PieceStatus.allCases) { st in
+                                Button(st.label) { store.updatePiece(p.id) { $0.status = st } }
+                            }
+                            Button("Show it") { store.selection = .piece(p.id); dismiss() }
+                        } label: { Image(systemName: "ellipsis.circle") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Layouts
+
+struct LayoutsSheet: View {
+    @ObservedObject var store: PlannerStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var renaming: Layout?
+    @State private var newName = ""
+    @State private var importing = false
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(store.layouts) { l in
+                        Button { store.switchTo(l.id); dismiss() } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(l.name).font(.body.weight(.semibold))
+                                    Text("\(l.pieces.count) pieces · changed \(l.updated.formatted(.relative(presentation: .named)))").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if l.id == store.currentID { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .swipeActions {
+                            if store.layouts.count > 1 { Button("Delete", role: .destructive) { store.deleteLayout(l.id) } }
+                            Button("Rename") { newName = l.name; renaming = l }.tint(.blue)
+                        }
+                    }
+                } footer: { Text("Swipe a layout to rename or delete it.") }
+                Section {
+                    Button { store.duplicateCurrent(named: store.current.name + " (copy)"); dismiss() } label: {
+                        Label("Save a copy to try something new", systemImage: "plus.square.on.square")
+                    }
+                    Button { store.newOriginal(named: "Move-in layout \(store.layouts.count + 1)"); dismiss() } label: {
+                        Label("Start over from the move-in layout", systemImage: "arrow.counterclockwise")
+                    }
+                }
+                Section {
+                    if let url = store.exportFile() {
+                        ShareLink(item: url) { Label("Export all layouts (JSON)", systemImage: "square.and.arrow.up") }
+                    }
+                    Button { importing = true } label: { Label("Import layouts", systemImage: "square.and.arrow.down") }
+                    if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                } footer: {
+                    Text("Layouts are plain JSON, also saved in Files › On My iPhone › Chalet, so any AI can read or edit them.")
+                }
+            }
+            .navigationTitle("Layouts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .alert("Rename layout", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Name", text: $newName)
+                Button("Save") { if let r = renaming { store.rename(r.id, to: newName) }; renaming = nil }
+                Button("Cancel", role: .cancel) { renaming = nil }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url):
+                    let ok = url.startAccessingSecurityScopedResource()
+                    defer { if ok { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let n = try store.importLayouts(from: Data(contentsOf: url))
+                        message = "Imported \(n) layout\(n == 1 ? "" : "s")."
+                    } catch {
+                        message = "That file isn't a Chalet layout."
+                    }
+                case .failure:
+                    message = "Couldn't open that file."
+                }
+            }
+        }
+    }
+}
+
+// MARK: AR
+
+struct ARSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                option("Full size, in the Chalet", "house.fill",
+                       "On move-in day: stand in the living room, tap the two front corners, and your layout appears in the real rooms at true size. Walk around it and move pieces.") {
+                    scene.startAR(.fullSize)
+                }
+                option("One piece at real size", "sofa.fill",
+                       store.selection?.pieceID != nil ? "Puts the selected piece on any floor, life size. Good for checking a sofa before you buy it."
+                                                       : "Select a piece first (tap it), then come back here.") {
+                    scene.startAR(.piece)
+                }
+                .disabled(store.selection?.pieceID == nil)
+                option("Dollhouse on a table", "cube.fill",
+                       "The whole Chalet shrunk down onto a table. Pinch to resize, twist to turn, and move furniture with your finger.") {
+                    scene.startAR(.dollhouse)
+                }
+            }
+            .navigationTitle("See it in AR")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func option(_ title: String, _ symbol: String, _ text: String, _ go: @escaping () -> Void) -> some View {
+        Button {
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { go() }
+        } label: {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: symbol).font(.title2).frame(width: 34).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(text).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct ARControls: View {
+    @ObservedObject var scene: SceneController
+    @ObservedObject var store: PlannerStore
+
+    var body: some View {
+        VStack {
+            Text(scene.arHint)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+            Spacer()
+            HStack(spacing: 10) {
+                if scene.arMode == .fullSize && !scene.arPlaced {
+                    Chip("hand.tap", "Not there yet? Just place it") { scene.arQuickPlace() }
+                }
+                if scene.arMode == .fullSize && scene.arPlaced {
+                    Chip(scene.arWalls ? "square.dashed" : "square", scene.arWalls ? "Hide walls" : "Show walls") { scene.setARWalls(!scene.arWalls) }
+                }
+                if let id = store.selection?.pieceID, scene.arPlaced, scene.arMode != .piece {
+                    Chip("rotate.right", "Turn 90°") { store.updatePiece(id) { $0.rot = ($0.rot + 90).truncatingRemainder(dividingBy: 360) } }
+                }
+                Spacer()
+                Button { scene.stopAR() } label: {
+                    Text("Done").font(.headline).padding(.horizontal, 22).padding(.vertical, 12)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+    }
+}

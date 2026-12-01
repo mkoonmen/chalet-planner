@@ -1,0 +1,42 @@
+name: Build check
+
+# Every push: compile for iPhone, run the tests, take Simulator screenshots,
+# and publish the results to the ci-results branch so they can be read without GitHub's API.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode (the image's default stable release)
+        run: xcodebuild -version | tee -a ci-summary.txt
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+
+      - name: Compile for iPhone
+        run: ci/build-device.sh
+
+      - name: Tests and screenshots on the Simulator
+        run: ci/shots.sh
+
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/publish.sh

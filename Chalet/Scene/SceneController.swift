@@ -1,0 +1,1018 @@
+import Foundation
+import RealityKit
+import ARKit
+import UIKit
+import Combine
+import simd
+
+enum ARMode: String, Equatable {
+    case off, fullSize, piece, dollhouse
+}
+
+/// A label or button the SwiftUI layer draws on top of the 3D view.
+struct OverlayItem: Identifiable, Equatable {
+    enum Kind: Equatable { case outlet, gap, measure }
+    let id: String
+    var kind: Kind
+    var point: CGPoint
+    var text: String = ""
+    var outletKind: OutletKind = .outlet
+    var warn = false
+    var selected = false
+    var guess = false
+}
+
+@MainActor
+private final class PieceNode {
+    let wrap = Entity()
+    let model: Entity
+    let modelKey: String
+    var outline: Entity?
+    var outlineKey = ""
+    init(model: Entity, key: String) {
+        self.model = model
+        self.modelKey = key
+        wrap.addChild(model)
+    }
+}
+
+/// Owns the RealityKit view: the Chalet, the furniture, the camera, touches, the sun and AR.
+@MainActor
+final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDelegate {
+    let arView: ARView
+    let store: PlannerStore
+    private(set) var lib: MeshLibrary?
+
+    // what SwiftUI shows
+    @Published var loaded = false
+    @Published var loadError: String?
+    @Published var overlay: [OverlayItem] = []
+    @Published var viewID = "outside"
+    @Published var loftVisible = true
+    @Published var outletsVisible = true
+    @Published var measuring = false
+    @Published var measureText = ""
+    @Published var arMode: ARMode = .off
+    @Published var arHint = ""
+    @Published var arPlaced = false
+    @Published var arWalls = false
+    @Published var sunMinutes: Double = 14 * 60
+    @Published var sunDate = Date()
+    @Published var sunSummary = ""
+    @Published var dragging = false
+    @Published var snapped = false
+
+    // scene graph (apartment inches inside `home`)
+    private let world = AnchorEntity(world: .zero)
+    private let home = Entity()
+    private let shellMain = Entity(), shellLoft = Entity(), roof = Entity(), ext = Entity()
+    private let mainLevel = Entity(), loftLevel = Entity()
+    private let guides = Entity()
+    private let outletsRoot = Entity(), cordsRoot = Entity()
+    private var ground: ModelEntity?
+    private var arFloor: ModelEntity?
+    private let sun = DirectionalLight()
+    private let fill = DirectionalLight()
+    private var lamps: [PointLight] = []
+    private let camera = PerspectiveCamera()
+    private let cameraAnchor = AnchorEntity(world: .zero)
+    private var nodes: [String: PieceNode] = [:]
+    private var outletNodes: [String: Entity] = [:]
+    private var lastOutlets: [Outlet] = []
+    private var cordNodes: [String: (ModelEntity, ModelEntity)] = [:]
+    private var gapNodes: [ModelEntity] = []
+    private var measureNodes: [ModelEntity] = []
+    private var measurePoints: [SIMD3<Double>] = []
+    private var measureFloor: Floor = .main
+    private var updateSub: Cancellable?
+    private var coaching: ARCoachingOverlayView?
+
+    // camera
+    private(set) var cam: CamState = Views.preset("outside").cam
+    private var camFrom: CamState?
+    private var camTo: CamState?
+    private var camT: Double = 1
+    private var roofOn = false
+
+    // touches
+    private enum DragKind { case none, piece, outlet, camera, model }
+    private var dragKind: DragKind = .none
+    private var dragOffset = SIMD2<Double>(0, 0)
+    private var dragFloorY: Double = 0
+    private var lastPan = CGPoint.zero
+    private var rotateStart: Double = 0
+    private var pinchStart: Double = 0
+    private var arRotateStart: Float = 0
+    private var arScaleStart: Float = 1
+    private var alignTaps: [SIMD3<Float>] = []
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let tick = UISelectionFeedbackGenerator()
+
+    private static let unit: Float = 0.0254 // metres per inch
+
+    init(store: PlannerStore) {
+        self.store = store
+        arView = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        super.init()
+        arView.environment.background = .color(MeshLibrary.linear([0.70, 0.79, 0.84]))
+        arView.renderOptions.insert(.disableMotionBlur)
+        arView.renderOptions.insert(.disableDepthOfField)
+        home.scale = SIMD3(repeating: SceneController.unit)
+        world.addChild(home)
+        [shellMain, roof, ext, shellLoft, mainLevel, loftLevel, guides, outletsRoot, cordsRoot].forEach { home.addChild($0) }
+        loftLevel.position.y = Float(Plan.loftFloor)
+        arView.scene.addAnchor(world)
+        camera.camera.near = 0.05
+        camera.camera.far = 400
+        cameraAnchor.addChild(camera)
+        arView.scene.addAnchor(cameraAnchor)
+        world.addChild(sun)
+        world.addChild(fill)
+        fill.light.intensity = 700
+        fill.light.color = UIColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
+        fill.look(at: .zero, from: SIMD3(-3, 6, -4), relativeTo: nil)
+        installGestures()
+        updateSub = arView.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
+            let dt = e.deltaTime
+            MainActor.assumeIsolated { self?.frame(dt) }
+        }
+    }
+
+    // MARK: loading
+
+    func load() async {
+        do {
+            let lib = try MeshLibrary(manifest: store.catalog.manifest)
+            self.lib = lib
+            let parts: [(String, Entity)] = [("shell_main", shellMain), ("roof", roof), ("ext", ext), ("shell_loft", shellLoft),
+                                            ("decor_main", mainLevel), ("decor_loft", loftLevel)]
+            for (name, parent) in parts {
+                let e = lib.entity(name)
+                e.name = name
+                parent.addChild(e)
+                await Task.yield()
+            }
+            let groundMesh = MeshResource.generatePlane(width: 2400, depth: 2400)
+            var gm = PhysicallyBasedMaterial()
+            gm.baseColor = .init(tint: MeshLibrary.linear([0.77, 0.74, 0.66]))
+            gm.roughness = .init(floatLiteral: 1)
+            let g = ModelEntity(mesh: groundMesh, materials: [gm])
+            g.position = SIMD3(105, -3.7, 150)
+            home.addChild(g)
+            ground = g
+            let af = ModelEntity(mesh: .generatePlane(width: 1600, depth: 1600), materials: [OcclusionMaterial(receivesDynamicLighting: true)])
+            af.position = SIMD3(105, 0.2, 117)
+            af.isEnabled = false
+            mainLevel.addChild(af)
+            arFloor = af
+            for spot in [SIMD3<Float>(70, 80, 170), SIMD3<Float>(150, 80, 50), SIMD3<Float>(70, 80, 60)] {
+                let p = PointLight()
+                p.light.color = UIColor(red: 1, green: 0.82, blue: 0.6, alpha: 1)
+                p.light.intensity = 0
+                p.light.attenuationRadius = 4.5
+                p.position = spot * SceneController.unit
+                world.addChild(p)
+                lamps.append(p)
+            }
+            sync(force: true)
+            await Task.yield()
+            applyView(viewID, animated: false)
+            updateSun()
+            loaded = true
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    // MARK: keeping the 3D scene in step with the layout
+
+    private var layout: Layout { store.current }
+
+    func sync(force: Bool = false) {
+        guard let lib else { return }
+        let l = layout
+        var seen = Set<String>()
+        for p in l.pieces {
+            seen.insert(p.id)
+            var node = nodes[p.id]
+            if node == nil || node!.modelKey != p.model {
+                node?.wrap.removeFromParent()
+                let n = PieceNode(model: lib.entity(p.model), key: p.model)
+                n.wrap.name = "piece:" + p.id
+                nodes[p.id] = n
+                node = n
+            }
+            guard let n = node else { continue }
+            let parent = p.floor == .loft ? loftLevel : mainLevel
+            if n.wrap.parent !== parent { parent.addChild(n.wrap) }
+            n.wrap.position = SIMD3(Float(p.x), 0, Float(p.z))
+            n.wrap.orientation = simd_quatf(angle: Float(-p.rot * .pi / 180), axis: SIMD3(0, 1, 0))
+            n.model.scale = SIMD3(Float(p.sx), Float(p.sy), Float(p.sz))
+            n.wrap.isEnabled = arMode != .piece || store.selection == .piece(p.id)
+        }
+        for (id, n) in nodes where !seen.contains(id) {
+            n.wrap.removeFromParent()
+            nodes[id] = nil
+        }
+        if force || l.outlets != lastOutlets { rebuildOutlets(l) }
+        updateCords(l)
+        updateSelection(l)
+    }
+
+    private func level(_ f: Floor) -> Entity { f == .loft ? loftLevel : mainLevel }
+    private func floorY(_ f: Floor) -> Double { f == .loft ? Plan.loftFloor : 0 }
+
+    private func unlit(_ c: UIColor) -> UnlitMaterial { UnlitMaterial(color: c) }
+
+    private func bar(_ c: UIColor) -> ModelEntity {
+        ModelEntity(mesh: .generateBox(size: 1), materials: [unlit(c)])
+    }
+
+    /// Stretches a unit box between two points (apartment inches, level space).
+    private func place(_ e: Entity, from a: SIMD3<Double>, to b: SIMD3<Double>, thick: Float) {
+        let d = b - a, len = Float(max(0.01, simd_length(d)))
+        e.position = SIMD3(Float((a.x + b.x) / 2), Float((a.y + b.y) / 2), Float((a.z + b.z) / 2))
+        let dir = simd_normalize(SIMD3(Float(d.x), Float(d.y), Float(d.z)))
+        e.orientation = simd_quatf(from: SIMD3(1, 0, 0), to: dir)
+        e.scale = SIMD3(len, thick, thick)
+    }
+
+    private func rebuildOutlets(_ l: Layout) {
+        lastOutlets = l.outlets
+        outletNodes.values.forEach { $0.removeFromParent() }
+        outletNodes = [:]
+        let plateColor = MeshLibrary.linear([0.9, 0.9, 0.88]), slot = MeshLibrary.linear([0.03, 0.03, 0.035])
+        let plateMat = SimpleMaterial(color: plateColor, roughness: 0.4, isMetallic: false)
+        let slotMat = SimpleMaterial(color: slot, roughness: 0.6, isMetallic: false)
+        let redMat = SimpleMaterial(color: .systemRed, roughness: 0.6, isMetallic: false)
+        for o in l.outlets {
+            let g = Entity()
+            g.position = SIMD3(Float(o.x + o.nx * 0.25), Float(o.h), Float(o.z + o.nz * 0.25))
+            g.orientation = simd_quatf(angle: Float(atan2(o.nx, o.nz)), axis: SIMD3(0, 1, 0))
+            let plate = ModelEntity(mesh: .generateBox(width: 2.9, height: 4.6, depth: 0.35), materials: [plateMat])
+            g.addChild(plate)
+            if o.kind.powered {
+                for y in [1.15, -1.15] {
+                    for x in [-0.28, 0.28] {
+                        let s = ModelEntity(mesh: .generateBox(width: 0.18, height: 0.55, depth: 0.1), materials: [slotMat])
+                        s.position = SIMD3(Float(x), Float(y + 0.15), 0.2)
+                        g.addChild(s)
+                    }
+                }
+                if o.kind == .gfci {
+                    let b = ModelEntity(mesh: .generateBox(width: 0.5, height: 0.35, depth: 0.12), materials: [redMat])
+                    b.position = SIMD3(-0.4, 0, 0.22)
+                    g.addChild(b)
+                }
+            } else if o.kind == .sw {
+                let t = ModelEntity(mesh: .generateBox(width: 0.35, height: 0.9, depth: 0.5), materials: [plateMat])
+                t.position = SIMD3(0, 0.2, 0.3)
+                g.addChild(t)
+            } else {
+                let j = ModelEntity(mesh: .generateBox(width: 0.8, height: 0.6, depth: 0.12), materials: [slotMat])
+                j.position = SIMD3(0, 0, 0.22)
+                g.addChild(j)
+            }
+            g.isEnabled = outletsVisible && arMode == .off
+            level(o.floor).addChild(g)
+            outletNodes[o.id] = g
+        }
+    }
+
+    private func updateCords(_ l: Layout) {
+        var seen = Set<String>()
+        for p in l.pieces where p.watts > 0 {
+            guard let c = store.rules.cord(p, in: l) else { continue }
+            seen.insert(p.id)
+            let long = c.length > Plan.cordLength
+            let color: UIColor = long ? .systemRed : UIColor(red: 0.17, green: 0.47, blue: 0.72, alpha: 1)
+            var pair = cordNodes[p.id]
+            if pair == nil {
+                pair = (bar(color), bar(color))
+                cordsRoot.addChild(pair!.0)
+                cordsRoot.addChild(pair!.1)
+                cordNodes[p.id] = pair
+            }
+            guard let made = pair else { continue }
+            let (flat, rise) = made
+            let y = floorY(p.floor) + 0.6, o = c.outlet
+            let ex = o.x + o.nx * 1.2, ez = o.z + o.nz * 1.2
+            place(flat, from: SIMD3(c.from.0, y, c.from.1), to: SIMD3(ex, y, ez), thick: 0.5)
+            place(rise, from: SIMD3(ex, y, ez), to: SIMD3(ex, floorY(p.floor) + o.h - 1.5, ez), thick: 0.5)
+            flat.model?.materials = [unlit(color)]
+            rise.model?.materials = [unlit(color)]
+            let show = outletsVisible && (p.floor == .main || loftVisible) && arMode == .off
+            flat.isEnabled = show
+            rise.isEnabled = show
+        }
+        for (id, pair) in cordNodes where !seen.contains(id) {
+            pair.0.removeFromParent()
+            pair.1.removeFromParent()
+            cordNodes[id] = nil
+        }
+    }
+
+    /// Orange outline under the selected piece (red when it bumps something) and clear-space lines.
+    private func updateSelection(_ l: Layout) {
+        for (id, n) in nodes where store.selection != .piece(id) {
+            n.outline?.isEnabled = false
+        }
+        guard let id = store.selection?.pieceID, let p = l.piece(id), let n = nodes[id], let inf = store.rules.info(p) else {
+            gapNodes.forEach { $0.isEnabled = false }
+            return
+        }
+        let bad = !store.rules.clashes(p, in: l).isEmpty
+        let color: UIColor = bad ? .systemRed : UIColor(red: 0.95, green: 0.45, blue: 0.1, alpha: 1)
+        let key = "\(p.sx),\(p.sz),\(bad)"
+        if n.outline == nil || n.outlineKey != key {
+            n.outline?.removeFromParent()
+            let o = Entity()
+            for f in inf.fp {
+                let r = Rect(x0: f.x0 * p.sx, z0: f.z0 * p.sz, x1: f.x1 * p.sx, z1: f.z1 * p.sz)
+                let edges: [(SIMD3<Double>, SIMD3<Double>)] = [
+                    (SIMD3(r.x0, 0.4, r.z0), SIMD3(r.x1, 0.4, r.z0)), (SIMD3(r.x1, 0.4, r.z0), SIMD3(r.x1, 0.4, r.z1)),
+                    (SIMD3(r.x1, 0.4, r.z1), SIMD3(r.x0, 0.4, r.z1)), (SIMD3(r.x0, 0.4, r.z1), SIMD3(r.x0, 0.4, r.z0))
+                ]
+                for (a, b) in edges {
+                    let e = bar(color)
+                    place(e, from: a, to: b, thick: 0.9)
+                    o.addChild(e)
+                }
+            }
+            n.wrap.addChild(o)
+            n.outline = o
+            n.outlineKey = key
+        }
+        n.outline?.isEnabled = true
+        // clear-space lines
+        while gapNodes.count < 4 {
+            let e = bar(UIColor(red: 0.2, green: 0.55, blue: 0.85, alpha: 1))
+            guides.addChild(e)
+            gapNodes.append(e)
+        }
+        let gaps = store.rules.clearances(p, in: l), y = floorY(p.floor) + 0.5
+        for (i, g) in gaps.enumerated() {
+            let e = gapNodes[i]
+            let show = g.dist > 0.6 && g.dist < 160 && p.kind != "wall" && arMode == .off
+            e.isEnabled = show
+            if show {
+                place(e, from: SIMD3(g.from.0, y, g.from.1), to: SIMD3(g.to.0, y, g.to.1), thick: 0.5)
+                let tight = g.dist < 18
+                e.model?.materials = [unlit(tight ? UIColor(red: 0.85, green: 0.5, blue: 0.1, alpha: 1) : UIColor(red: 0.2, green: 0.55, blue: 0.85, alpha: 1))]
+            }
+        }
+    }
+
+    // MARK: views, floors, roof
+
+    func applyView(_ id: String, animated: Bool = true) {
+        let v = Views.preset(id)
+        viewID = id
+        if let lv = v.loft { setLoft(lv) } else if !loftVisible { setLoft(true) }
+        roofOn = v.roof
+        refreshVisibility()
+        go(v.cam, animated: animated)
+    }
+
+    func setLoft(_ on: Bool) {
+        loftVisible = on
+        refreshVisibility()
+        sync()
+    }
+
+    func setOutletsVisible(_ on: Bool) {
+        outletsVisible = on
+        refreshVisibility()
+        sync()
+    }
+
+    private func refreshVisibility() {
+        let inAR = arMode != .off
+        shellLoft.isEnabled = loftVisible && (!inAR || arMode == .dollhouse || arWalls)
+        loftLevel.isEnabled = loftVisible
+        shellMain.isEnabled = !inAR || arMode == .dollhouse || arWalls
+        roof.isEnabled = roofOn && !inAR
+        ext.isEnabled = viewID == "patio" && !inAR
+        ground?.isEnabled = !inAR
+        arFloor?.isEnabled = inAR && arMode != .dollhouse
+        outletsRoot.isEnabled = outletsVisible
+        for (_, e) in outletNodes { e.isEnabled = outletsVisible && !inAR }
+        if let decor = mainLevel.children.first(where: { $0.name == "decor_main" }) { decor.isEnabled = arMode != .piece }
+        if let decor = loftLevel.children.first(where: { $0.name == "decor_loft" }) { decor.isEnabled = arMode != .piece }
+        if inAR && arWalls && arMode == .fullSize {
+            shellMain.components.set(OpacityComponent(opacity: 0.3))
+            shellLoft.components.set(OpacityComponent(opacity: 0.3))
+        } else {
+            shellMain.components.remove(OpacityComponent.self)
+            shellLoft.components.remove(OpacityComponent.self)
+        }
+    }
+
+    func go(_ c: CamState, animated: Bool) {
+        if animated {
+            camFrom = cam
+            camTo = c
+            camT = 0
+        } else {
+            cam = c
+            camTo = nil
+            applyCamera()
+        }
+    }
+
+    private func applyCamera() {
+        guard arMode == .off else { return }
+        let eye = cam.eyePoint, look = cam.lookPoint, u = Double(SceneController.unit)
+        let e = SIMD3(Float(eye.x * u), Float(eye.y * u), Float(eye.z * u))
+        let t = SIMD3(Float(look.x * u), Float(look.y * u), Float(look.z * u))
+        camera.look(at: t, from: e, relativeTo: nil)
+        camera.camera.fieldOfViewInDegrees = Float(cam.fov)
+        let far = Float(cam.lookAround ? 12 : cam.dist * u + 12)
+        sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: max(14, far), depthBias: 1.2)
+    }
+
+    // MARK: per-frame work
+
+    private func frame(_ dt: TimeInterval) {
+        if let from = camFrom, let to = camTo {
+            camT = min(1, camT + dt / 0.55)
+            cam = from.mix(to, camT)
+            applyCamera()
+            if camT >= 1 { cam = to; camFrom = nil; camTo = nil; applyCamera() }
+        }
+        refreshOverlay()
+    }
+
+    private func refreshOverlay() {
+        guard loaded else { return }
+        var items: [OverlayItem] = []
+        let l = layout
+        if outletsVisible && arMode == .off {
+            let loads = store.rules.loads(l)
+            for o in l.outlets where o.floor == .main || loftVisible {
+                let p = SIMD3(o.x + o.nx * 4, floorY(o.floor) + o.h + 7, o.z + o.nz * 4)
+                guard let s = screen(p) else { continue }
+                items.append(OverlayItem(id: "o:" + o.id, kind: .outlet, point: s, outletKind: o.kind,
+                                         warn: (loads[o.id]?.watts ?? 0) > Plan.circuitLimit,
+                                         selected: store.selection == .outlet(o.id), guess: o.guess))
+            }
+        }
+        if let id = store.selection?.pieceID, let p = l.piece(id), p.kind != "wall" {
+            let y = floorY(p.floor) + 1
+            for g in store.rules.clearances(p, in: l) where g.dist > 0.6 && g.dist < 160 {
+                let mid = SIMD3((g.from.0 + g.to.0) / 2, y, (g.from.1 + g.to.1) / 2)
+                if let s = screen(mid) { items.append(OverlayItem(id: "g:\(g.dir)", kind: .gap, point: s, text: feetInches(g.dist), warn: g.dist < 18)) }
+            }
+        }
+        if measurePoints.count == 2 {
+            let a = measurePoints[0], b = measurePoints[1]
+            if let s = screen((a + b) / 2 + SIMD3(0, 2, 0)) {
+                items.append(OverlayItem(id: "m", kind: .measure, point: s, text: feetInches(simd_length(b - a))))
+            }
+        }
+        if items.count != overlay.count || zip(items, overlay).contains(where: { pair in
+            let (a, b) = pair
+            return a.id != b.id || a.text != b.text || a.warn != b.warn || a.selected != b.selected || abs(a.point.x - b.point.x) > 0.5 || abs(a.point.y - b.point.y) > 0.5
+        }) {
+            overlay = items
+        }
+    }
+
+    // MARK: projection and rays (apartment inches)
+
+    private func screen(_ p: SIMD3<Double>) -> CGPoint? {
+        let w = home.convert(position: SIMD3(Float(p.x), Float(p.y), Float(p.z)), to: nil)
+        let size = arView.bounds.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        if arMode != .off {
+            let c = arView.cameraTransform.matrix.inverse * SIMD4(w, 1)
+            guard c.z < -0.02 else { return nil }
+            return arView.project(w)
+        }
+        let c = camera.transformMatrix(relativeTo: nil).inverse * SIMD4(w, 1)
+        guard c.z < -0.01 else { return nil }
+        let tanH = tan(Float(cam.fov) * .pi / 360), aspect = Float(size.width / size.height)
+        let nx = (c.x / -c.z) / (tanH * aspect), ny = (c.y / -c.z) / tanH
+        guard abs(nx) < 1.3, abs(ny) < 1.3 else { return nil }
+        return CGPoint(x: CGFloat((nx + 1) / 2) * size.width, y: CGFloat((1 - ny) / 2) * size.height)
+    }
+
+    private func worldRay(_ pt: CGPoint) -> (SIMD3<Float>, SIMD3<Float>)? {
+        if arMode != .off {
+            guard let r = arView.ray(through: pt) else { return nil }
+            return (r.origin, r.direction)
+        }
+        let size = arView.bounds.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let tanH = tan(Float(cam.fov) * .pi / 360), aspect = Float(size.width / size.height)
+        let nx = Float(pt.x / size.width) * 2 - 1, ny = 1 - Float(pt.y / size.height) * 2
+        let m = camera.transformMatrix(relativeTo: nil)
+        let d4 = m * SIMD4(nx * tanH * aspect, ny * tanH, -1, 0)
+        return (SIMD3(m.columns.3.x, m.columns.3.y, m.columns.3.z), simd_normalize(SIMD3(d4.x, d4.y, d4.z)))
+    }
+
+    private func homeRay(_ pt: CGPoint) -> (SIMD3<Double>, SIMD3<Double>)? {
+        guard let (o, d) = worldRay(pt) else { return nil }
+        let ho = home.convert(position: o, from: nil), hd = home.convert(direction: d, from: nil)
+        return (SIMD3(Double(ho.x), Double(ho.y), Double(ho.z)), SIMD3(Double(hd.x), Double(hd.y), Double(hd.z)))
+    }
+
+    private func floorHit(_ pt: CGPoint, y: Double) -> SIMD2<Double>? {
+        guard let (o, d) = homeRay(pt), abs(d.y) > 1e-7 else { return nil }
+        let t = (y - o.y) / d.y
+        guard t > 0 else { return nil }
+        let p = o + d * t
+        return SIMD2(p.x, p.z)
+    }
+
+    /// The piece under a screen point, using each piece's box.
+    private func pickPiece(_ pt: CGPoint) -> String? {
+        guard let (o, d) = homeRay(pt) else { return nil }
+        var best: (Double, String)?
+        for p in layout.pieces {
+            if p.floor == .loft && !loftVisible { continue }
+            if arMode == .piece && store.selection != .piece(p.id) { continue }
+            guard let inf = store.rules.info(p) else { continue }
+            let a = p.rot * .pi / 180, c = cos(a), s = sin(a)
+            let base = SIMD3(p.x, floorY(p.floor), p.z)
+            func local(_ v: SIMD3<Double>) -> SIMD3<Double> { SIMD3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c) }
+            let lo = local(o - base), ld = local(d)
+            let so = SIMD3(lo.x / p.sx, lo.y / p.sy, lo.z / p.sz), sd = SIMD3(ld.x / p.sx, ld.y / p.sy, ld.z / p.sz)
+            let mn = SIMD3(inf.minX, max(0, inf.minY), inf.minZ), mx = SIMD3(inf.maxX, max(inf.maxY, 2), inf.maxZ)
+            var t0 = -Double.infinity, t1 = Double.infinity, ok = true
+            for k in 0..<3 {
+                if abs(sd[k]) < 1e-9 {
+                    if so[k] < mn[k] || so[k] > mx[k] { ok = false }
+                } else {
+                    var ta = (mn[k] - so[k]) / sd[k], tb = (mx[k] - so[k]) / sd[k]
+                    if ta > tb { swap(&ta, &tb) }
+                    t0 = max(t0, ta)
+                    t1 = min(t1, tb)
+                }
+            }
+            if ok && t1 >= max(t0, 0) {
+                let t = max(t0, 0)
+                // a rug sits under everything else
+                let score = p.kind == "rug" ? t + 10_000 : t
+                if best == nil || score < best!.0 { best = (score, p.id) }
+            }
+        }
+        return best?.1
+    }
+
+    // MARK: touches
+
+    private func installGestures() {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onTap(_:)))
+        let pan1 = UIPanGestureRecognizer(target: self, action: #selector(onPan(_:)))
+        pan1.maximumNumberOfTouches = 1
+        let pan2 = UIPanGestureRecognizer(target: self, action: #selector(onPan2(_:)))
+        pan2.minimumNumberOfTouches = 2
+        pan2.maximumNumberOfTouches = 2
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(onPinch(_:)))
+        let rot = UIRotationGestureRecognizer(target: self, action: #selector(onRotate(_:)))
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(onHold(_:)))
+        hold.minimumPressDuration = 0.32
+        for g in [tap, pan1, pan2, pinch, rot, hold] as [UIGestureRecognizer] {
+            g.delegate = self
+            arView.addGestureRecognizer(g)
+        }
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        let a = g is UIPinchGestureRecognizer || g is UIRotationGestureRecognizer || (g as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2
+        let b = other is UIPinchGestureRecognizer || other is UIRotationGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2
+        return a && b
+    }
+
+    @objc private func onTap(_ g: UITapGestureRecognizer) {
+        let pt = g.location(in: arView)
+        if arMode != .off && !arPlaced { arPlace(at: pt); return }
+        if measuring { addMeasurePoint(pt); return }
+        if let id = pickPiece(pt) {
+            store.selection = .piece(id)
+            tick.selectionChanged()
+        } else if store.selection != nil {
+            store.selection = nil
+        }
+        sync()
+    }
+
+    @objc private func onHold(_ g: UILongPressGestureRecognizer) {
+        let pt = g.location(in: arView)
+        switch g.state {
+        case .began:
+            guard !measuring, arPlaced || arMode == .off, let id = pickPiece(pt) else { return }
+            store.selection = .piece(id)
+            light.impactOccurred()
+            beginPieceDrag(id, at: pt)
+        case .changed:
+            if dragKind == .piece { continuePieceDrag(pt) }
+        default:
+            if dragKind == .piece { endDrag() }
+        }
+    }
+
+    @objc private func onPan(_ g: UIPanGestureRecognizer) {
+        let pt = g.location(in: arView)
+        switch g.state {
+        case .began:
+            lastPan = g.translation(in: arView)
+            if let sel = store.selection?.pieceID, !measuring, pickPiece(pt) == sel {
+                beginPieceDrag(sel, at: pt)
+            } else if arMode != .off {
+                dragKind = arPlaced && (arMode == .piece || arMode == .dollhouse) ? .model : .none
+            } else {
+                dragKind = .camera
+            }
+        case .changed:
+            let t = g.translation(in: arView)
+            let dx = Double(t.x - lastPan.x), dy = Double(t.y - lastPan.y)
+            lastPan = t
+            switch dragKind {
+            case .piece: continuePieceDrag(pt)
+            case .camera: cameraDrag(dx: dx, dy: dy)
+            case .model: arMoveModel(to: pt)
+            default: break
+            }
+        default:
+            if dragKind == .piece { endDrag() } else { dragKind = .none }
+        }
+    }
+
+    @objc private func onPan2(_ g: UIPanGestureRecognizer) {
+        guard arMode == .off else { return }
+        let t = g.translation(in: arView)
+        if g.state == .began { lastPan = t; camTo = nil; return }
+        let dx = Double(t.x - lastPan.x), dy = Double(t.y - lastPan.y)
+        lastPan = t
+        if cam.lookAround {
+            let f = SIMD3(-sin(cam.yaw), 0, -cos(cam.yaw)), r = SIMD3(cos(cam.yaw), 0, -sin(cam.yaw))
+            cam.eye += f * (dy * 0.25) - r * (dx * 0.25)
+        } else {
+            panTarget(dx: dx, dy: dy)
+        }
+        applyCamera()
+    }
+
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) {
+        if arMode == .dollhouse && arPlaced {
+            if g.state == .began { arScaleStart = home.scale.x }
+            let s = max(SceneController.unit / 80, min(SceneController.unit / 4, arScaleStart * Float(g.scale)))
+            home.scale = SIMD3(repeating: s)
+            return
+        }
+        guard arMode == .off else { return }
+        if g.state == .began { camTo = nil; pinchStart = cam.lookAround ? cam.fov : cam.dist }
+        if cam.lookAround {
+            cam.fov = max(35, min(110, pinchStart / Double(g.scale)))
+        } else {
+            cam.dist = max(40, min(2200, pinchStart / Double(g.scale)))
+        }
+        applyCamera()
+    }
+
+    @objc private func onRotate(_ g: UIRotationGestureRecognizer) {
+        let deg = Double(g.rotation) * 180 / .pi
+        if let id = store.selection?.pieceID, !measuring, arMode == .off || arPlaced {
+            if g.state == .began { store.checkpoint(); rotateStart = layout.piece(id)?.rot ?? 0 }
+            var r = rotateStart + deg
+            let near15 = (r / 15).rounded() * 15
+            if abs(r - near15) < 4 { r = near15 }
+            r = (r.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+            let before = layout.piece(id)?.rot ?? 0
+            store.updatePiece(id, undoable: false) { p in
+                p.rot = r
+                store.rules.clamp(&p)
+            }
+            if Int(before.rounded()) % 90 != 0 && Int(r.rounded()) % 90 == 0 { light.impactOccurred() }
+            sync()
+            return
+        }
+        if (arMode == .dollhouse || arMode == .piece) && arPlaced {
+            if g.state == .began { arRotateStart = yawOfHome() }
+            setHomeYaw(arRotateStart - Float(g.rotation))
+            return
+        }
+        guard arMode == .off else { return }
+        if g.state == .began { camTo = nil; rotateStart = cam.yaw }
+        cam.yaw = rotateStart + Double(g.rotation)
+        applyCamera()
+    }
+
+    private func cameraDrag(dx: Double, dy: Double) {
+        camTo = nil
+        if cam.plan {
+            panTarget(dx: dx, dy: dy)
+        } else if cam.lookAround {
+            cam.yaw += dx * 0.005
+            cam.pitch = max(-1.2, min(1.2, cam.pitch - dy * 0.005))
+        } else {
+            cam.yaw -= dx * 0.007
+            cam.pitch = max(0.04, min(1.55, cam.pitch + dy * 0.007))
+        }
+        applyCamera()
+    }
+
+    private func panTarget(dx: Double, dy: Double) {
+        let h = max(1, Double(arView.bounds.height))
+        let k = 2 * cam.dist * tan(cam.fov * .pi / 360) / h
+        let right = SIMD3(cos(cam.yaw), 0, -sin(cam.yaw)), up = SIMD3(-sin(cam.yaw), 0, -cos(cam.yaw))
+        cam.target += -right * (dx * k) + up * (dy * k)
+        cam.target.x = max(-150, min(360, cam.target.x))
+        cam.target.z = max(-150, min(420, cam.target.z))
+    }
+
+    private func beginPieceDrag(_ id: String, at pt: CGPoint) {
+        guard let p = layout.piece(id) else { return }
+        dragFloorY = floorY(p.floor)
+        guard let hit = floorHit(pt, y: dragFloorY) else { return }
+        store.checkpoint()
+        dragOffset = SIMD2(p.x - hit.x, p.z - hit.y)
+        dragKind = .piece
+        dragging = true
+        camTo = nil
+    }
+
+    private func continuePieceDrag(_ pt: CGPoint) {
+        guard let id = store.selection?.pieceID, let hit = floorHit(pt, y: dragFloorY) else { return }
+        var didSnap = false
+        let l = layout
+        store.updatePiece(id, undoable: false) { p in
+            p.x = ((hit.x + dragOffset.x) * 2).rounded() / 2
+            p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
+            didSnap = store.rules.snap(&p, in: l)
+            store.rules.clamp(&p)
+        }
+        if didSnap && !snapped { light.impactOccurred(intensity: 0.6) }
+        snapped = didSnap
+        sync()
+    }
+
+    private func endDrag() {
+        dragKind = .none
+        dragging = false
+        snapped = false
+        sync()
+    }
+
+    // MARK: outlets dragged from the overlay
+
+    func dragOutlet(_ id: String, to pt: CGPoint, began: Bool) {
+        guard let o = layout.outlet(id), let hit = floorHit(pt, y: floorY(o.floor) + o.h) else { return }
+        if began { store.checkpoint() }
+        store.updateOutlet(id, undoable: false) { item in
+            Plan.snap(&item, x: hit.x, z: hit.y)
+            item.guess = false
+        }
+        sync()
+    }
+
+    /// Point at the middle of the screen on a floor, for dropping new things.
+    func centerPoint(on f: Floor) -> (Double, Double)? {
+        let c = CGPoint(x: arView.bounds.midX, y: arView.bounds.midY)
+        guard let h = floorHit(c, y: floorY(f)) else { return nil }
+        let B = Plan.bound(f)
+        return (max(B.x0 + 12, min(B.x1 - 12, h.x)), max(B.z0 + 12, min(B.z1 - 12, h.y)))
+    }
+
+    var activeFloor: Floor {
+        if viewID == "planLoft" || viewID == "loft" || viewID == "loft2" { return .loft }
+        return .main
+    }
+
+    // MARK: tape measure
+
+    func setMeasuring(_ on: Bool) {
+        measuring = on
+        measurePoints = []
+        measureText = on ? "Tap two spots on the floor" : ""
+        measureNodes.forEach { $0.removeFromParent() }
+        measureNodes = []
+        if on { store.selection = nil; sync() }
+    }
+
+    private func addMeasurePoint(_ pt: CGPoint) {
+        if measurePoints.count >= 2 { measurePoints = []; measureNodes.forEach { $0.removeFromParent() }; measureNodes = [] }
+        let f: Floor = loftVisible && (viewID == "planLoft" || cam.eyePoint.y > Plan.loftFloor + 20) ? .loft : .main
+        if measurePoints.isEmpty { measureFloor = f }
+        let y = floorY(measureFloor)
+        guard let h = floorHit(pt, y: y) else { return }
+        let p = SIMD3(h.x, y + 0.6, h.y)
+        measurePoints.append(p)
+        let dot = ModelEntity(mesh: .generateSphere(radius: 1.4), materials: [unlit(.systemYellow)])
+        dot.position = SIMD3(Float(p.x), Float(p.y), Float(p.z))
+        home.addChild(dot)
+        measureNodes.append(dot)
+        tick.selectionChanged()
+        if measurePoints.count == 2 {
+            let line = bar(.systemYellow)
+            place(line, from: measurePoints[0], to: measurePoints[1], thick: 0.7)
+            home.addChild(line)
+            measureNodes.append(line)
+            let d = simd_length(measurePoints[1] - measurePoints[0])
+            measureText = "\(feetInches(d)) · tap again to measure something else"
+        } else {
+            measureText = "Now tap the second spot"
+        }
+    }
+
+    // MARK: sun
+
+    func updateSun() {
+        let pos = SunPath.position(on: sunDate, minutes: sunMinutes)
+        let toward = SunPath.toward(elevation: pos.elevation, azimuth: pos.azimuth, frontFaces: layout.frontFaces)
+        let center = SIMD3<Float>(105, 60, 117) * SceneController.unit
+        let dir = SIMD3(Float(toward.x), Float(toward.y), Float(toward.z))
+        let up = max(0, pos.elevation)
+        if arMode == .off {
+            sun.look(at: center, from: center + simd_normalize(dir.y < 0.05 ? SIMD3(dir.x, 0.05, dir.z) : dir) * 40, relativeTo: nil)
+        } else {
+            sun.look(at: .zero, from: SIMD3(1.5, 6, 2.5), relativeTo: nil)
+        }
+        let warm = max(0, min(1, (20 - up) / 20))
+        sun.light.color = UIColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
+        sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(1200 + 5200 * min(1, up / 35)))
+        fill.light.intensity = pos.elevation <= 0 && arMode == .off ? 250 : 700
+        let night = pos.elevation < -2 && arMode == .off
+        for l in lamps { l.light.intensity = night ? 9000 : 0 }
+        let h = Int(sunMinutes) / 60, m = Int(sunMinutes) % 60
+        let clock = String(format: "%d:%02d %@", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "AM" : "PM")
+        let compass = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Int(((pos.azimuth + 22.5).truncatingRemainder(dividingBy: 360)) / 45)]
+        sunSummary = pos.elevation <= 0 ? "\(clock) · sun is down, lamps on" : "\(clock) · sun in the \(compass), \(Int(pos.elevation.rounded()))° up"
+    }
+
+    // MARK: AR
+
+    func startAR(_ mode: ARMode) {
+        guard ARWorldTrackingConfiguration.isSupported else {
+            arHint = "AR needs a real iPhone camera."
+            return
+        }
+        if mode == .piece && store.selection?.pieceID == nil { return }
+        arMode = mode
+        arPlaced = false
+        alignTaps = []
+        setMeasuring(false)
+        cameraAnchor.removeFromParent()
+        arView.cameraMode = .ar
+        let cfg = ARWorldTrackingConfiguration()
+        cfg.planeDetection = [.horizontal]
+        cfg.environmentTexturing = .automatic
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+            cfg.sceneReconstruction = .mesh
+            arView.environment.sceneUnderstanding.options.insert(.occlusion)
+            arView.environment.sceneUnderstanding.options.insert(.receivesLighting)
+        }
+        if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+            cfg.frameSemantics.insert(.personSegmentationWithDepth)
+        }
+        arView.session.run(cfg, options: [.resetTracking, .removeExistingAnchors])
+        let co = ARCoachingOverlayView()
+        co.session = arView.session
+        co.goal = .horizontalPlane
+        co.activatesAutomatically = true
+        co.frame = arView.bounds
+        co.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        arView.addSubview(co)
+        coaching = co
+        home.isEnabled = false
+        switch mode {
+        case .fullSize: arHint = "Stand in the living room. Tap the floor in the corner where the front wall meets the sofa wall."
+        case .piece: arHint = "Tap the floor where you want it."
+        case .dollhouse: arHint = "Tap a table or the floor to set the Chalet down."
+        case .off: break
+        }
+        refreshVisibility()
+        updateSun()
+        sync()
+    }
+
+    func stopAR() {
+        guard arMode != .off else { return }
+        arView.session.pause()
+        coaching?.removeFromSuperview()
+        coaching = nil
+        arView.environment.sceneUnderstanding.options = []
+        arView.cameraMode = .nonAR
+        arView.scene.addAnchor(cameraAnchor)
+        arMode = .off
+        arPlaced = false
+        arHint = ""
+        home.transform = Transform(scale: SIMD3(repeating: SceneController.unit), rotation: simd_quatf(angle: 0, axis: SIMD3(0, 1, 0)), translation: .zero)
+        home.isEnabled = true
+        refreshVisibility()
+        updateSun()
+        sync()
+        applyCamera()
+    }
+
+    func setARWalls(_ on: Bool) {
+        arWalls = on
+        refreshVisibility()
+    }
+
+    /// Lets you skip the two corner taps: drops the apartment where you tap, front wall toward you.
+    func arQuickPlace() {
+        alignTaps = []
+        arHint = "Tap the floor where the middle of the living room should be."
+        quickMode = true
+    }
+    private var quickMode = false
+
+    private func floorPoint(_ pt: CGPoint) -> SIMD3<Float>? {
+        if let r = arView.raycast(from: pt, allowing: .estimatedPlane, alignment: .horizontal).first {
+            let c = r.worldTransform.columns.3
+            return SIMD3(c.x, c.y, c.z)
+        }
+        return nil
+    }
+
+    private func arPlace(at pt: CGPoint) {
+        guard let p = floorPoint(pt) else { arHint = "Point at the floor and wait for the grid, then tap again."; return }
+        let camPos = arView.cameraTransform.translation
+        switch arMode {
+        case .fullSize:
+            if quickMode {
+                let yaw = atan2(camPos.x - p.x, camPos.z - p.z)  // front wall (+z) toward the camera
+                placeHome(scale: SceneController.unit, yaw: yaw, homePoint: SIMD3(105, 0, 170), at: p)
+                quickMode = false
+                arDone("Placed. Walk around; tap a piece to move it.")
+                return
+            }
+            alignTaps.append(p)
+            tick.selectionChanged()
+            if alignTaps.count == 1 {
+                arHint = "Now tap the floor in the other front corner, by the stairs."
+            } else {
+                let a = alignTaps[0], b = alignTaps[1]
+                let v = SIMD3(b.x - a.x, 0, b.z - a.z)
+                let yaw = atan2(-v.z, v.x)
+                placeHome(scale: SceneController.unit, yaw: yaw, homePoint: SIMD3(0, 0, 234), at: a)
+                let measured = Double(simd_length(v)) / Double(SceneController.unit)
+                arDone("Lined up. You tapped \(feetInches(measured)) apart; the plan says 17′ 6″. Tap a piece to move it.")
+            }
+        case .piece:
+            guard let id = store.selection?.pieceID, let piece = layout.piece(id) else { return }
+            let yaw = atan2(camPos.x - p.x, camPos.z - p.z)
+            placeHome(scale: SceneController.unit, yaw: yaw, homePoint: SIMD3(Float(piece.x), Float(floorY(piece.floor)), Float(piece.z)), at: p)
+            arDone("Drag to slide it, twist with two fingers to turn it.")
+        case .dollhouse:
+            let yaw = atan2(camPos.x - p.x, camPos.z - p.z)
+            placeHome(scale: SceneController.unit / 24, yaw: yaw, homePoint: SIMD3(105, 0, 117), at: p)
+            arDone("Pinch to resize, twist to turn. Tap a piece to move it.")
+        case .off: break
+        }
+    }
+
+    private func arDone(_ hint: String) {
+        arPlaced = true
+        arHint = hint
+        home.isEnabled = true
+        light.impactOccurred()
+        refreshVisibility()
+        sync()
+    }
+
+    private var arAnchorPoint = SIMD3<Float>(0, 0, 0)
+    private var arHomePoint = SIMD3<Float>(0, 0, 0)
+
+    private func placeHome(scale s: Float, yaw: Float, homePoint hp: SIMD3<Float>, at p: SIMD3<Float>) {
+        arAnchorPoint = p
+        arHomePoint = hp
+        let q = simd_quatf(angle: yaw, axis: SIMD3(0, 1, 0))
+        let t = p - q.act(hp * s)
+        home.transform = Transform(scale: SIMD3(repeating: s), rotation: q, translation: t)
+    }
+
+    private func yawOfHome() -> Float {
+        let q = home.orientation
+        let v = q.act(SIMD3<Float>(1, 0, 0))
+        return atan2(-v.z, v.x)
+    }
+
+    private func setHomeYaw(_ yaw: Float) {
+        placeHome(scale: home.scale.x, yaw: yaw, homePoint: arHomePoint, at: arAnchorPoint)
+    }
+
+    private func arMoveModel(to pt: CGPoint) {
+        guard let p = floorPoint(pt) else { return }
+        placeHome(scale: home.scale.x, yaw: yawOfHome(), homePoint: arHomePoint, at: p)
+    }
+
+    // MARK: launch options used for screenshots
+
+    func applyLaunchOptions(_ args: [String]) {
+        func value(_ key: String) -> String? {
+            guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
+            return args[i + 1]
+        }
+        if let v = value("-view") { applyView(v, animated: false) }
+        if let t = value("-sun"), let h = Double(t.split(separator: ":").first ?? ""), let m = Double(t.split(separator: ":").last ?? "") {
+            sunMinutes = h * 60 + m
+            updateSun()
+        }
+        if let s = value("-select"), layout.piece(s) != nil { store.selection = .piece(s); sync() }
+        if value("-measure") != nil { setMeasuring(true) }
+    }
+}
