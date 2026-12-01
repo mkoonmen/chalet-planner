@@ -68,6 +68,12 @@ struct PlannerView: View {
             if store.selection == nil { cardExpanded = false }
         }
         .onChange(of: store.currentID) { scene.updateSun() }
+        .onChange(of: scene.loaded) {
+            // used for the automatic screenshots: -sheet add|outlets|shop|layouts|ar, -sunpanel
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-sheet"), i + 1 < args.count { sheet = SheetKind(rawValue: args[i + 1]) }
+            if args.contains("-sunpanel") { showSun = true }
+        }
     }
 
     @ViewBuilder private var bottom: some View {

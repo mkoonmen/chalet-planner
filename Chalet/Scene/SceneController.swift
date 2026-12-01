@@ -117,6 +117,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         arView.environment.background = .color(MeshLibrary.linear([0.70, 0.79, 0.84]))
         arView.renderOptions.insert(.disableMotionBlur)
         arView.renderOptions.insert(.disableDepthOfField)
+        arView.environment.lighting.intensityExponent = -0.25
         home.scale = SIMD3(repeating: SceneController.unit)
         world.addChild(home)
         [shellMain, roof, ext, shellLoft, mainLevel, loftLevel, guides, outletsRoot, cordsRoot].forEach { home.addChild($0) }
@@ -327,16 +328,21 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         if n.outline == nil || n.outlineKey != key {
             n.outline?.removeFromParent()
             let o = Entity()
+            // a wire box around the piece, like a selection frame
+            let top = max(2, inf.maxY * p.sy) + 0.6
             for f in inf.fp {
                 let r = Rect(x0: f.x0 * p.sx, z0: f.z0 * p.sz, x1: f.x1 * p.sx, z1: f.z1 * p.sz)
-                let edges: [(SIMD3<Double>, SIMD3<Double>)] = [
-                    (SIMD3(r.x0, 0.4, r.z0), SIMD3(r.x1, 0.4, r.z0)), (SIMD3(r.x1, 0.4, r.z0), SIMD3(r.x1, 0.4, r.z1)),
-                    (SIMD3(r.x1, 0.4, r.z1), SIMD3(r.x0, 0.4, r.z1)), (SIMD3(r.x0, 0.4, r.z1), SIMD3(r.x0, 0.4, r.z0))
-                ]
-                for (a, b) in edges {
-                    let e = bar(color)
-                    place(e, from: a, to: b, thick: 0.9)
-                    o.addChild(e)
+                let c = [SIMD2(r.x0, r.z0), SIMD2(r.x1, r.z0), SIMD2(r.x1, r.z1), SIMD2(r.x0, r.z1)]
+                for k in 0..<4 {
+                    let a = c[k], b = c[(k + 1) % 4]
+                    for y in [0.4, top] {
+                        let e = bar(color)
+                        place(e, from: SIMD3(a.x, y, a.y), to: SIMD3(b.x, y, b.y), thick: y < 1 ? 1.1 : 0.7)
+                        o.addChild(e)
+                    }
+                    let v = bar(color)
+                    place(v, from: SIMD3(a.x, 0.4, a.y), to: SIMD3(a.x, top, a.y), thick: 0.6)
+                    o.addChild(v)
                 }
             }
             n.wrap.addChild(o)
@@ -447,7 +453,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         guard loaded else { return }
         var items: [OverlayItem] = []
         let l = layout
-        if outletsVisible && arMode == .off {
+        if outletsVisible && arMode == .off && (cam.plan || cam.lookAround || store.selection?.outletID != nil) {
             let loads = store.rules.loads(l)
             for o in l.outlets where o.floor == .main || loftVisible {
                 let p = SIMD3(o.x + o.nx * 4, floorY(o.floor) + o.h + 7, o.z + o.nz * 4)
@@ -832,7 +838,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         let warm = max(0, min(1, (20 - up) / 20))
         sun.light.color = UIColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
-        sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(1200 + 5200 * min(1, up / 35)))
+        sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(1800 + 6500 * min(1, up / 35)))
         fill.light.intensity = pos.elevation <= 0 && arMode == .off ? 250 : 700
         let night = pos.elevation < -2 && arMode == .off
         for l in lamps { l.light.intensity = night ? 9000 : 0 }

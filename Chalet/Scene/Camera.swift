@@ -69,7 +69,7 @@ enum Views {
         ViewPreset(id: "planMain", label: "Plan: main", symbol: "square.grid.3x3", roof: false, loft: false, cam: .plan(.main)),
         ViewPreset(id: "planLoft", label: "Plan: loft", symbol: "square.grid.3x3.topleft.filled", roof: false, loft: true, cam: .plan(.loft)),
         ViewPreset(id: "outside", label: "Whole unit", symbol: "house", roof: false, loft: nil,
-                   cam: .orbit(from: SIMD3(-400, 660, 1010), at: SIMD3(112, 30, 175), fov: 40)),
+                   cam: .orbit(from: SIMD3(-240, 470, 700), at: SIMD3(116, 20, 185), fov: 40)),
         ViewPreset(id: "living", label: "Living room", symbol: "sofa", roof: true, loft: true,
                    cam: .standing(at: SIMD3(92, 60, 96), looking: SIMD3(150, 42, 236), fov: 80)),
         ViewPreset(id: "kitchen", label: "Kitchen", symbol: "refrigerator", roof: true, loft: true,
@@ -83,7 +83,7 @@ enum Views {
         ViewPreset(id: "loft2", label: "Loft, other way", symbol: "desktopcomputer", roof: true, loft: true,
                    cam: .standing(at: SIMD3(10, LF + 60, 112), looking: SIMD3(160, LF + 38, 52), fov: 78)),
         ViewPreset(id: "patio", label: "Patio and shed", symbol: "tree", roof: false, loft: nil,
-                   cam: .orbit(from: SIMD3(470, 300, 760), at: SIMD3(118, 30, 272), fov: 40))
+                   cam: .orbit(from: SIMD3(400, 250, 640), at: SIMD3(118, 30, 262), fov: 40))
     ]
     static func preset(_ id: String) -> ViewPreset { all.first { $0.id == id } ?? all[2] }
 }
