@@ -2,6 +2,7 @@ import Foundation
 import RealityKit
 import UIKit
 import Metal
+import simd
 import os
 
 let appLog = Logger(subsystem: "com.michaelkoonmen.chalet", category: "app")
@@ -16,6 +17,10 @@ final class MeshLibrary {
     private var templates: [String: Entity] = [:]
     private var materials: [Int: RealityKit.Material] = [:]
     private var textures: [Int: TextureResource] = [:]
+    private var surfaces: [String: TextureResource] = [:]
+    private var shadowMat: RealityKit.Material?
+    /// Surface classes that carry a normal map (their meshes need tangents).
+    private static let bumpy: Set<String> = ["fabric", "rug", "leather", "wood", "carpet", "tile"]
 
     init(manifest: Manifest) throws {
         self.manifest = manifest
@@ -80,6 +85,16 @@ final class MeshLibrary {
                     d.textureCoordinates = MeshBuffers.TextureCoordinates((0..<sub.vc).map { SIMD2(u[$0 * 2], 1 - u[$0 * 2 + 1]) })
                 }
             }
+            if sub.u >= 0, d.textureCoordinates != nil, normals.count == positions.count,
+               sub.m >= 0, sub.m < manifest.mats.count, let cl = manifest.mats[sub.m].cl, MeshLibrary.bumpy.contains(cl) {
+                // tangents follow the box mapping the exporter used: along x on tops, up the height on sides
+                d.tangents = MeshBuffers.Tangents(normals.map { nrm -> SIMD3<Float> in
+                    let axis: SIMD3<Float> = abs(nrm.y) > 0.7 ? SIMD3(1, 0, 0) : SIMD3(0, 1, 0)
+                    let t = axis - nrm * simd_dot(nrm, axis)
+                    let len = simd_length(t)
+                    return len > 1e-4 ? t / len : SIMD3(1, 0, 0)
+                })
+            }
             d.primitives = .triangles(idx)
             do {
                 let mesh = try MeshResource.generate(from: [d])
@@ -113,6 +128,51 @@ final class MeshLibrary {
         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
         textures[i] = t
         return t
+    }
+
+    /// A generated surface texture from Model/ (normal maps, wood grain, the contact shadow).
+    private func surface(_ name: String, _ semantic: TextureResource.Semantic) -> TextureResource? {
+        if let t = surfaces[name] { return t }
+        let url = folder.appendingPathComponent(name + ".png")
+        guard let img = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+        var opts = TextureResource.CreateOptions(semantic: semantic)
+        opts.mipmapsMode = .allocateAndGenerateAll
+        guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
+        surfaces[name] = t
+        return t
+    }
+
+    /// A soft shadow that sits on the floor under a piece: the blur stays the same width whatever the piece's size.
+    func shadowEntity(width w: Float, depth d: Float) -> ModelEntity? {
+        if shadowMat == nil, let t = surface("shadow", .color) {
+            var u = UnlitMaterial()
+            u.color = .init(tint: UIColor(white: 0, alpha: 0.5), texture: MaterialParameters.Texture(t))
+            u.blending = .transparent(opacity: .init(floatLiteral: 1))
+            shadowMat = u
+        }
+        guard let mat = shadowMat, w > 1, d > 1 else { return nil }
+        let band = min(11, 0.8 * min(w, d))                 // world width of the blurred edge
+        let out = band * 0.5075, inn = band * 0.4925        // the texture is half-dark at u = 0.203 of a 0.4 edge band
+        let xs: [Float] = [-w / 2 - out, -w / 2 + inn, w / 2 - inn, w / 2 + out]
+        let zs: [Float] = [-d / 2 - out, -d / 2 + inn, d / 2 - inn, d / 2 + out]
+        let uv: [Float] = [0, 0.4, 0.6, 1]
+        var pos: [SIMD3<Float>] = [], tc: [SIMD2<Float>] = [], idx: [UInt32] = []
+        for j in 0..<4 { for i in 0..<4 { pos.append(SIMD3(xs[i], 0, zs[j])); tc.append(SIMD2(uv[i], uv[j])) } }
+        for j in 0..<3 {
+            for i in 0..<3 {
+                let a = UInt32(j * 4 + i), b = a + 1, c = a + 4, e = a + 5
+                idx += [a, c, b, b, c, e]
+            }
+        }
+        var desc = MeshDescriptor(name: "shadow")
+        desc.positions = MeshBuffers.Positions(pos)
+        desc.normals = MeshBuffers.Normals([SIMD3<Float>](repeating: SIMD3(0, 1, 0), count: pos.count))
+        desc.textureCoordinates = MeshBuffers.TextureCoordinates(tc)
+        desc.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [desc]) else { return nil }
+        let e = ModelEntity(mesh: mesh, materials: [mat])
+        e.components.set(DynamicLightShadowComponent(castsShadow: false))
+        return e
     }
 
     static func tex(_ r: TextureResource) -> MaterialParameters.Texture {
@@ -165,6 +225,29 @@ final class MeshLibrary {
             } else {
                 pb.roughness = .init(floatLiteral: 0.82)
                 pb.metallic = .init(floatLiteral: 0)
+            }
+            // real surfaces: weave, grain and pile catch the light
+            switch m.cl ?? "" {
+            case "fabric", "rug":
+                pb.roughness = .init(floatLiteral: 0.95)
+                pb.sheen = .init(tint: UIColor(white: 0.32, alpha: 1))
+                if let n = surface("n_fabric", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            case "leather":
+                pb.roughness = .init(floatLiteral: 0.46)
+                if let n = surface("n_leather", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            case "wood":
+                pb.roughness = .init(floatLiteral: 0.5)
+                if tex == nil, let a = surface("a_wood", .color) { pb.baseColor = .init(tint: color, texture: MeshLibrary.tex(a)) }
+                if let n = surface("n_wood", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            case "carpet":
+                pb.roughness = .init(floatLiteral: 1)
+                pb.sheen = .init(tint: UIColor(white: 0.18, alpha: 1))
+                if let n = surface("n_carpet", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            case "tile":
+                pb.roughness = .init(floatLiteral: 0.36)
+                if let n = surface("n_tile", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            default:
+                break
             }
             if let mt = m.mt, mt > 0 {
                 pb.metallic = .init(floatLiteral: Float(mt))

@@ -1,15 +1,30 @@
 import Foundation
+import simd
 
-/// Real-life checks for a layout: the front door swing, the bottom of the stairs, heater clearance,
-/// loft headroom, cords and outlet loads, and how wide the walking paths are between the places you go.
+/// Real-life checks for a layout: the front door swing, the bottom of the stairs, heater and AC clearance,
+/// loft headroom, cords and outlet loads, room to sit at tables, standing room at the closets, whether each
+/// piece gets through the door and up the stairs, and how wide the walking paths are between the places you go.
+struct PinchSide: Equatable {
+    /// The piece on this side of a tight spot (nil when it's a wall or a built-in).
+    let pieceID: String?
+    let rect: Rect
+    let name: String
+}
+
 struct FitIssue: Identifiable, Equatable {
-    enum Level: Int { case problem = 0, warning = 1 }
+    enum Level: Int { case problem = 0, warning = 1, note = 2 }
     let id: String
     let level: Level
     let title: String
     let detail: String
     var pieceID: String?
     var outletID: String?
+    /// How far it is from fine, in inches: ranks issues and tells whether a fix helped.
+    var deficit: Double = 10
+    /// Pieces that could move to fix it.
+    var movers: [String] = []
+    /// The two things on either side of a tight walkway.
+    var pinch: [PinchSide] = []
 }
 
 struct WalkRoute: Identifiable, Equatable {
@@ -18,12 +33,14 @@ struct WalkRoute: Identifiable, Equatable {
     let floor: Floor
     let from: SIMD2<Double>
     let to: SIMD2<Double>
+    /// How far from `to` the path may end (so a target inside furniture lands beside it).
+    var reach: Int = 14
 }
 
 struct RouteResult: Identifiable, Equatable {
     var id: String { route.id }
     let route: WalkRoute
-    /// Narrowest clear width along the best path, in inches (0 = no way through).
+    /// Narrowest clear width along the widest way through, in inches (0 = no way through).
     let width: Double
     /// The path in apartment inches, simplified.
     let path: [SIMD2<Double>]
@@ -35,12 +52,28 @@ enum Places {
     /// Entry door: hinges on the stair side at the front wall and swings into the room, about 33″ wide.
     static let doorHinge = SIMD2<Double>(206, 234)
     static let doorLeaf: Double = 33
-    /// Floor area at the bottom of the stairs that has to stay clear.
+    /// Floor at the bottom of the stairs that has to stay clear.
     static let stairLanding = Rect(x0: 178, z0: 205.5, x1: 210, z1: 234)
+    /// Floor in front of the wall AC that should stay clear of anything taller than a footstool.
+    static let acZone = Rect(x0: 103, z0: 208, x1: 133, z1: 226.5)
+    /// One step inside the front door (the landing itself is a fixed 28½″ deep).
+    static let insideDoor = SIMD2<Double>(166, 216)
+    static let topOfStairs = SIMD2<Double>(128, 120)
     static let heaterGap: Double = 6
     static let comfortable: Double = 36
     static let tight: Double = 30
     static let blocked: Double = 22
+    static let tol: Double = 0.25
+    static let defaultDoor: Double = 33
+    static let defaultStairs: Double = 30
+    static let heater = "the baseboard heater"
+
+    struct Closet { let id: String; let floor: Floor; let name: String; let face: Double; let z0: Double; let z1: Double; let sign: Double }
+    /// Sliding closet doors: the x of the door face, the z span of the doors, and which way the room is.
+    static let closets = [
+        Closet(id: "closet-main", floor: .main, name: "the closet doors", face: 27.5, z0: 3, z1: 68, sign: 1),
+        Closet(id: "closet-loft", floor: .loft, name: "the loft closet doors", face: 126.5, z0: 3, z1: 38, sign: -1)
+    ]
 
     /// Ceiling height above the floor at a point (the roof slopes down toward the front wall).
     static func ceiling(_ f: Floor, z: Double) -> Double {
@@ -51,27 +84,82 @@ enum Places {
     }
 
     static func routes(_ l: Layout, rules: Rules) -> [WalkRoute] {
+        func center(_ p: Piece) -> (SIMD2<Double>, Int) {
+            let h = rules.hull(p)
+            return (SIMD2(h.cx, h.cz), Int(max(h.w, h.d) / 2 + 16))
+        }
         var r: [WalkRoute] = [
-            WalkRoute(id: "door-kitchen", name: "Front door → kitchen", floor: .main, from: SIMD2(186, 220), to: SIMD2(150, 55)),
-            WalkRoute(id: "door-sofa", name: "Front door → living room", floor: .main, from: SIMD2(186, 220), to: SIMD2(95, 178)),
-            WalkRoute(id: "door-dining", name: "Front door → dining table", floor: .main, from: SIMD2(186, 220), to: SIMD2(75, 108)),
-            WalkRoute(id: "door-closet", name: "Front door → closet", floor: .main, from: SIMD2(186, 220), to: SIMD2(40, 34)),
-            WalkRoute(id: "kitchen-dining", name: "Kitchen → dining table", floor: .main, from: SIMD2(150, 55), to: SIMD2(75, 108)),
-            WalkRoute(id: "stairs-desk", name: "Top of stairs → desk", floor: .loft, from: SIMD2(128, 120), to: SIMD2(63, 112)),
-            WalkRoute(id: "stairs-closet", name: "Top of stairs → loft closet", floor: .loft, from: SIMD2(128, 120), to: SIMD2(112, 36)),
-            WalkRoute(id: "stairs-bath", name: "Top of stairs → bathroom", floor: .loft, from: SIMD2(128, 120), to: SIMD2(145, 87))
+            WalkRoute(id: "door-kitchen", name: "Front door → kitchen", floor: .main, from: insideDoor, to: SIMD2(150, 55)),
+            WalkRoute(id: "door-sofa", name: "Front door → living room", floor: .main, from: insideDoor, to: SIMD2(95, 178), reach: 30)
         ]
+        let mainPieces = l.pieces.filter { $0.floor == .main }, loftPieces = l.pieces.filter { $0.floor == .loft }
+        if let t = mainPieces.first(where: { $0.name.lowercased().contains("dining table") })
+            ?? mainPieces.first(where: { Rules.isTop($0) && !rules.followers(of: $0, in: l).isEmpty }) {
+            let c = center(t)
+            r.append(WalkRoute(id: "door-dining", name: "Front door → dining table", floor: .main, from: insideDoor, to: c.0, reach: c.1))
+        }
+        r.append(WalkRoute(id: "door-closet", name: "Front door → closet", floor: .main, from: insideDoor, to: SIMD2(40, 34)))
+        if let d = loftPieces.first(where: { Rules.isTop($0) && $0.name.lowercased().contains("desk") }) {
+            let c = center(d)
+            r.append(WalkRoute(id: "stairs-desk", name: "Top of stairs → desk", floor: .loft, from: topOfStairs, to: c.0, reach: c.1))
+        }
+        r.append(WalkRoute(id: "stairs-closet", name: "Top of stairs → loft closet", floor: .loft, from: topOfStairs, to: SIMD2(112, 36)))
+        r.append(WalkRoute(id: "stairs-bath", name: "Top of stairs → bathroom", floor: .loft, from: topOfStairs, to: SIMD2(145, 87)))
         // getting into bed: a spot beside each long side of the bed
-        if let bed = l.pieces.first(where: { $0.floor == .loft && $0.name.lowercased().contains("bed") }) {
-            let h = rules.hull(bed)
-            let long = h.d >= h.w
-            let mid = SIMD2(h.cx, h.cz)
-            let a = long ? SIMD2(h.x0 - 9, mid.y) : SIMD2(mid.x, h.z0 - 9)
-            let b = long ? SIMD2(h.x1 + 9, mid.y) : SIMD2(mid.x, h.z1 + 9)
-            r.append(WalkRoute(id: "bed-a", name: "Top of stairs → bed, \(long ? "left" : "back") side", floor: .loft, from: SIMD2(128, 120), to: a))
-            r.append(WalkRoute(id: "bed-b", name: "Top of stairs → bed, \(long ? "right" : "front") side", floor: .loft, from: SIMD2(128, 120), to: b))
+        if let bed = loftPieces.first(where: { $0.name.lowercased().contains("bed") }) {
+            let h = rules.hull(bed), long = h.d >= h.w
+            let a = long ? SIMD2(h.x0 - 9, h.cz) : SIMD2(h.cx, h.z0 - 9)
+            let b = long ? SIMD2(h.x1 + 9, h.cz) : SIMD2(h.cx, h.z1 + 9)
+            r.append(WalkRoute(id: "bed-a", name: "Top of stairs → bed, \(long ? "left" : "back") side", floor: .loft, from: topOfStairs, to: a))
+            r.append(WalkRoute(id: "bed-b", name: "Top of stairs → bed, \(long ? "right" : "front") side", floor: .loft, from: topOfStairs, to: b))
         }
         return r
+    }
+}
+
+func rectGap(_ a: Rect, _ b: Rect) -> Double {
+    hypot(max(0, a.x0 - b.x1, b.x0 - a.x1), max(0, a.z0 - b.z1, b.z0 - a.z1))
+}
+
+/// A small max-heap of (key, cell) used by the walkway search.
+private struct MaxHeap {
+    private var keys: [Float] = []
+    private var vals: [Int32] = []
+    var isEmpty: Bool { keys.isEmpty }
+
+    mutating func push(_ k: Float, _ v: Int32) {
+        keys.append(k)
+        vals.append(v)
+        var i = keys.count - 1
+        while i > 0 {
+            let p = (i - 1) / 2
+            if keys[p] >= keys[i] { break }
+            keys.swapAt(p, i)
+            vals.swapAt(p, i)
+            i = p
+        }
+    }
+
+    mutating func pop() -> Int32 {
+        let top = vals[0]
+        let lastK = keys.removeLast(), lastV = vals.removeLast()
+        if !keys.isEmpty {
+            keys[0] = lastK
+            vals[0] = lastV
+            var i = 0
+            let n = keys.count
+            while true {
+                let l = 2 * i + 1, r = l + 1
+                var m = i
+                if l < n && keys[l] > keys[m] { m = l }
+                if r < n && keys[r] > keys[m] { m = r }
+                if m == i { break }
+                keys.swapAt(m, i)
+                vals.swapAt(m, i)
+                i = m
+            }
+        }
+        return top
     }
 }
 
@@ -85,16 +173,15 @@ final class ClearanceGrid {
     init(layout: Layout, rules: Rules, floor: Floor) {
         let B = Plan.bound(floor)
         let w = Int(B.w.rounded(.up)), h = Int(B.d.rounded(.up))
-        let big: Float = 1e6
-        var d = [Float](repeating: big, count: w * h)
+        var d = [Float](repeating: 1e6, count: w * h)
         func block(_ r: Rect) {
-            let x0 = max(0, Int(floor_(r.x0))), x1 = min(w - 1, Int(ceil_(r.x1)) - 1)
-            let z0 = max(0, Int(floor_(r.z0))), z1 = min(h - 1, Int(ceil_(r.z1)) - 1)
+            let x0 = max(0, Int(r.x0.rounded(.down))), x1 = min(w - 1, Int(r.x1.rounded(.up)) - 1)
+            let z0 = max(0, Int(r.z0.rounded(.down))), z1 = min(h - 1, Int(r.z1.rounded(.up)) - 1)
             guard x0 <= x1, z0 <= z1 else { return }
             for z in z0...z1 { for x in x0...x1 { d[z * w + x] = 0 } }
         }
         for f in Plan.fixed(floor) { block(f.rect) }
-        for p in layout.pieces where p.floor == floor && p.kind != "rug" && p.kind != "wall" {
+        for p in layout.pieces where p.floor == floor && p.blocksFloor {
             for r in rules.rects(p) { block(r) }
         }
         // chamfer distance transform; the outer walls count as obstacles
@@ -102,17 +189,14 @@ final class ClearanceGrid {
         func at(_ x: Int, _ z: Int) -> Float { (x < 0 || z < 0 || x >= w || z >= h) ? 0 : d[z * w + x] }
         for z in 0..<h {
             for x in 0..<w where d[z * w + x] > 0 {
-                var v = d[z * w + x]
-                v = min(v, at(x - 1, z) + s, at(x, z - 1) + s, at(x - 1, z - 1) + dg, at(x + 1, z - 1) + dg)
+                var v = min(d[z * w + x], at(x - 1, z) + s, at(x, z - 1) + s, at(x - 1, z - 1) + dg, at(x + 1, z - 1) + dg)
                 if x == 0 || z == 0 || x == w - 1 || z == h - 1 { v = min(v, 0.5) }
                 d[z * w + x] = v
             }
         }
         for z in stride(from: h - 1, through: 0, by: -1) {
             for x in stride(from: w - 1, through: 0, by: -1) where d[z * w + x] > 0 {
-                var v = d[z * w + x]
-                v = min(v, at(x + 1, z) + s, at(x, z + 1) + s, at(x + 1, z + 1) + dg, at(x - 1, z + 1) + dg)
-                d[z * w + x] = v
+                d[z * w + x] = min(d[z * w + x], at(x + 1, z) + s, at(x, z + 1) + s, at(x + 1, z + 1) + dg, at(x - 1, z + 1) + dg)
             }
         }
         self.floor = floor
@@ -129,146 +213,133 @@ final class ClearanceGrid {
     }
 
     /// The most open spot within `reach` inches, so a target inside furniture still lands somewhere reachable.
-    private func openSpot(near p: SIMD2<Double>, reach: Int = 14) -> Int? {
+    private func openSpot(near p: SIMD2<Double>, reach: Int) -> Int? {
         let cx = Int(p.x - bound.x0), cz = Int(p.y - bound.z0)
+        let zLo = max(0, cz - reach), zHi = min(h - 1, cz + reach), xLo = max(0, cx - reach), xHi = min(w - 1, cx + reach)
+        guard zLo <= zHi, xLo <= xHi else { return nil }
         var best: (Float, Int)?
-        for z in max(0, cz - reach)...min(h - 1, cz + reach) {
-            for x in max(0, cx - reach)...min(w - 1, cx + reach) {
+        for z in zLo...zHi {
+            for x in xLo...xHi {
                 let v = dist[z * w + x]
-                let dd = Float(hypot(Double(x - cx), Double(z - cz)))
-                let score = v - dd * 0.35
+                let score = v - Float(hypot(Double(x - cx), Double(z - cz))) * 0.35
                 if v > 3, best == nil || score > best!.0 { best = (score, z * w + x) }
             }
         }
         return best?.1
     }
 
-    /// Widest way from one spot to another: the largest clearance you can keep the whole way.
+    /// Widest way from one spot to another. It grows outward from the start, always stepping to the most open
+    /// spot on its edge, so the path runs down the middle of the free space and its tightest cell is the real bottleneck.
     func widestPath(_ route: WalkRoute) -> RouteResult {
-        guard let a = openSpot(near: route.from), let b = openSpot(near: route.to) else {
-            return RouteResult(route: route, width: 0, path: [], pinch: nil)
-        }
-        func reach(_ t: Float) -> [Int]? {
-            if dist[a] < t || dist[b] < t { return nil }
-            var prev = [Int32](repeating: -1, count: w * h)
-            var queue = [a]
-            prev[a] = Int32(a)
-            var head = 0
-            while head < queue.count {
-                let c = queue[head]; head += 1
-                if c == b { break }
-                let x = c % w, z = c / w
-                for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    let nx = x + dx, nz = z + dz
-                    guard nx >= 0, nz >= 0, nx < w, nz < h else { continue }
-                    let n = nz * w + nx
-                    if prev[n] == -1 && dist[n] >= t { prev[n] = Int32(c); queue.append(n) }
+        let none = RouteResult(route: route, width: 0, path: [], pinch: nil)
+        guard let a = openSpot(near: route.from, reach: 14), let b = openSpot(near: route.to, reach: route.reach) else { return none }
+        var prev = [Int32](repeating: -1, count: w * h)
+        prev[a] = Int32(a)
+        var heap = MaxHeap()
+        heap.push(dist[a], Int32(a))
+        let bx = b % w, bz = b / w
+        var found = false
+        let steps = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        while !heap.isEmpty {
+            let c = Int(heap.pop())
+            if c == b { found = true; break }
+            let x = c % w, z = c / w
+            for (dx, dz) in steps {
+                let nx = x + dx, nz = z + dz
+                guard nx >= 0, nz >= 0, nx < w, nz < h else { continue }
+                let n = nz * w + nx
+                if prev[n] == -1 && dist[n] > 0 {
+                    prev[n] = Int32(c)
+                    heap.push(dist[n] - 0.001 * Float(hypot(Double(nx - bx), Double(nz - bz))), Int32(n))
                 }
             }
-            guard prev[b] != -1 else { return nil }
-            var path = [b], c = b
-            while c != a { c = Int(prev[c]); path.append(c) }
-            return path.reversed()
         }
-        var lo: Float = 0, hi: Float = 30, best: [Int]? = reach(0.5)
-        guard best != nil else { return RouteResult(route: route, width: 0, path: [], pinch: nil) }
-        for _ in 0..<9 {
-            let mid = (lo + hi) / 2
-            if let p = reach(mid) { lo = mid; best = p } else { hi = mid }
-        }
-        let cells = best ?? []
-        var minC: (Float, Int)?
-        for c in cells where minC == nil || dist[c] < minC!.0 { minC = (dist[c], c) }
+        guard found else { return none }
+        var cells = [b], c = b
+        while c != a { c = Int(prev[c]); cells.append(c) }
+        cells.reverse()
+        var minCell = cells[0]
+        for cell in cells where dist[cell] < dist[minCell] { minCell = cell }
         func pt(_ c: Int) -> SIMD2<Double> { SIMD2(Double(c % w) + 0.5 + bound.x0, Double(c / w) + 0.5 + bound.z0) }
         var simple: [SIMD2<Double>] = []
-        for (i, c) in cells.enumerated() where i % 6 == 0 || i == cells.count - 1 { simple.append(pt(c)) }
-        let width = min(60, Double(minC?.0 ?? 0) * 2)
-        return RouteResult(route: route, width: width, path: simple, pinch: minC.map { pt($0.1) })
+        for (i, cell) in cells.enumerated() where i % 6 == 0 || i == cells.count - 1 { simple.append(pt(cell)) }
+        return RouteResult(route: route, width: min(60, Double(dist[minCell]) * 2), path: simple, pinch: pt(minCell))
     }
 }
-
-// tiny helpers so the grid code reads cleanly
-@inline(__always) private func floor_(_ v: Double) -> Double { Foundation.floor(v) }
-@inline(__always) private func ceil_(_ v: Double) -> Double { Foundation.ceil(v) }
 
 struct FitReport: Equatable {
     var issues: [FitIssue] = []
     var routes: [RouteResult] = []
     var problems: Int { issues.filter { $0.level == .problem }.count }
     var warnings: Int { issues.filter { $0.level == .warning }.count }
+    func issue(_ id: String) -> FitIssue? { issues.first { $0.id == id } }
+    /// One number for "how much is wrong": lets a fix be judged on whether it made things better overall.
+    var cost: Double {
+        var total = 0.0
+        for i in issues {
+            switch i.level {
+            case .problem: total += 100 + i.deficit
+            case .warning: total += 20 + i.deficit
+            case .note: break
+            }
+        }
+        return total
+    }
 }
 
 enum FitCheck {
-    static func run(_ l: Layout, rules: Rules) -> FitReport {
-        var out = FitReport()
-        func add(_ level: FitIssue.Level, _ id: String, _ title: String, _ detail: String, piece: String? = nil, outlet: String? = nil) {
-            out.issues.append(FitIssue(id: id, level: level, title: title, detail: detail, pieceID: piece, outletID: outlet))
+    struct SeatRoom { let room: Double; let name: String }
+
+    /// Room behind the chairs on each side of a table or desk, measured from its edge (0 = toward x 0, 1 = +x, 2 = back, 3 = front).
+    static func seatRooms(_ t: Piece, in l: Layout, rules: Rules) -> [Int: SeatRoom] {
+        let th = rules.hull(t)
+        var out: [Int: SeatRoom] = [:]
+        for cid in rules.followers(of: t, in: l) {
+            guard let c = l.piece(cid) else { continue }
+            let ch = rules.hull(c)
+            let dx = ch.cx - th.cx, dz = ch.cz - th.cz
+            let alongX: Bool = abs(dx) / max(1, th.w) > abs(dz) / max(1, th.d)
+            var d = 0
+            if alongX { d = dx > 0 ? 1 : 0 } else { d = dz > 0 ? 3 : 2 }
+            let gap = rules.clearances(c, in: l)[d]
+            let stick = [th.x0 - ch.x0, ch.x1 - th.x1, th.z0 - ch.z0, ch.z1 - th.z1][d]
+            let room = max(0, stick) + gap.dist
+            if let old = out[d], old.room <= room { continue }
+            out[d] = SeatRoom(room: room, name: gap.name)
         }
-        let heaters = { (f: Floor) in Plan.fixed(f).filter { $0.name == "the baseboard heater" }.map(\.rect) }
-        for p in l.pieces {
-            let rs = rules.rects(p), hull = rules.hull(p), size = rules.size(p)
-            // bumps (heaters reported on their own)
-            let hits = rules.clashes(p, in: l).filter { $0 != "the baseboard heater" }
-            if !hits.isEmpty { add(.problem, "bump-\(p.id)", "\(p.name) bumps into \(hits.prefix(2).joined(separator: " and "))", "Move it until the outline turns orange.", piece: p.id) }
-            // heater clearance
-            if p.kind != "rug" && p.kind != "wall" {
-                for hr in heaters(p.floor) {
-                    let grown = Rect(x0: hr.x0 - Places.heaterGap, z0: hr.z0 - Places.heaterGap, x1: hr.x1 + Places.heaterGap, z1: hr.z1 + Places.heaterGap)
-                    if rs.contains(where: { $0.overlaps(hr, tol: 0.2) }) {
-                        add(.problem, "heat-\(p.id)", "\(p.name) is on top of the baseboard heater", "That's a fire risk. Keep furniture 6–12″ off the heater.", piece: p.id)
-                        break
-                    } else if rs.contains(where: { $0.overlaps(grown, tol: 0.2) }) {
-                        add(.warning, "heat-\(p.id)", "\(p.name) is close to the baseboard heater", "Leave at least 6″ so it doesn't scorch or block the heat.", piece: p.id)
-                        break
-                    }
-                }
-            }
-            if p.floor == .main && p.kind != "wall" {
-                // front door swing (quarter circle on the stair side)
-                if rs.contains(where: { touchesDoorSwing($0) }) {
-                    add(.problem, "door-\(p.id)", "\(p.name) blocks the front door", "The door swings in about 33″ from the stair side. Move it out of the swing.", piece: p.id)
-                }
-                if p.kind != "rug" && rs.contains(where: { $0.overlaps(Places.stairLanding, tol: 0.2) }) {
-                    add(.problem, "landing-\(p.id)", "\(p.name) is at the bottom of the stairs", "Keep the landing clear so you can step off the stairs.", piece: p.id)
-                }
-            }
-            // loft headroom under the sloped roof
-            let ceiling = Places.ceiling(p.floor, z: hull.z1)
-            if size.h > ceiling - 1 {
-                add(.problem, "head-\(p.id)", "\(p.name) is taller than the ceiling there", "It's \(feetInches(size.h)) tall; the ceiling at that spot is \(feetInches(ceiling)).", piece: p.id)
-            }
-            // cords
-            if p.watts > 0 {
-                if let c = rules.cord(p, in: l) {
-                    if c.length > Plan.cordLength {
-                        add(.warning, "cord-\(p.id)", "\(p.name) needs \(feetInches(c.length)) of cord", "That's past a 6 ft cord to \(c.outlet.label). Move it closer or use one heavy-duty extension cord.", piece: p.id)
-                    }
-                } else {
-                    add(.problem, "cord-\(p.id)", "\(p.name) has no outlet on its floor", "Add the outlet in Outlets & wiring if there is one.", piece: p.id)
-                }
-            }
+        return out
+    }
+
+    /// The two things on either side of a tight spot.
+    static func pinchSides(at pin: SIMD2<Double>, in l: Layout, rules: Rules, floor f: Floor) -> [PinchSide] {
+        let B = Plan.bound(f), n = Plan.sideNames(f)
+        var obs: [PinchSide] = [
+            PinchSide(pieceID: nil, rect: Rect(x0: B.x0 - 1, z0: B.z0, x1: B.x0, z1: B.z1), name: n[0]),
+            PinchSide(pieceID: nil, rect: Rect(x0: B.x1, z0: B.z0, x1: B.x1 + 1, z1: B.z1), name: n[1]),
+            PinchSide(pieceID: nil, rect: Rect(x0: B.x0, z0: B.z0 - 1, x1: B.x1, z1: B.z0), name: n[2]),
+            PinchSide(pieceID: nil, rect: Rect(x0: B.x0, z0: B.z1, x1: B.x1, z1: B.z1 + 1), name: n[3])
+        ]
+        obs += Plan.fixed(f).map { PinchSide(pieceID: nil, rect: $0.rect, name: $0.name) }
+        for q in l.pieces where q.floor == f && q.blocksFloor {
+            for r in rules.rects(q) { obs.append(PinchSide(pieceID: q.id, rect: r, name: Rules.niceName(q.name))) }
         }
-        let loads = rules.loads(l)
-        for o in l.outlets where (loads[o.id]?.watts ?? 0) > Plan.circuitLimit {
-            add(.problem, "load-\(o.id)", "Too much on \(o.label)", "\(Int(loads[o.id]!.watts)) W of \(Int(Plan.circuitLimit)) W safe: \(loads[o.id]!.names.joined(separator: ", ")).", outlet: o.id)
-        }
-        // walking paths
-        var grids: [Floor: ClearanceGrid] = [:]
-        for f in Floor.allCases { grids[f] = ClearanceGrid(layout: l, rules: rules, floor: f) }
-        let routes = Places.routes(l, rules: rules).map { grids[$0.floor]!.widestPath($0) }
-        out.routes = routes
-        let bedSides = routes.filter { $0.route.id.hasPrefix("bed-") }
-        for r in routes where !r.route.id.hasPrefix("bed-") {
-            if r.width < Places.blocked {
-                add(.problem, "route-\(r.id)", "\(r.route.name): only \(feetInches(r.width))", "Too tight to walk through comfortably. 36″ is a normal walkway.")
-            } else if r.width < Places.tight {
-                add(.warning, "route-\(r.id)", "\(r.route.name): \(feetInches(r.width))", "Tight. 36″ is a comfortable walkway.")
+        struct Near { let d: Double; let v: SIMD2<Double>; let side: PinchSide }
+        let sorted: [Near] = obs.map { side in
+            let r = side.rect
+            let cx = max(r.x0, min(r.x1, pin.x)), cz = max(r.z0, min(r.z1, pin.y))
+            return Near(d: hypot(pin.x - cx, pin.y - cz), v: SIMD2(cx - pin.x, cz - pin.y), side: side)
+        }.sorted { $0.d < $1.d }
+        guard let first = sorted.first else { return [] }
+        var out = [first.side]
+        let l1 = max(1e-6, simd_length(first.v))
+        for other in sorted.dropFirst() {
+            if other.side.pieceID == first.side.pieceID && (other.side.pieceID != nil || other.side.name == first.side.name) { continue }
+            let l2 = max(1e-6, simd_length(other.v))
+            if simd_dot(first.v, other.v) / (l1 * l2) < -0.2 {
+                out.append(other.side)
+                break
             }
         }
-        if !bedSides.isEmpty, bedSides.allSatisfy({ $0.width < Places.blocked }) {
-            add(.problem, "route-bed", "No easy way into bed", "Both sides of the bed have less than \(Int(Places.blocked))″ to walk in.")
-        }
-        out.issues.sort { ($0.level.rawValue, $0.title) < ($1.level.rawValue, $1.title) }
         return out
     }
 
@@ -279,5 +350,172 @@ enum FitCheck {
         guard x0 < x1, z0 < z1 else { return false }
         let cx = max(x0, min(hx, x1)), cz = max(z0, min(hz, z1))
         return hypot(cx - hx, cz - hz) < rad - 0.5
+    }
+
+    static func heaterRects(_ f: Floor) -> [Rect] { Plan.fixed(f).filter { $0.name == Places.heater }.map(\.rect) }
+
+    static func run(_ l: Layout, rules: Rules, floors: Set<Floor> = [.main, .loft]) -> FitReport {
+        var out = FitReport()
+        func add(_ level: FitIssue.Level, _ id: String, _ title: String, _ detail: String, piece: String? = nil, outlet: String? = nil,
+                 deficit: Double = 10, movers: [String] = [], pinch: [PinchSide] = []) {
+            out.issues.append(FitIssue(id: id, level: level, title: title, detail: detail, pieceID: piece, outletID: outlet,
+                                       deficit: deficit, movers: movers, pinch: pinch))
+        }
+        let door = l.doorWidth ?? Places.defaultDoor, stairs = l.stairWidth ?? Places.defaultStairs
+        for p in l.pieces where floors.contains(p.floor) {
+            let rs = rules.rects(p), hull = rules.hull(p), size = rules.size(p)
+            // bumps (heaters reported on their own)
+            let hits = rules.clashes(p, in: l).filter { $0 != Places.heater }
+            if !hits.isEmpty {
+                add(.problem, "bump-\(p.id)", "\(p.name) bumps into \(hits.prefix(2).joined(separator: " and "))", "Move it until the outline turns orange.", piece: p.id, deficit: 30)
+            }
+            if p.blocksFloor {
+                // heater clearance
+                for hr in heaterRects(p.floor) {
+                    let g = Places.heaterGap
+                    let grown = Rect(x0: hr.x0 - g, z0: hr.z0 - g, x1: hr.x1 + g, z1: hr.z1 + g)
+                    if rs.contains(where: { $0.overlaps(hr, tol: 0.2) }) {
+                        add(.problem, "heat-\(p.id)", "\(p.name) is on top of the baseboard heater", "That's a fire risk. Keep furniture 6–12″ off the heater.", piece: p.id, deficit: 12)
+                        break
+                    } else if rs.contains(where: { $0.overlaps(grown, tol: 0.2) }) {
+                        add(.warning, "heat-\(p.id)", "\(p.name) is close to the baseboard heater", "Leave at least 6″ so it doesn't scorch or block the heat.", piece: p.id, deficit: 3)
+                        break
+                    }
+                }
+                if p.floor == .main && size.h > 10 && rs.contains(where: { $0.overlaps(Places.acZone, tol: 0.2) }) {
+                    add(.warning, "ac-\(p.id)", "\(p.name) is in front of the wall AC", "Leave about 2 ft clear so it can blow into the room.", piece: p.id, deficit: 5)
+                }
+            }
+            if p.floor == .main && p.kind != "wall" && p.kind != "scale" {
+                // front door swing (quarter circle on the stair side)
+                if rs.contains(where: { touchesDoorSwing($0) }) {
+                    add(.problem, "door-\(p.id)", "\(p.name) blocks the front door", "The door swings in about 33″ from the stair side. Move it out of the swing.", piece: p.id, deficit: 30)
+                }
+                if p.kind != "rug" && rs.contains(where: { $0.overlaps(Places.stairLanding, tol: 0.2) }) {
+                    add(.problem, "landing-\(p.id)", "\(p.name) is at the bottom of the stairs", "Keep the landing clear so you can step off the stairs.", piece: p.id, deficit: 30)
+                }
+            }
+            // headroom under the sloped roof
+            let ceiling = Places.ceiling(p.floor, z: hull.z1)
+            if p.kind != "scale" && size.h > ceiling - 1 {
+                add(.problem, "head-\(p.id)", "\(p.name) is taller than the ceiling there", "It's \(feetInches(size.h)) tall; the ceiling at that spot is \(feetInches(ceiling)).", piece: p.id, deficit: 30)
+            }
+            // cords
+            if p.watts > 0 {
+                if let c = rules.cord(p, in: l) {
+                    if c.length > Plan.cordLength {
+                        add(.warning, "cord-\(p.id)", "\(p.name) needs \(feetInches(c.length)) of cord", "That's past a 6 ft cord to \(c.outlet.label). Move it closer or use one heavy-duty extension cord.", piece: p.id, deficit: 5)
+                    }
+                } else {
+                    add(.problem, "cord-\(p.id)", "\(p.name) has no outlet on its floor", "Add the outlet in Outlets & wiring if there is one.", piece: p.id)
+                }
+            }
+            // getting it in: through the front door, and up the stairs for the loft
+            if !p.comesApart, let inf = rules.info(p) {
+                var worst: [Double]?   // sorted sides of the bulkiest section
+                for f in inf.fp {
+                    let dims = [abs(f.w * p.sx), abs(f.d * p.sz), size.h].sorted()
+                    if worst == nil || dims[0] > worst![0] { worst = dims }
+                }
+                if let dims = worst {
+                    let a = dims[0], b = dims[1], c = dims[2]
+                    let sizeText = "Its smallest side is \(feetInches(a))\(inf.fp.count > 1 ? " per section" : "")"
+                    let tip = "If it comes apart, switch on “Comes apart” in its details."
+                    if a > door - 1 || b > 79 {
+                        add(.problem, "entry-\(p.id)", "\(p.name) may not fit through the front door", "\(sizeText); the door opening is about \(feetInches(door)) wide and 6′ 8″ tall. \(tip)", piece: p.id, deficit: 20)
+                    } else if p.floor == .loft && a > stairs - 1 {
+                        add(.problem, "entry-\(p.id)", "\(p.name) may not go up the stairs", "\(sizeText); the stairs are about \(feetInches(stairs)) wide. \(tip)", piece: p.id, deficit: 20)
+                    } else if a > door - 2 || (p.floor == .loft && (a > stairs - 2 || (c > 100 && b > 40))) {
+                        let opening = p.floor == .loft ? min(door, stairs) : door
+                        add(.warning, "entry-\(p.id)", "\(p.name) will be a squeeze getting in", "\(sizeText) against a \(feetInches(opening)) opening. \(tip)", piece: p.id, deficit: 4)
+                    }
+                }
+            }
+        }
+        // room to sit: from the table or desk edge to whatever is behind the chairs
+        for t in l.pieces where floors.contains(t.floor) && Rules.isTop(t) {
+            let rooms = seatRooms(t, in: l, rules: rules)
+            let many = rules.followers(of: t, in: l).count > 1
+            for d in rooms.keys.sorted() {
+                guard let v = rooms[d], v.room < Places.tight - Places.tol else { continue }
+                add(v.room < 24 ? .problem : .warning, "seat-\(t.id)-\(d)",
+                    "\(t.name): \(feetInches(v.room)) behind the chair\(many ? "s" : "")",
+                    "Measured from its edge to \(v.name). 3 ft lets someone sit while others pass; 2′ 6″ is the least that's comfortable.",
+                    piece: t.id, deficit: Places.tight - v.room)
+            }
+        }
+        // standing room in front of the sliding closet doors
+        for cl in Places.closets where floors.contains(cl.floor) {
+            var bestGap = Double.infinity
+            var bestPiece: Piece?
+            for q in l.pieces where q.floor == cl.floor && q.blocksFloor {
+                for r in rules.rects(q) where r.z0 < cl.z1 - 0.5 && r.z1 > cl.z0 + 0.5 {
+                    let g = cl.sign > 0 ? r.x0 - cl.face : cl.face - r.x1
+                    if g > -1 && g < bestGap { bestGap = max(0, g); bestPiece = q }
+                }
+            }
+            if let q = bestPiece, bestGap < Places.tight - Places.tol {
+                add(bestGap < Places.blocked ? .problem : .warning, cl.id, "Only \(feetInches(bestGap)) in front of \(cl.name)",
+                    "\(q.name) is the closest thing. You need about 2′ 6″ to stand there and slide them open.",
+                    piece: q.id, deficit: Places.tight - bestGap, movers: [q.id])
+            }
+        }
+        // outlets
+        let loads = rules.loads(l)
+        for o in l.outlets where floors.contains(o.floor) {
+            guard let load = loads[o.id], load.watts > Plan.circuitLimit else { continue }
+            add(.problem, "load-\(o.id)", "Too much on \(o.label)", "\(Int(load.watts)) W of \(Int(Plan.circuitLimit)) W safe: \(load.names.joined(separator: ", ")).", outlet: o.id)
+        }
+        // TV distance (a note, not a fault)
+        for tv in l.pieces where floors.contains(tv.floor) {
+            guard tv.name.range(of: #"\bTV\b"#, options: [.regularExpression, .caseInsensitive]) != nil,
+                  let m = tv.name.range(of: #"\d{2}(?=\s*[″"])"#, options: .regularExpression), let diag = Double(tv.name[m]) else { continue }
+            let th = rules.hull(tv)
+            let seats = l.pieces.filter { s in
+                let n = s.name.lowercased()
+                return s.floor == tv.floor && s.id != tv.id && ["sofa", "sectional", "loveseat", "armchair", "recliner", "bed"].contains { n.contains($0) }
+            }
+            guard let seat = seats.min(by: { rectGap(rules.hull($0), th) < rectGap(rules.hull($1), th) }) else { continue }
+            let sh = rules.hull(seat)
+            let eye = max(12, hypot(sh.cx - th.cx, sh.cz - th.cz) - 10)
+            let best = "\(feetInches((diag * 1.0 / 6).rounded() * 6))–\(feetInches((diag * 1.6 / 6).rounded() * 6))"
+            let from = feetInches((eye / 6).rounded() * 6)
+            if eye > diag * 1.75 {
+                add(.note, "tv-\(tv.id)", "The \(Int(diag))″ TV is about \(from) from \(Rules.niceName(seat.name))",
+                    "A \(Int(diag))″ screen fills your view best from \(best). From here it's fine for everyday watching, just less of a movie-theater feel.", piece: tv.id, deficit: 0)
+            } else if eye < diag * 0.9 {
+                add(.note, "tv-\(tv.id)", "The \(Int(diag))″ TV is only about \(from) from \(Rules.niceName(seat.name))",
+                    "That's close for a \(Int(diag))″ screen, which looks its best from \(best).", piece: tv.id, deficit: 0)
+            }
+        }
+        // walking paths
+        var grids: [Floor: ClearanceGrid] = [:]
+        for f in floors { grids[f] = ClearanceGrid(layout: l, rules: rules, floor: f) }
+        var routes: [RouteResult] = []
+        for r in Places.routes(l, rules: rules) where floors.contains(r.floor) {
+            if let g = grids[r.floor] { routes.append(g.widestPath(r)) }
+        }
+        out.routes = routes
+        let bedSides = routes.filter { $0.route.id.hasPrefix("bed-") }
+        for r in routes where !r.route.id.hasPrefix("bed-") && r.width < Places.tight - Places.tol {
+            var sides: [PinchSide] = []
+            if let pin = r.pinch { sides = pinchSides(at: pin, in: l, rules: rules, floor: r.route.floor) }
+            var between = ""
+            if sides.count == 2 { between = "Tightest between \(sides[0].name) and \(sides[1].name). " } else if let s = sides.first { between = "Tightest at \(s.name). " }
+            let problem = r.width < Places.blocked
+            let title = r.width <= 0 ? "\(r.route.name): no way through" : "\(r.route.name): \(problem ? "only " : "")\(feetInches(r.width))"
+            add(problem ? .problem : .warning, "route-\(r.id)", title,
+                "\(between)3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways.",
+                deficit: Places.tight - r.width, movers: sides.compactMap(\.pieceID), pinch: sides)
+        }
+        if !bedSides.isEmpty, bedSides.allSatisfy({ $0.width < Places.blocked }) {
+            add(.problem, "route-bed", "No easy way into bed", "Both sides of the bed have less than \(Int(Places.blocked))″ to walk in.", deficit: 20)
+        }
+        out.issues.sort { a, b in
+            if a.level != b.level { return a.level.rawValue < b.level.rawValue }
+            if a.deficit != b.deficit { return a.deficit > b.deficit }
+            return a.title < b.title
+        }
+        return out
     }
 }

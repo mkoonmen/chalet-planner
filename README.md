@@ -3,7 +3,10 @@
 Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model of the unit with his furniture in it.
 
 ## What it does
-- **3D and plan views** of both floors; tap a piece, drag it, twist with two fingers to turn it. Pieces snap flush to walls and furniture (with a tap of haptic), and an outline turns red when something bumps.
+- **3D and plan views** of both floors; tap a piece, drag it, twist with two fingers to turn it. Pieces snap flush to walls and furniture (with a tap of haptic), and an outline turns red when something bumps. Plan views show each room's name and inside size.
+- **Tables bring their chairs**: a table or desk moves and turns together with the chairs tucked under it (`Rules.followers`); drag a chair by itself to pull it out.
+- **Nudge**: the arrows beside each clear-space distance on a piece's card move it 1″ at a time.
+- **Real surfaces**: fabric, leather, wood, carpet and tile have their own roughness, sheen and normal maps (`Model/n_*.png`, `a_wood.png`), and every piece sits on a soft contact shadow (`Model/shadow.png`).
 - **Clear space**: blue lines with measurements from the selected piece to the nearest wall or furniture on all four sides.
 - **Tape measure**: tap two spots on the floor.
 - **Outlets & wiring**: every outlet, jack and switch from the move-in photos, drawn on the walls. Each plug-in piece gets a cord to its nearest outlet (red past a 6 ft cord) and every outlet shows its load against a 15 amp circuit.
@@ -13,18 +16,23 @@ Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model o
 - **AR**: full size in the real Chalet (tap the two front corners to line it up), one piece at real size anywhere, or a dollhouse on a table.
 - **The real setting** (32 Winding Path, from the satellite view): neighbour units on both rows, golf green and bunkers, trees, parking lot, road. The Sun panel's "Front window and patio face" switch (golf course / parking lot) turns the surroundings and the sun.
 - **Walk**: joystick walk-through at eye height (5′ 4″), no walking through walls or furniture, upstairs/downstairs.
-- **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater clearance, loft headroom, cords, outlet loads, and the widest walking path between rooms with its narrowest point (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
+- **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater and wall AC clearance, loft headroom, cords, outlet loads, room behind the chairs at tables and desks (30″ needed), standing room at both closets, whether each piece gets through the front door and up the stairs (widths are set in the fit check; "Comes apart" on a piece skips it), TV viewing distance, and the widest walking path between rooms with its narrowest point and what's on either side of it (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
+- **One-tap fixes** (`Chalet/Model/Fixer.swift`): "Fix it" on an issue, or "Fix what I can" for all of them. A fix slides one piece (or a table with its chairs) by the smallest amount that clears the issue and is only kept if nothing else gets worse. It never turns anything, never pulls furniture off its wall, and only plants move far. Each fix is one undo step.
 - **Share**: a dimensioned floor plan PDF of both floors with the piece list and fit check (`PlanPDF.swift`), or a picture of the current view.
 - **Picked products**: LIKIMIO Cal king bed, extendable marble dining table and tufted chairs, modelled from the listings' dimension drawings (builders in `tools/pieces.js`).
 
 ## Files
 ```
 project.yml             XcodeGen spec (the .xcodeproj is generated, not committed)
-Model/                  the 3D model: manifest.json + models.bin + texN.png
-tools/                  export_native.js + pieces.js: how Model/ was made from the web model
+Model/                  the 3D model: manifest.json + models.bin + texN.png, plus the surface maps
+                        (n_fabric, n_leather, n_wood, n_carpet, n_tile, a_wood, shadow)
+tools/                  export_native.js + pieces.js + build_web_model.py: how Model/ was made from the web model
                         (export_native.js also builds the surroundings: site_build + site_env; Model/sky.png is the sky)
+                        make_textures.py: regenerates the surface maps (run from the repo root; needs numpy + Pillow)
 Chalet/Model            Layout.swift (data), Catalog.swift (parts and sizes), Rules.swift (bumps,
-                        clearances, snapping, cords, loads), PlannerStore.swift (saving, undo)
+                        clearances, snapping, cords, loads, room sizes, which chairs go with which table),
+                        FitCheck.swift (the checks), Fixer.swift (one-tap fixes), PlanPDF.swift,
+                        PlannerStore.swift (saving, undo, group moves)
 Chalet/Scene            MeshLibrary.swift (builds RealityKit meshes), Camera.swift (views, sun),
                         SceneController.swift (3D view, touches, AR)
 Chalet/Views            SwiftUI screens
@@ -33,7 +41,11 @@ ci/                     cloud build, tests and Simulator screenshots
 ```
 Measurements are inches: x runs from the sofa wall (0) to the stair side (210), z from the back wall (0) to the front wall (234). The loft floor is 96″ up.
 
-Layouts are saved to `Documents/chalet-layouts.json` (Files › On My iPhone › Chalet).
+Each material in `Model/manifest.json` can carry a surface class `cl` (fabric, leather, wood, carpet, tile, rug); `MeshLibrary.material` turns that into the roughness, sheen and normal map.
+
+Layouts are saved to `Documents/chalet-layouts.json` (Files › On My iPhone › Chalet). A piece's `flat` field records "comes apart"; a layout's `doorWidth` and `stairWidth` hold the measured openings (defaults 33″ and 30″ until measured).
+
+Launch arguments used by the screenshot script (`ci/shots.sh`): `-view <id>`, `-cam ex,ey,ez,lx,ly,lz`, `-sun HH:MM`, `-select <piece id>`, `-sheet <add|outlets|shop|layouts|ar|fit|tips>`, `-fit 1`, `-walk main|loft`, `-reset` (default furniture), `-fixall` (run every fix).
 
 ## Building
 Every push to `main` runs `.github/workflows/build.yml` on GitHub's macOS runner: it compiles for iPhone, runs the tests, takes Simulator screenshots and pushes the results to the `ci-results` branch.

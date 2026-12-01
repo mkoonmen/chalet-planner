@@ -474,7 +474,7 @@ struct ARControls: View {
                     Chip(scene.arWalls ? "square.dashed" : "square", scene.arWalls ? "Hide walls" : "Show walls") { scene.setARWalls(!scene.arWalls) }
                 }
                 if let id = store.selection?.pieceID, scene.arPlaced, scene.arMode != .piece {
-                    Chip("rotate.right", "Turn 90°") { store.updatePiece(id) { $0.rot = ($0.rot + 90).truncatingRemainder(dividingBy: 360) } }
+                    Chip("rotate.right", "Turn 90°") { store.rotateGroup(id, by: 90) }
                 }
                 Spacer()
                 Button { scene.stopAR() } label: {
@@ -498,11 +498,14 @@ struct FitSheet: View {
 
     var body: some View {
         let f = scene.fit
+        let found = f.issues.filter { $0.level != .note }
+        let notes = f.issues.filter { $0.level == .note }
+        let fixable = found.contains { Fixer.canTry($0) }
         NavigationStack {
             List {
                 Section {
                     HStack(spacing: 12) {
-                        Image(systemName: f.problems > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                        Image(systemName: f.problems > 0 ? "exclamationmark.triangle.fill" : (f.warnings > 0 ? "checkmark.seal" : "checkmark.seal.fill"))
                             .font(.title).foregroundStyle(f.problems > 0 ? Color.red : Color.green)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.problems > 0 ? "\(f.problems) thing\(f.problems == 1 ? "" : "s") to fix" : "Everything fits")
@@ -510,27 +513,26 @@ struct FitSheet: View {
                             Text(f.warnings > 0 ? "\(f.warnings) to keep an eye on" : "No warnings").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+                    if scene.fixing {
+                        HStack(spacing: 10) { ProgressView(); Text("Working out the smallest moves…").font(.subheadline).foregroundStyle(.secondary) }
+                    } else if fixable {
+                        Button { scene.runFix(nil) } label: {
+                            Label("Fix what I can", systemImage: "wand.and.stars").font(.headline).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                    }
+                    if !scene.fixing && !scene.fixNote.isEmpty { FixResult(scene: scene) }
                     Toggle("Show walking paths in 3D", isOn: Binding(get: { scene.fitVisible }, set: { scene.setFitVisible($0) }))
                 } footer: {
-                    Text("Checks the front door swing, the bottom of the stairs, heater clearance, loft headroom, cords, outlet loads, and how wide the path is between the places you walk.")
+                    Text("Fixes slide one thing at a time by the smallest amount that works. They never turn anything, never pull furniture off its wall, and are only kept when nothing else gets worse.")
                 }
-                if !f.issues.isEmpty {
+                if !found.isEmpty {
                     Section("Found") {
-                        ForEach(f.issues) { iss in
-                            Button {
-                                if let id = iss.pieceID { store.selection = .piece(id) } else if let id = iss.outletID { store.selection = .outlet(id) }
-                                dismiss()
-                            } label: {
-                                HStack(alignment: .top, spacing: 10) {
-                                    Image(systemName: iss.level == .problem ? "xmark.octagon.fill" : "exclamationmark.circle.fill")
-                                        .foregroundStyle(iss.level == .problem ? Color.red : Color.orange)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(iss.title).font(.subheadline.weight(.semibold))
-                                        Text(iss.detail).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
+                        ForEach(found) { iss in
+                            IssueRow(issue: iss, fixing: scene.fixing, onFix: Fixer.canTry(iss) ? { scene.runFix(iss.id) } : nil)
+                                .contentShape(Rectangle())
+                                .onTapGesture { show(iss) }
                         }
                     }
                 }
@@ -547,6 +549,30 @@ struct FitSheet: View {
                 } header: { Text("Walking paths") } footer: {
                     Text("The narrowest point on the widest way through. 36″ is comfortable, 30″ is snug, under 22″ means turning sideways.")
                 }
+                Section {
+                    Stepper(value: Binding(get: { store.current.doorWidth ?? Places.defaultDoor }, set: { v in store.update(undoable: false) { $0.doorWidth = v } }), in: 24...48, step: 0.5) {
+                        measure("Front door opening", store.current.doorWidth ?? Places.defaultDoor)
+                    }
+                    Stepper(value: Binding(get: { store.current.stairWidth ?? Places.defaultStairs }, set: { v in store.update(undoable: false) { $0.stairWidth = v } }), in: 22...48, step: 0.5) {
+                        measure("Stairs, wall to rail", store.current.stairWidth ?? Places.defaultStairs)
+                    }
+                } header: { Text("Getting things in") } footer: {
+                    Text("These two are estimates until you measure them on move-in day. Each piece is checked against them unless it's marked “Comes apart or flat-packs” in its details.")
+                }
+                if !notes.isEmpty {
+                    Section("Good to know") {
+                        ForEach(notes) { iss in
+                            IssueRow(issue: iss, fixing: false, onFix: nil)
+                                .contentShape(Rectangle())
+                                .onTapGesture { show(iss) }
+                        }
+                    }
+                }
+                Section {
+                    EmptyView()
+                } footer: {
+                    Text("Also checked: the front door swing, the bottom of the stairs, heater and AC clearance, loft headroom, cords, outlet loads, room behind chairs, and standing room at the closets.")
+                }
             }
             .navigationTitle("Fit check")
             .navigationBarTitleDisplayMode(.inline)
@@ -561,7 +587,69 @@ struct FitSheet: View {
         .presentationDetents([.medium, .large])
     }
 
+    private func show(_ iss: FitIssue) {
+        if let id = iss.pieceID ?? iss.movers.first, let p = store.current.piece(id) {
+            store.selection = .piece(id)
+            scene.applyView(p.floor == .loft ? "planLoft" : "planMain")
+            dismiss()
+        } else if let id = iss.outletID {
+            store.selection = .outlet(id)
+            dismiss()
+        }
+    }
+
+    private func measure(_ label: String, _ v: Double) -> some View {
+        HStack {
+            Text(label).font(.subheadline)
+            Spacer()
+            Text(feetInches(v)).font(.subheadline.weight(.bold)).monospacedDigit()
+        }
+    }
+
     private func color(_ w: Double) -> Color {
         w < Places.blocked ? .red : (w < Places.tight ? .orange : (w < Places.comfortable ? .yellow : .green))
+    }
+}
+
+// MARK: What's new
+
+struct TipsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    private struct Tip: Identifiable {
+        let symbol: String
+        let title: String
+        let text: String
+        var id: String { title }
+    }
+
+    private let tips: [Tip] = [
+        Tip(symbol: "wand.and.stars", title: "One-tap fixes", text: "Open Check and tap Fix it on anything it finds, or Fix what I can to do them all. Every fix can be undone."),
+        Tip(symbol: "chair.lounge.fill", title: "Room to sit, room to stand", text: "It now measures the space behind each chair, in front of both closets, and in front of the wall AC."),
+        Tip(symbol: "door.left.hand.open", title: "Will it get in?", text: "Every piece is checked against the front door and the stairs. Set the real widths in Check once you've measured."),
+        Tip(symbol: "arrow.up.and.down.and.arrow.left.and.right", title: "Tables bring their chairs", text: "Drag or turn a table and the chairs tucked under it come along. Drag one chair to pull it out."),
+        Tip(symbol: "arrow.left.and.right.square", title: "Nudge by the inch", text: "Select a piece and tap the arrows beside each distance to move it 1″ at a time."),
+        Tip(symbol: "sofa.fill", title: "Real surfaces", text: "Fabric, leather, wood grain, carpet and tile now catch the light, and everything sits on a soft shadow.")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(tips) { tip in
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: tip.symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(tip.title).font(.subheadline.weight(.bold))
+                            Text(tip.text).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .navigationTitle("What's new")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Got it") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

@@ -20,6 +20,7 @@ enum Plan {
         Fixed(rect: Rect(x0: 180, z0: 74.5, x1: 210, z1: 101.5), name: "the fridge"),
         Fixed(rect: Rect(x0: 124, z0: 100, x1: 210, z1: 104.5), name: "the kitchen wall"),
         Fixed(rect: Rect(x0: 178, z0: 104.5, x1: 210, z1: 205.5), name: "the stairs"),
+        Fixed(rect: Rect(x0: 105, z0: 226.5, x1: 131, z1: 234), name: "the wall AC"),
         Fixed(rect: Rect(x0: 0, z0: 76, x1: 2.8, z1: 232), name: "the baseboard heater"),
         Fixed(rect: Rect(x0: 4, z0: 231, x1: 104, z1: 234), name: "the baseboard heater")
     ]
@@ -37,6 +38,21 @@ enum Plan {
         f == .main ? ["the sofa wall", "the stairs side", "the back wall", "the front wall"]
                    : ["the end wall", "the closet side", "the back wall", "the half wall"]
     }
+
+    /// Room names and inside sizes shown on the plan views, each at a spot that's usually clear floor.
+    struct Room { let name: String; let size: String; let x: Double; let z: Double }
+    static let roomsMain: [Room] = [
+        Room(name: "Living room", size: "14′ 10″ × 10′ 9½″", x: 104, z: 117),
+        Room(name: "Dining", size: "8′ 0½″ × 8′ 4″", x: 75, z: 31),
+        Room(name: "Kitchen", size: "5′ 1″ × 6′ 3″", x: 154, z: 62),
+        Room(name: "Closet", size: "2′ 2″ × 5′ 8″", x: 13, z: 31)
+    ]
+    static let roomsLoft: [Room] = [
+        Room(name: "Bedroom", size: "10′ 6½″ × 11′ 0½″", x: 66, z: 99),
+        Room(name: "Bath", size: "4′ 11″ × 8′ 8″", x: 181, z: 52),
+        Room(name: "Closet", size: "2′ 0½″ × 5′ 10″", x: 139, z: 35)
+    ]
+    static func rooms(_ f: Floor) -> [Room] { f == .main ? roomsMain : roomsLoft }
 
     struct Wall { let x1, z1, x2, z2, nx, nz: Double }
     static let wallsMain: [Wall] = [
@@ -123,12 +139,34 @@ struct Rules {
         return (i.w * p.sx, i.d * p.sz, i.h * p.sy)
     }
 
-    private func blocks(_ p: Piece) -> Bool { p.kind != "rug" && p.kind != "wall" }
+    private func blocks(_ p: Piece) -> Bool { p.blocksFloor }
+
+    static func isSeat(_ p: Piece) -> Bool {
+        let n = p.name.lowercased()
+        return n.contains("chair") || n.contains("stool")
+    }
+
+    /// A table or desk (something chairs tuck under).
+    static func isTop(_ p: Piece) -> Bool {
+        let n = p.name.lowercased()
+        return (n.contains("table") || n.contains("desk")) && !isSeat(p)
+    }
 
     private func tucks(_ a: Piece, _ b: Piece) -> Bool {
-        let n = a.name.lowercased(), m = b.name.lowercased()
-        let seat = ["chair", "stool"], top = ["table", "desk"]
-        return (seat.contains { n.contains($0) } && top.contains { m.contains($0) }) || (seat.contains { m.contains($0) } && top.contains { n.contains($0) })
+        (Rules.isSeat(a) && Rules.isTop(b)) || (Rules.isSeat(b) && Rules.isTop(a))
+    }
+
+    /// Chairs and stools tucked against this table or desk: they move with it.
+    func followers(of p: Piece, in layout: Layout) -> [String] {
+        guard Rules.isTop(p) else { return [] }
+        let h = hull(p), grown = Rect(x0: h.x0 - 8, z0: h.z0 - 8, x1: h.x1 + 8, z1: h.z1 + 8)
+        return layout.pieces.filter { $0.id != p.id && $0.floor == p.floor && Rules.isSeat($0) && hull($0).overlaps(grown, tol: 0) }.map(\.id)
+    }
+
+    /// The table or desk a seat is tucked to, if any.
+    func leader(of p: Piece, in layout: Layout) -> Piece? {
+        guard Rules.isSeat(p) else { return nil }
+        return layout.pieces.first { $0.floor == p.floor && Rules.isTop($0) && followers(of: $0, in: layout).contains(p.id) }
     }
 
     static func niceName(_ n: String) -> String {
@@ -140,7 +178,7 @@ struct Rules {
     /// What this piece bumps into, by name.
     func clashes(_ p: Piece, in layout: Layout) -> [String] {
         var out: [String] = []
-        if p.kind == "rug" { return out }
+        if p.ignoresBumps { return out }
         let R = rects(p)
         for f in Plan.fixed(p.floor) where R.contains(where: { $0.overlaps(f.rect) }) && !out.contains(f.name) { out.append(f.name) }
         if p.kind != "wall" {
@@ -194,7 +232,7 @@ struct Rules {
     /// Pulls a piece flush against a nearby wall or piece (within `reach` inches). Returns true when it snapped.
     @discardableResult
     func snap(_ p: inout Piece, in layout: Layout, reach: Double = 4) -> Bool {
-        if p.kind == "rug" { return false }
+        if p.ignoresBumps { return false }
         let A = hull(p), B = Plan.bound(p.floor)
         var bestX: Double?, bestZ: Double?
         func tryX(_ d: Double) { if abs(d) < reach, bestX == nil || abs(d) < abs(bestX!) { bestX = d } }

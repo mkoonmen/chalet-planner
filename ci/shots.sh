@@ -19,6 +19,7 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
+if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
 if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
 echo "tests exit $tstatus" >> results/summary.txt
 APP=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Chalet.app 2>/dev/null | head -1)
@@ -29,36 +30,40 @@ xcrun simctl install "$SIM" "$APP"
 shot() { # name, then launch arguments
   name=$1; shift
   xcrun simctl terminate "$SIM" com.michaelkoonmen.chalet 2>/dev/null
-  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet "$@" >/dev/null
+  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen3 YES "$@" >/dev/null
   sleep ${WAIT:-14}
   xcrun simctl io "$SIM" screenshot "results/shots/$name.png" >/dev/null 2>&1
   sips -Z 1000 "results/shots/$name.png" >/dev/null 2>&1
 }
-WAIT=25 shot 1-outside -view outside -sun 15:30
+WAIT=25 shot 1-outside -reset -view outside -sun 15:30
 shot 2-plan-main -view planMain -sun 13:00
-shot 3-selected-sofa -view planMain -select sofa
-shot 4-plan-loft -view planLoft -select desk
-shot 5-living -view living -sun 16:00
-shot 6-kitchen -view kitchen -sun 10:00
-shot 7-loft-room -view loft -sun 14:00
-shot 8-night -view outside -sun 19:30
-shot 9-add -view planMain -sheet add
-shot 10-outlets -view planMain -sheet outlets
-shot 11-shop -view planMain -sheet shop
-shot 12-sun -view living -sun 15:30 -sunpanel
-shot 13-measure -view planMain -measure 1
-shot 14-ar -view planMain -select sofa -sheet ar
-shot 15-dining -view dining -sun 12:30
-shot 16-bed -view bed -sun 11:00
-shot 17-patio -view patio -sun 14:00
-shot 18-shop-list -view bed -sheet shop
-shot 19-walk -walk main -sun 15:00
-shot 20-walk-loft -walk loft -sun 15:00
-shot 21-fit -view planMain -fit 1
-shot 22-fit-loft -view planLoft -fit 1
-shot 23-setting -view setting -sun 14:00
-shot 24-north -view outside -front north -sun 14:00
-shot 25-fitsheet -view planMain -sheet fit
-shot 26-night-lamp -view living -sun 20:30
-xcrun simctl spawn "$SIM" log show --last 6m --predicate 'subsystem == "com.michaelkoonmen.chalet" OR (process == "Chalet" AND messageType == error)' > results/app-log.txt 2>&1
+shot 3-selected-table -view planMain -select table
+shot 4-plan-loft -view planLoft -sun 13:00
+shot 5-selected-desk -view planLoft -select desk
+shot 6-living -view living -sun 16:00
+shot 7-kitchen -view kitchen -sun 10:00
+shot 8-loft-room -view loft -sun 14:00
+shot 9-night -view outside -sun 19:30
+shot 10-dining -view dining -sun 12:30
+shot 11-bed -view bed -sun 11:00
+shot 12-close-sofa -view living -sun 15:00 -cam 112,52,214,34,20,172
+shot 13-close-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
+shot 14-close-bed -view bed -sun 11:00 -cam 118,150,118,60,112,48
+shot 15-close-floor -view living -sun 14:00 -cam 150,30,150,120,0,190
+shot 16-walk -walk main -sun 15:00
+shot 17-fit -view planMain -fit 1
+shot 18-fit-loft -view planLoft -fit 1
+shot 19-fitsheet -view planMain -sheet fit
+shot 20-setting -view setting -sun 14:00
+shot 21-night-lamp -view living -sun 20:30
+shot 22-tips -view planMain -sheet tips
+shot 23-shop -view planMain -sheet shop
+# one-tap fixes: the layout is saved, so the shots after this one show the fixed room
+WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
+shot 25-fixed-plan -view planMain
+shot 26-fixed-plan-loft -view planLoft
+shot 27-fixed-fit -view planMain -fit 1
+shot 28-fixed-living -view living -sun 16:00
+shot 29-fixed-selected-palm -view planMain -select palm
+xcrun simctl spawn "$SIM" log show --last 14m --predicate 'subsystem == "com.michaelkoonmen.chalet" OR (process == "Chalet" AND messageType == error)' > results/app-log.txt 2>&1
 exit $tstatus

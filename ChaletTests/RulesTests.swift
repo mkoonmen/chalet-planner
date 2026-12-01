@@ -88,7 +88,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(bed.watts, 30)
         XCTAssertEqual(old.piece("chairS1")?.status, .toBuy)
         XCTAssertEqual(old.piece("sofa")?.status, .own)
-        XCTAssertEqual(old.rev, 2)
+        XCTAssertEqual(old.rev, 3)
         let size = Rules(catalog: c).size(bed)
         XCTAssertEqual(size.d, 90.5, accuracy: 0.1)
     }
@@ -100,8 +100,144 @@ final class RulesTests: XCTestCase {
         // the green wall's planter sits over the heater in the approved layout
         XCTAssertTrue(report.issues.contains { $0.id == "heat-greenwall" && $0.level == .problem }, "\(report.issues.map(\.title))")
         XCTAssertFalse(report.issues.contains { $0.id.hasPrefix("door-") || $0.id.hasPrefix("landing-") })
-        XCTAssertEqual(report.routes.count, 10)
+        XCTAssertEqual(report.routes.count, 9)
         for r in report.routes { XCTAssertGreaterThan(r.width, 0, r.route.name) }
+        // the palm by the front door narrows the way in, and the shoe cabinet is the other side of that pinch
+        let entry = try XCTUnwrap(report.issue("route-door-sofa"), "\(report.issues.map(\.id))")
+        XCTAssertTrue(entry.movers.contains("palm"), "\(entry.movers)")
+        // the Cal king leaves about 18″ between the bed and the desk
+        XCTAssertEqual(try XCTUnwrap(report.issue("seat-desk-2")).deficit, 12, accuracy: 1.5)
+        // the bar cabinet stands about 16″ in front of the closet doors
+        XCTAssertEqual(try XCTUnwrap(report.issue("closet-main")).deficit, 14.1, accuracy: 1.5)
+        XCTAssertEqual(report.issue("closet-main")?.movers, ["bar"])
+        // a 65″ TV seen from the sectional is a note, never a fault
+        XCTAssertEqual(report.issue("tv-tv")?.level, .note)
+        dump("BEFORE", report, layout)
+    }
+
+    private func dump(_ title: String, _ report: FitReport, _ layout: Layout, moves: [Fixer.Move] = []) {
+        var lines = ["== \(title): \(report.problems) problems, \(report.warnings) warnings, cost \(Int(report.cost))"]
+        for i in report.issues { lines.append("  \(i.level) \(i.id) | \(i.title) | \(i.detail) | deficit \(String(format: "%.1f", i.deficit)) movers \(i.movers)") }
+        for r in report.routes { lines.append("  route \(r.route.id) \(String(format: "%.1f", r.width))") }
+        for m in moves { lines.append("  move \(m.issueID) \(m.lead) \(m.dx) \(m.dz) | \(m.note)") }
+        let url = URL(fileURLWithPath: "/tmp/chalet-fit.txt")
+        let old = title == "BEFORE" ? "" : ((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        try? (old + lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    func testTableBringsItsChairs() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: [])
+        let table = try XCTUnwrap(layout.piece("table")), desk = try XCTUnwrap(layout.piece("desk"))
+        XCTAssertEqual(Set(rules.followers(of: table, in: layout)), ["chairN0", "chairN1", "chairN2", "chairS0", "chairS1", "chairS2"])
+        XCTAssertEqual(rules.followers(of: desk, in: layout), ["deskchair"])
+        XCTAssertEqual(rules.leader(of: try XCTUnwrap(layout.piece("chairS1")), in: layout)?.id, "table")
+        // a chair pulled well away from the table is on its own again
+        var apart = layout
+        let i = try XCTUnwrap(apart.pieces.firstIndex { $0.id == "chairS1" })
+        apart.pieces[i].z += 30
+        XCTAssertNil(rules.leader(of: apart.pieces[i], in: apart))
+        XCTAssertEqual(rules.followers(of: table, in: apart).count, 5)
+        // tucked chairs don't count as bumping into their table
+        XCTAssertTrue(rules.clashes(table, in: layout).isEmpty)
+    }
+
+    func testRoomBehindChairs() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        var layout = Layout(id: "t", name: "t", pieces: c.defaultPieces().filter { $0.floor == .main && ($0.id == "table" || $0.id.hasPrefix("chair")) }, outlets: [])
+        // alone in the room: plenty of space on both sides
+        for i in layout.pieces.indices { layout.pieces[i].z += 90 }
+        XCTAssertFalse(FitCheck.run(layout, rules: rules, floors: [.main]).issues.contains { $0.id.hasPrefix("seat-") })
+        // slide the set until the table edge is 20″ from the front wall (17″ from the heater there): those chairs can't pull out
+        let table = try XCTUnwrap(layout.piece("table"))
+        let shift = (234 - 20) - rules.hull(table).z1
+        for i in layout.pieces.indices { layout.pieces[i].z += shift }
+        let report = FitCheck.run(layout, rules: rules, floors: [.main])
+        let seat = try XCTUnwrap(report.issue("seat-table-3"), "\(report.issues.map(\.id))")
+        XCTAssertEqual(seat.level, .problem)
+        XCTAssertEqual(seat.deficit, 13, accuracy: 0.6)
+    }
+
+    func testGettingThingsIn() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        var p = Piece(id: "x", model: "c_wardrobe", name: "Armoire", floor: .loft, x: 60, z: 70)
+        let s = rules.size(p)
+        p.sx = 40 / s.w; p.sz = 38 / s.d; p.sy = 70 / s.h   // 40 × 38 × 70 in one piece
+        var layout = Layout(id: "t", name: "t", pieces: [p], outlets: [])
+        XCTAssertEqual(FitCheck.run(layout, rules: rules).issue("entry-x")?.level, .problem)
+        // wide enough openings, or a piece that comes apart, clear it
+        layout.doorWidth = 44; layout.stairWidth = 44
+        XCTAssertNil(FitCheck.run(layout, rules: rules).issue("entry-x"))
+        layout.doorWidth = nil; layout.stairWidth = nil
+        layout.pieces[0].flat = true
+        XCTAssertNil(FitCheck.run(layout, rules: rules).issue("entry-x"))
+        layout.pieces[0].flat = nil
+        layout.pieces[0].name = "Bookshelves"
+        XCTAssertTrue(layout.pieces[0].comesApart)
+        // fits the door but not the 30″ stairs
+        layout.pieces[0].name = "Armoire"
+        layout.pieces[0].sx = 31.5 / s.w
+        XCTAssertTrue(FitCheck.run(layout, rules: rules).issue("entry-x")?.title.contains("stairs") ?? false)
+        // on the main floor the same piece only has to clear the door, with half an inch to spare each side
+        layout.pieces[0].floor = .main
+        layout.pieces[0].z = 160
+        XCTAssertEqual(FitCheck.run(layout, rules: rules).issue("entry-x")?.level, .warning)
+    }
+
+    func testOneFixMovesOneThing() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let r = try XCTUnwrap(Fixer.fix("heat-greenwall", in: layout, rules: rules))
+        XCTAssertEqual(r.move.lead, "greenwall")
+        let changed = zip(layout.pieces, r.layout.pieces).filter { pair in pair.0 != pair.1 }.map { pair in pair.0.id }
+        XCTAssertEqual(changed, ["greenwall"])
+        XCTAssertNil(FitCheck.run(r.layout, rules: rules).issue("heat-greenwall"))
+        XCTAssertTrue(r.move.note.hasPrefix("Moved the green wall"), r.move.note)
+        // the desk has nowhere to go (bed on one side, half wall on the other), so there's no fix to offer
+        XCTAssertNil(Fixer.fix("seat-desk-2", in: layout, rules: rules))
+    }
+
+    func testFixWhatICan() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let before = FitCheck.run(layout, rules: rules)
+        let r = Fixer.fixAll(layout, rules: rules)
+        let after = FitCheck.run(r.layout, rules: rules)
+        dump("AFTER FIX", after, r.layout, moves: r.moves)
+        XCTAssertFalse(r.moves.isEmpty)
+        XCTAssertLessThan(after.cost, before.cost)
+        XCTAssertLessThan(after.problems, before.problems)
+        // heaters are clear, nothing bumps, nothing new turned up
+        XCTAssertFalse(after.issues.contains { $0.id.hasPrefix("heat-") || $0.id.hasPrefix("bump-") }, "\(after.issues.map(\.id))")
+        for i in after.issues where i.level != .note { XCTAssertNotNil(before.issue(i.id), "new issue \(i.id)") }
+        for p in r.layout.pieces {
+            XCTAssertTrue(rules.clashes(p, in: r.layout).isEmpty, "\(p.id) \(rules.clashes(p, in: r.layout))")
+            XCTAssertEqual(p.rot, layout.piece(p.id)?.rot)   // fixes never turn anything
+        }
+        // furniture standing against a wall stays put
+        for id in ["shoe", "corner", "bar", "pantry", "tent", "tv", "desk"] {
+            XCTAssertEqual(r.layout.piece(id)?.x, layout.piece(id)?.x, id)
+            XCTAssertEqual(r.layout.piece(id)?.z, layout.piece(id)?.z, id)
+        }
+        // the way in from the front door is no longer squeezed by the palm
+        XCTAssertNotEqual(after.issue("route-door-sofa")?.level, .problem)
+        XCTAssertNotEqual(r.layout.piece("palm")?.z, layout.piece("palm")?.z)
+    }
+
+    /// A layout saved before chairs tucked in gets its untouched dining chairs pushed in.
+    func testUpgradeTucksChairs() throws {
+        let c = try catalog()
+        var old = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: [], rev: 2)
+        for i in old.pieces.indices {
+            if old.pieces[i].id.hasPrefix("chairN") { old.pieces[i].z = 43.84 }
+            if old.pieces[i].id.hasPrefix("chairS") { old.pieces[i].z = 88.16 }
+            if old.pieces[i].id == "chairS2" { old.pieces[i].x += 12 }   // this one was moved by hand
+        }
+        c.upgrade(&old)
+        XCTAssertEqual(try XCTUnwrap(old.piece("chairN0")).z, 52.84, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(old.piece("chairS0")).z, 79.16, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(old.piece("chairS2")).z, 88.16, accuracy: 0.01)
+        XCTAssertEqual(old.rev, 3)
     }
 
     func testDoorSwingAndLandingAreCaught() throws {

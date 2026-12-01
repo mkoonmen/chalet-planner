@@ -4,7 +4,7 @@ import Foundation
 struct Manifest: Decodable {
     struct Sub: Decodable { let m: Int; let s: Bool; let vc: Int; let ic: Int; let p: Int; let n: Int; let u: Int; let i: Int }
     struct Unit: Decodable { let subs: [Sub]; let bb: [Double] }
-    struct Mat: Decodable { let k: String; let c: [Double]; let o: Double; let t: Bool; let d: Bool; let sh: Double; let tx: Int; let mt: Double? }
+    struct Mat: Decodable { let k: String; let c: [Double]; let o: Double; let t: Bool; let d: Bool; let sh: Double; let tx: Int; let mt: Double?; let cl: String? }
     struct PieceInfo: Decodable { let id: String; let name: String; let floor: String; let watts: Double; let kind: String; let x: Double; let z: Double; let fp: [[Double]]; let bb: [Double] }
     struct CatInfo: Decodable { let key: String; let name: String; let watts: Double; let kind: String; let fp: [[Double]]; let bb: [Double] }
     let units: [String: Unit]
@@ -61,7 +61,7 @@ final class Catalog {
         CatalogGroup(id: "Grow, air & heat", symbol: "fan.fill", keys: ["tent2", "tent4", "purifier", "dehum", "heater"]),
         CatalogGroup(id: "Kitchen & bar", symbol: "refrigerator.fill", keys: ["minifridge", "wine", "barcart"]),
         CatalogGroup(id: "Decor & fun", symbol: "sparkles", keys: ["rug", "lamp", "mirror", "dartboard"]),
-        CatalogGroup(id: "Custom", symbol: "cube.fill", keys: ["boxP"])
+        CatalogGroup(id: "Custom & scale", symbol: "cube.fill", keys: ["boxP", "person"])
     ]
 
     init(manifest: Manifest) {
@@ -134,6 +134,16 @@ final class Catalog {
                 if layout.pieces[i].watts == 0 { layout.pieces[i].watts = d.watts }
             }
         }
-        layout.rev = 2
+        if rev < 3 {
+            // chairs pushed in like real chairs (their backs about 9″ from the table edge), if they were never moved
+            let defaults = Dictionary(uniqueKeysWithValues: manifest.pieces.map { ($0.id, $0) })
+            for i in layout.pieces.indices {
+                let p = layout.pieces[i]
+                guard p.model == "p_" + p.id, p.rot == 0, let d = defaults[p.id], abs(p.x - d.x) < 0.3 else { continue }
+                if p.id.hasPrefix("chairN"), abs(p.z - 43.84) < 0.8 { layout.pieces[i].z = d.z }
+                if p.id.hasPrefix("chairS"), abs(p.z - 88.16) < 0.8 { layout.pieces[i].z = d.z }
+            }
+        }
+        layout.rev = 3
     }
 }

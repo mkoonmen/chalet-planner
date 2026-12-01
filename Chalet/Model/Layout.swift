@@ -42,6 +42,20 @@ struct Piece: Codable, Identifiable, Equatable {
     var store: String?
     var status: PieceStatus = .own
     var note: String?
+    /// True when it comes apart, flat-packs or bends (so it gets through doors whatever its size). Nil = guess from what it is.
+    var flat: Bool?
+
+    /// Rugs, wall-mounted things and the scale figure don't block the floor.
+    var blocksFloor: Bool { kind != "rug" && kind != "wall" && kind != "scale" }
+    /// Rugs and the scale figure never count as bumping into things.
+    var ignoresBumps: Bool { kind == "rug" || kind == "scale" }
+
+    var comesApart: Bool {
+        if let flat { return flat }
+        if kind == "plant" || kind == "rug" || kind == "wall" || kind == "scale" { return true }
+        let n = name.lowercased()
+        return ["bed", "table", "desk", "shelv", "tent", "lamp"].contains { n.contains($0) }
+    }
 }
 
 enum OutletKind: String, Codable, CaseIterable, Identifiable {
@@ -93,6 +107,9 @@ struct Layout: Codable, Identifiable, Equatable {
     var updated: Date = Date()
     /// Data version, used to upgrade layouts saved by older app versions. Optional so old files still load.
     var rev: Int?
+    /// Clear width of the front door opening and of the stairs, once measured (defaults: 33″ and 30″).
+    var doorWidth: Double?
+    var stairWidth: Double?
 
     func piece(_ id: String) -> Piece? { pieces.first { $0.id == id } }
     func outlet(_ id: String) -> Outlet? { outlets.first { $0.id == id } }

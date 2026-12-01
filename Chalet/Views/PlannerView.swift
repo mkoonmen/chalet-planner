@@ -8,7 +8,7 @@ struct SceneHost: UIViewRepresentable {
 }
 
 enum SheetKind: String, Identifiable {
-    case add, outlets, shop, layouts, ar, fit
+    case add, outlets, shop, layouts, ar, fit, tips
     var id: String { rawValue }
 }
 
@@ -31,6 +31,7 @@ struct PlannerView: View {
     @State private var showSun = false
     @State private var cardExpanded = false
     @State private var share: ShareItem?
+    @AppStorage("tipsSeen3") private var tipsSeen = false
 
     private var cardHeight: CGFloat {
         if scene.arMode != .off || store.selection == nil { return 0 }
@@ -76,6 +77,7 @@ struct PlannerView: View {
             case .layouts: LayoutsSheet(store: store)
             case .ar: ARSheet(store: store, scene: scene)
             case .fit: FitSheet(store: store, scene: scene)
+            case .tips: TipsSheet()
             }
         }
         .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
@@ -85,13 +87,19 @@ struct PlannerView: View {
         }
         .onChange(of: store.selection) {
             scene.sync()
+            if !scene.fixing { scene.fixNote = ""; scene.fixMoved = false }
             if store.selection == nil { cardExpanded = false }
         }
         .onChange(of: store.currentID) { scene.updateSun() }
         .onChange(of: scene.loaded) {
             // used for the automatic screenshots: -sheet add|outlets|shop|layouts|ar, -sunpanel
             let args = ProcessInfo.processInfo.arguments
-            if let i = args.firstIndex(of: "-sheet"), i + 1 < args.count { sheet = SheetKind(rawValue: args[i + 1]) }
+            if let i = args.firstIndex(of: "-sheet"), i + 1 < args.count {
+                sheet = SheetKind(rawValue: args[i + 1])
+            } else if scene.loaded && !tipsSeen && startupError == nil {
+                sheet = .tips
+            }
+            if scene.loaded { tipsSeen = true }
             if args.contains("-sunpanel") { showSun = true }
             if args.contains("-pdf"), let url = PlanPDF.make(store.current, rules: store.rules, fit: scene.fit) { share = ShareItem(url: url) }
         }
@@ -442,6 +450,15 @@ struct OverlayLayer: View {
                 .background(item.selected ? Color.red : (item.warn ? Color.orange : Color.green), in: .capsule)
                 .foregroundStyle(.white)
                 .allowsHitTesting(false)
+        case .room:
+            VStack(spacing: 0) {
+                Text(item.text.uppercased()).font(.system(size: 10, weight: .heavy)).kerning(0.8)
+                Text(item.sub).font(.system(size: 10, weight: .semibold)).monospacedDigit()
+            }
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .foregroundStyle(Color.black.opacity(0.72))
+            .background(Color.white.opacity(0.62), in: .rect(cornerRadius: 7))
+            .allowsHitTesting(false)
         case .measure:
             Text(item.text)
                 .font(.callout.weight(.heavy)).monospacedDigit()

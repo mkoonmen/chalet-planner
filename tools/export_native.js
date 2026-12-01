@@ -31,7 +31,11 @@ var X={
   likimio:['LIKIMIO Cal king bed (green)',30,function(g){ likimioBed(g,0,0,true); }],
   extTable:['Extendable dining table, 63″',0,function(g){ extTable(g,0,0,false); }],
   extTableL:['Extendable dining table, 79″ with leaf',0,function(g){ extTable(g,0,0,true); }],
-  tuftChair:['Tufted dining chair (cream)',0,function(g){ tuftChair(g,0,0,0); }]
+  tuftChair:['Tufted dining chair (cream)',0,function(g){ tuftChair(g,0,0,0); }],
+  person:['Person, 5′10″ (for scale)',0,function(g){ var C=0x9aa7b4;
+    ball(g,4.4,0,65.4,0,C); cyl(g,1.8,3.2,0,58.4,0,C,1.8,10); soft0(g,17,24,9,-8.5,35,-4.5,M(C),3.5);
+    [-1,1].forEach(function(s){ seg(g,[s*4.2,35.5,0],[s*4.6,2,0],3,C); soft0(g,4.4,2.6,10.5,s*4.6-2.2,0,-3.2,M(0x2f3338),1);
+      seg(g,[s*9,56,0],[s*10.4,31,1],1.9,C); ball(g,2.2,s*10.4,29.4,1,C); }); },'scale']
 };
 Object.keys(X).forEach(function(k){ CAT[k]=X[k]; });
 
@@ -68,7 +72,7 @@ function siteEnv(g){ // ground, golf, trees, parking, road (front faces south: +
   pad(g,1500,700,-500,-1900,-3.5,0x305a14); pad(g,350,150,-485,-1630,-3.4,0x9c7a5a);
   box(g,820,.6,2100,700,-3.6,-2650,0x0f1012); for(var r=0;r<3;r++){ for(var c=0;c<22;c++){ box(g,2,.4,170,720+r*270,-2.9,-2620+c*95,0xe9e9e6); } }
   for(var cr=0;cr<14;cr++){ var cx=760+(cr%3)*270+rr(-6,6), cz=-2560+Math.floor(cr/3)*400+rr(-40,40), col=pick([0x1b1d22,0x7a7d82,0xd9d9d6,0x3a4a66,0x6b1d1d,0xc9c6bd]);
-    soft(g,70,22,170,cx,-3,cz,col,6); soft(g,60,18,90,cx+5,18,cz+40,MP(0x1b2129,80),5); }
+    soft0(g,70,22,170,cx,-3,cz,M(col),6); soft0(g,60,18,90,cx+5,18,cz+40,MP(0x1b2129,80),5); }
   box(g,300,.6,700,560,-3.6,-660,0x0f1012);
   box(g,260,.6,5200,1600,-3.6,-2500,0x101113); for(var s=0;s<26;s++){ box(g,3,.4,90,1728,-2.9,-2400+s*190,0xd6b43a); }
   [[-1400,500],[-1100,620],[-800,560],[-500,700],[-200,620],[100,760],[400,600],[700,680],[1000,560],[1300,640],[-1250,900],[-950,1000],[-600,1100],[-300,980],[50,1150],[350,1050],[650,1180],[950,1000],[1250,1100],
@@ -80,7 +84,19 @@ var siteE=new T.Group(); scene.add(siteE); siteEnv(siteE); bake(siteE);
 /* --- material + texture tables --- */
 var MATS=[], mkey={}, TEX=[], timg=new Map();
 function texId(t){ if(!t||!t.image){ return -1; } var img=t.image; if(timg.has(img)){ return timg.get(img); } var id=TEX.length; TEX.push(img.toDataURL('image/png')); timg.set(img,id); return id; }
-function matId(m){ var c=m.color||new T.Color(1,1,1), info={k:m.isMeshBasicMaterial?'unlit':(m.isMeshPhongMaterial?'phong':'lambert'),c:[+c.r.toFixed(4),+c.g.toFixed(4),+c.b.toFixed(4)],o:+(m.opacity==null?1:m.opacity).toFixed(3),t:!!(m.transparent&&m.opacity<1),d:m.side===T.DoubleSide,sh:m.shininess||0,tx:texId(m.map)}; if(m.userData&&m.userData.metal){ info.mt=m.userData.metal; }
+/* surface classes the app turns into real materials */
+var WOODS={0x8a623b:1,0xa8743a:1,0x6b4a2e:1,0x3a2f25:1,0xd9c9a8:1,0x4a3320:1,0x3a2d22:1,0xb9773f:1,0x8f5a2a:1,0xcf9550:1,0xbb7f3c:1};
+var SOFT_UNITS={p_sofa:1,c_sofa3:1,c_love:1,c_arm:1,c_lsec:1,c_recliner:1,c_ottoman:1,c_beanbag:1};
+var GEN={fabric:1/7,wood:1/28,leather:1/9};   /* texture repeats per inch for surfaces that had no UVs */
+function clsOf(m,unitName){
+  if(m.userData&&m.userData.cls){ return m.userData.cls; }
+  if(m.map){ return m.map.cls||null; }
+  if(m.isMeshBasicMaterial||(m.transparent&&m.opacity<1)||!m.color){ return null; }
+  var hx=m.color.getHex();
+  if(WOODS[hx]){ return 'wood'; }
+  if(unitName&&SOFT_UNITS[unitName]&&m.isMeshLambertMaterial&&hx!==0x232427&&hx!==0x26282c){ return 'fabric'; }
+  return null; }
+function matId(m,cls){ var c=m.color||new T.Color(1,1,1), info={k:m.isMeshBasicMaterial?'unlit':(m.isMeshPhongMaterial?'phong':'lambert'),c:[+c.r.toFixed(4),+c.g.toFixed(4),+c.b.toFixed(4)],o:+(m.opacity==null?1:m.opacity).toFixed(3),t:!!(m.transparent&&m.opacity<1),d:m.side===T.DoubleSide,sh:m.shininess||0,tx:texId(m.map)}; if(m.userData&&m.userData.metal){ info.mt=m.userData.metal; } if(cls){ info.cl=cls; }
   var key=JSON.stringify(info); if(!(key in mkey)){ mkey[key]=MATS.length; MATS.push(info); } return mkey[key]; }
 
 /* --- binary buffer --- */
@@ -88,29 +104,31 @@ var chunks=[], off=0;
 function put(ta){ var b=new Uint8Array(ta.buffer.slice(ta.byteOffset,ta.byteOffset+ta.byteLength)); var o=off; chunks.push(b); off+=b.byteLength; var pad=(4-off%4)%4; if(pad){ chunks.push(new Uint8Array(pad)); off+=pad; } return o; }
 
 /* gather meshes under root (filter decides), in the frame of `ref` (inverse world of ref; null = world) */
-function unit(root,ref,filter){ root.updateMatrixWorld(true); var inv=new T.Matrix4(); if(ref){ ref.updateMatrixWorld(true); inv.copy(ref.matrixWorld).invert(); }
+function unit(root,ref,filter,unitName){ root.updateMatrixWorld(true); var inv=new T.Matrix4(); if(ref){ ref.updateMatrixWorld(true); inv.copy(ref.matrixWorld).invert(); }
   var by={}, bb=new T.Box3();
   root.traverse(function(o){ if(!o.isMesh||o.isSprite){ return; } if(filter&&!filter(o)){ return; }
     var mx=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld), nm=new T.Matrix3().getNormalMatrix(mx), flip=mx.determinant()<0;
     var g=o.geometry, P=g.attributes.position, N=g.attributes.normal, U=g.attributes.uv, I=g.index, mat=Array.isArray(o.material)?o.material[0]:o.material;
-    var id=matId(mat), cast=o.castShadow&&!(mat.transparent&&mat.opacity<1), key=id+(cast?'s':'n'), S=by[key]||(by[key]={m:id,s:cast,tex:mat.map||null,p:[],n:[],u:[],i:[],map:new Map()});
+    var cls=clsOf(mat,unitName), id=matId(mat,cls), cast=o.castShadow&&!(mat.transparent&&mat.opacity<1), key=id+(cast?'s':'n'), S=by[key]||(by[key]={m:id,s:cast,tex:mat.map||null,gen:(!mat.map&&cls&&GEN[cls])||0,p:[],n:[],u:[],i:[],map:new Map()});
     var v=new T.Vector3(), nn=new T.Vector3(), rep=mat.map?mat.map.repeat:null, ofs=mat.map?mat.map.offset:null;
     function vert(k){ v.fromBufferAttribute(P,k).applyMatrix4(mx); bb.expandByPoint(v); if(N){ nn.fromBufferAttribute(N,k).applyMatrix3(nm).normalize(); } else { nn.set(0,1,0); }
       var uu=0,vv=0; if(U&&S.tex){ uu=U.getX(k)*rep.x+ofs.x; vv=U.getY(k)*rep.y+ofs.y; }
+      else if(S.gen){ var ax=Math.abs(nn.x), ay=Math.abs(nn.y), az=Math.abs(nn.z);   /* box mapping: grain runs along x on tops, up the height on sides */
+        if(ay>=ax&&ay>=az){ uu=v.x*S.gen; vv=v.z*S.gen; } else if(ax>=az){ uu=v.y*S.gen; vv=v.z*S.gen; } else { uu=v.y*S.gen; vv=v.x*S.gen; } }
       var h=[Math.round(v.x*200),Math.round(v.y*200),Math.round(v.z*200),Math.round(nn.x*50),Math.round(nn.y*50),Math.round(nn.z*50),Math.round(uu*500),Math.round(vv*500)].join(',');
-      var ix=S.map.get(h); if(ix!==undefined){ return ix; } ix=S.p.length/3; S.p.push(v.x,v.y,v.z); S.n.push(nn.x,nn.y,nn.z); if(S.tex){ S.u.push(uu,vv); } S.map.set(h,ix); return ix; }
+      var ix=S.map.get(h); if(ix!==undefined){ return ix; } ix=S.p.length/3; S.p.push(v.x,v.y,v.z); S.n.push(nn.x,nn.y,nn.z); if(S.tex||S.gen){ S.u.push(uu,vv); } S.map.set(h,ix); return ix; }
     var cnt=I?I.count:P.count;
     for(var t=0;t<cnt;t+=3){ var a=I?I.getX(t):t, b=I?I.getX(t+1):t+1, c=I?I.getX(t+2):t+2; var A=vert(a),B=vert(b),C=vert(c); if(flip){ S.i.push(A,C,B); } else { S.i.push(A,B,C); } }
     if(mat.side===T.DoubleSide){ /* flagged on the material; app turns off culling */ } });
   var subs=Object.keys(by).map(function(k){ var S=by[k], vc=S.p.length/3;
-    return {m:S.m,s:S.s,vc:vc,ic:S.i.length,p:put(new Float32Array(S.p)),n:put(new Float32Array(S.n)),u:S.tex?put(new Float32Array(S.u)):-1,i:put(new Uint32Array(S.i))}; });
+    return {m:S.m,s:S.s,vc:vc,ic:S.i.length,p:put(new Float32Array(S.p)),n:put(new Float32Array(S.n)),u:(S.tex||S.gen)?put(new Float32Array(S.u)):-1,i:put(new Uint32Array(S.i))}; });
   return {subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; }
 
 var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX};
 var isRoof=function(o){ var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };
 var extSet=new Set(exts);
-OUT.units.shell_main=unit(G,null,function(o){ return !isRoof(o)&&!extSet.has(o); });
-OUT.units.shell_loft=unit(GL,null,function(o){ return !isRoof(o); });
+OUT.units.shell_main=unit(G,null,function(o){ return !isRoof(o)&&!extSet.has(o); },'shell_main');
+OUT.units.shell_loft=unit(GL,null,function(o){ return !isRoof(o); },'shell_loft');
 OUT.units.roof=unit(scene,null,function(o){ return isRoof(o); });
 OUT.units.ext=unit(G,null,function(o){ return extSet.has(o); });
 OUT.units.decor_main=unit(D0,null,null);
@@ -118,11 +136,11 @@ OUT.units.decor_loft=unit(D1,F1,null);
 OUT.units.site_build=unit(siteB,null,null);
 OUT.units.site_env=unit(siteE,null,null);
 function r2(a){ return a.map(function(x){ return +x.toFixed(2); }); }
-LIST.forEach(function(P){ if(P.added){ return; } P.wrap.position.set(P.base[0],0,P.base[1]); P.wrap.rotation.y=0; var u=unit(P.wrap,P.wrap,null); OUT.units['p_'+P.id]=u;
+LIST.forEach(function(P){ if(P.added){ return; } P.wrap.position.set(P.base[0],0,P.base[1]); P.wrap.rotation.y=0; var u=unit(P.wrap,P.wrap,null,'p_'+P.id); OUT.units['p_'+P.id]=u;
   OUT.pieces.push({id:P.id,name:P.name,floor:P.floor,watts:P.watts,kind:P.kind,x:+P.base[0].toFixed(2),z:+P.base[1].toFixed(2),fp:P.fp.map(function(f){ return r2([f[0]-P.base[0],f[1]-P.base[1],f[2]-P.base[0],f[3]-P.base[1]]); }),bb:u.bb}); });
 var tmp=new T.Group(); scene.add(tmp);
 Object.keys(CAT).forEach(function(k){ var c=CAT[k], inner=new T.Group(); tmp.add(inner); c[2](inner); bake(inner); inner.updateMatrixWorld(true);
-  var bb=new T.Box3().setFromObject(inner), ce=bb.getCenter(new T.Vector3()); inner.position.set(-ce.x,0,-ce.z); var u=unit(inner,tmp,null); tmp.remove(inner);
+  var bb=new T.Box3().setFromObject(inner), ce=bb.getCenter(new T.Vector3()); inner.position.set(-ce.x,0,-ce.z); var u=unit(inner,tmp,null,'c_'+k); tmp.remove(inner);
   var kind=c[3]||'', fp=kind==='plant'?[-7,-7,7,7]:r2([bb.min.x-ce.x,bb.min.z-ce.z,bb.max.x-ce.x,bb.max.z-ce.z]);
   OUT.units['c_'+k]=u; OUT.catalog.push({key:k,name:c[0],watts:c[1],kind:kind,fp:[fp],bb:u.bb}); });
 var total=chunks.reduce(function(a,b){ return a+b.byteLength; },0), all=new Uint8Array(total), o=0; chunks.forEach(function(b){ all.set(b,o); o+=b.byteLength; });

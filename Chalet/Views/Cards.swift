@@ -39,6 +39,7 @@ struct PieceCard: View {
                             Note(text: "Bumps into \(clashes.prefix(3).joined(separator: ", "))." + (clashes.contains("the baseboard heater") ? " Keep furniture 6–12″ off the heaters." : ""), bad: true)
                         }
                         if p.watts > 0 { cordNote(p) }
+                        found(p)
                         actions(p)
                         gaps(p)
                         if p.status != .own || p.price != nil || p.link != nil { shopping(p) }
@@ -66,11 +67,32 @@ struct PieceCard: View {
         }
     }
 
+    /// What the fit check found about this piece, each with a one-tap fix where one exists.
+    @ViewBuilder private func found(_ p: Piece) -> some View {
+        let mine = scene.fit.issues.filter { i in
+            i.level != .note && !i.id.hasPrefix("bump-") && !i.id.hasPrefix("cord-") && (i.pieceID == id || i.movers.contains(id))
+        }
+        if !mine.isEmpty || !scene.fixNote.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(mine.prefix(3)) { iss in
+                    IssueRow(issue: iss, fixing: scene.fixing, onFix: Fixer.canTry(iss) ? { scene.runFix(iss.id) } : nil)
+                }
+                if scene.fixing {
+                    HStack(spacing: 8) { ProgressView(); Text("Working out the smallest move…").font(.footnote).foregroundStyle(.secondary) }
+                } else if !scene.fixNote.isEmpty {
+                    FixResult(scene: scene)
+                }
+            }
+            .padding(12)
+            .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 14))
+        }
+    }
+
     private func actions(_ p: Piece) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Chip("rotate.right", "Turn 90°") { store.updatePiece(id) { $0.rot = ($0.rot + 90).truncatingRemainder(dividingBy: 360); store.rules.clamp(&$0) } }
-                Chip("rotate.right", "15°") { store.updatePiece(id) { $0.rot = ($0.rot + 15).truncatingRemainder(dividingBy: 360); store.rules.clamp(&$0) } }
+                Chip("rotate.right", "Turn 90°") { store.rotateGroup(id, by: 90) }
+                Chip("rotate.right", "15°") { store.rotateGroup(id, by: 15) }
                 Chip("plus.square.on.square", "Duplicate") { store.duplicate(id) }
                 Chip(p.floor == .main ? "arrow.up.square" : "arrow.down.square", p.floor == .main ? "To loft" : "To main floor") {
                     let to = p.floor.other
@@ -83,18 +105,33 @@ struct PieceCard: View {
         }
     }
 
+    /// Clear space on each side. The arrows nudge the piece 1″ that way (hold to keep going).
     private func gaps(_ p: Piece) -> some View {
         let arrows = ["arrow.left", "arrow.right", "arrow.up", "arrow.down"]
-        return VStack(spacing: 6) {
+        let step: [(Double, Double)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let riders = store.rules.followers(of: p, in: store.current).count
+        return VStack(alignment: .leading, spacing: 6) {
             ForEach(store.rules.clearances(p, in: store.current), id: \.dir) { g in
                 HStack {
-                    Image(systemName: arrows[g.dir]).frame(width: 18).foregroundStyle(.secondary)
+                    Button { store.moveGroup(id, dx: step[g.dir].0, dz: step[g.dir].1) } label: {
+                        Image(systemName: arrows[g.dir]).font(.subheadline.weight(.bold))
+                            .frame(width: 34, height: 30)
+                            .background(Color.primary.opacity(0.09), in: .rect(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .buttonRepeatBehavior(.enabled)
+                    .accessibilityLabel("Nudge 1 inch toward \(g.name)")
                     Text(g.name).font(.subheadline).lineLimit(1)
                     Spacer()
                     Text(feetInches(g.dist)).font(.subheadline.weight(.bold)).monospacedDigit()
                         .foregroundStyle(g.dist < 18 && p.kind != "wall" ? Color.orange : Color.primary)
                 }
             }
+            Text(riders > 0
+                 ? "Tap an arrow to nudge it 1″ that way. The chair\(riders == 1 ? "" : "s") tucked under it move\(riders == 1 ? "s" : "") and turn\(riders == 1 ? "s" : "") with it; drag a chair by itself to pull it out."
+                 : "Tap an arrow to nudge it 1″ that way. Hold to keep going.")
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.top, 2)
         }
         .padding(12)
         .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 14))
@@ -123,6 +160,52 @@ struct Note: View {
             .padding(10)
             .background((bad ? Color.red : Color.green).opacity(0.12), in: .rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke((bad ? Color.red : Color.green).opacity(0.35)))
+    }
+}
+
+/// One thing the fit check found, with a "Fix it" button when a small move can clear it.
+struct IssueRow: View {
+    let issue: FitIssue
+    let fixing: Bool
+    let onFix: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: issue.level == .problem ? "xmark.octagon.fill" : (issue.level == .warning ? "exclamationmark.circle.fill" : "info.circle.fill"))
+                .foregroundStyle(issue.level == .problem ? Color.red : (issue.level == .warning ? Color.orange : Color.blue))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(issue.title).font(.subheadline.weight(.semibold))
+                Text(issue.detail).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let onFix {
+                Button("Fix it", action: onFix)
+                    .font(.footnote.weight(.bold))
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .disabled(fixing)
+            }
+        }
+    }
+}
+
+/// What the last fix did, with a way to put it back.
+struct FixResult: View {
+    @ObservedObject var scene: SceneController
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: scene.fixMoved ? "wand.and.stars" : "info.circle.fill")
+                .foregroundStyle(scene.fixMoved ? Color.green : Color.secondary)
+            Text(scene.fixNote).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+            if scene.fixMoved {
+                Button("Undo") { scene.undoFix() }
+                    .font(.footnote.weight(.bold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+            }
+        }
     }
 }
 
@@ -180,6 +263,12 @@ struct PieceEditor: View {
             }
             field("Plugs in (watts, 0 = no)") {
                 TextField("0", value: bind(\.watts, 0), format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+            }
+            Toggle(isOn: Binding(get: { piece?.comesApart ?? false }, set: { v in store.updatePiece(id, undoable: false) { $0.flat = v } })) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Comes apart or flat-packs").font(.subheadline)
+                    Text("Off = it has to fit through the door (and up the stairs) in one piece.").font(.caption2).foregroundStyle(.secondary)
+                }
             }
             field("Status") {
                 Picker("Status", selection: bind(\.status, .own)) {

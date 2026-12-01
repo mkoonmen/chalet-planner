@@ -51,14 +51,14 @@ final class PlannerStore: ObservableObject {
             layouts = kept
             currentID = kept.contains { $0.id == file.currentID } ? file.currentID : kept[0].id
         } else {
-            let first = Layout(id: newID("L"), name: "Move-in layout", pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 2)
+            let first = Layout(id: newID("L"), name: "Move-in layout", pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 3)
             layouts = [first]
             currentID = first.id
         }
     }
 
     func makeOriginal(name: String) -> Layout {
-        Layout(id: newID("L"), name: name, pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 2)
+        Layout(id: newID("L"), name: name, pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 3)
     }
 
     /// Drops pieces whose 3D part no longer exists (keeps old files loading after app updates).
@@ -132,6 +132,67 @@ final class PlannerStore: ObservableObject {
     private func fixSelection() {
         if let id = selection?.pieceID, current.piece(id) == nil { selection = nil }
         if let id = selection?.outletID, current.outlet(id) == nil { selection = nil }
+    }
+
+    // MARK: groups (a table or desk moves with the chairs tucked under it)
+
+    func groupIDs(_ id: String) -> [String] {
+        guard let p = current.piece(id) else { return [id] }
+        return [id] + rules.followers(of: p, in: current)
+    }
+
+    /// Shifts a whole group back inside the floor if any part pokes out.
+    private func clampGroup(_ ids: [String], in l: inout Layout) {
+        let members = l.pieces.filter { ids.contains($0.id) }
+        guard let first = members.first else { return }
+        let hull = members.dropFirst().reduce(rules.hull(first)) { $0.union(rules.hull($1)) }
+        let B = Plan.bound(first.floor)
+        var dx = 0.0, dz = 0.0
+        if hull.w < B.w { if hull.x0 < B.x0 { dx = B.x0 - hull.x0 } else if hull.x1 > B.x1 { dx = B.x1 - hull.x1 } }
+        if hull.d < B.d { if hull.z0 < B.z0 { dz = B.z0 - hull.z0 } else if hull.z1 > B.z1 { dz = B.z1 - hull.z1 } }
+        if dx != 0 || dz != 0 {
+            for i in l.pieces.indices where ids.contains(l.pieces[i].id) { l.pieces[i].x += dx; l.pieces[i].z += dz }
+        }
+    }
+
+    func moveGroup(_ id: String, dx: Double, dz: Double, undoable: Bool = true) {
+        let ids = groupIDs(id)
+        update(undoable: undoable) { l in
+            for i in l.pieces.indices where ids.contains(l.pieces[i].id) { l.pieces[i].x += dx; l.pieces[i].z += dz }
+            clampGroup(ids, in: &l)
+        }
+    }
+
+    /// Puts the lead piece at a spot and carries its followers along at the given offsets from it.
+    func placeGroup(_ id: String, x: Double, z: Double, followers: [(id: String, ox: Double, oz: Double)], undoable: Bool = false) {
+        let ids = [id] + followers.map(\.id)
+        update(undoable: undoable) { l in
+            if let i = l.pieces.firstIndex(where: { $0.id == id }) { l.pieces[i].x = x; l.pieces[i].z = z }
+            for f in followers {
+                if let i = l.pieces.firstIndex(where: { $0.id == f.id }) { l.pieces[i].x = x + f.ox; l.pieces[i].z = z + f.oz }
+            }
+            clampGroup(ids, in: &l)
+        }
+    }
+
+    func rotateGroup(_ id: String, by deg: Double, undoable: Bool = true) {
+        let ids = groupIDs(id)
+        update(undoable: undoable) { l in
+            guard let lead = l.piece(id) else { return }
+            let a = deg * .pi / 180, c = cos(a), s = sin(a)
+            for i in l.pieces.indices where ids.contains(l.pieces[i].id) {
+                let ox = l.pieces[i].x - lead.x, oz = l.pieces[i].z - lead.z
+                l.pieces[i].x = lead.x + ox * c - oz * s
+                l.pieces[i].z = lead.z + ox * s + oz * c
+                l.pieces[i].rot = ((l.pieces[i].rot + deg).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+            }
+            clampGroup(ids, in: &l)
+        }
+    }
+
+    /// Replaces the furniture positions in one undoable step (used by the fit check's fixes).
+    func applyPieces(_ pieces: [Piece]) {
+        update { $0.pieces = pieces }
     }
 
     // MARK: pieces

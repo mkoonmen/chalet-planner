@@ -154,8 +154,9 @@ enum PlanPDF {
         text("Still to buy: \(money(total))\(l.budget.map { " of a \(money($0)) budget" } ?? "")", 9, .semibold).draw(at: CGPoint(x: 36, y: y))
         y += 26
         text("Fit check", 14, .bold).draw(at: CGPoint(x: 36, y: y)); y += 20
-        if fit.issues.isEmpty { text("Nothing blocks a door, the stairs or a heater, and every walkway is wide enough.", 8.5).draw(at: CGPoint(x: 36, y: y)); y += 12 }
-        for iss in fit.issues.prefix(12) {
+        let found = fit.issues.filter { $0.level != .note }
+        if found.isEmpty { text("Nothing blocks a door, the stairs or a heater, and every walkway is wide enough.", 8.5).draw(at: CGPoint(x: 36, y: y)); y += 12 }
+        for iss in found.prefix(12) {
             text((iss.level == .problem ? "✕ " : "! ") + iss.title, 8.5, .semibold, iss.level == .problem ? .systemRed : .systemOrange).draw(at: CGPoint(x: 36, y: y))
             y += 11
         }

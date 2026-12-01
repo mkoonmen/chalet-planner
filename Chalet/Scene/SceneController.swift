@@ -11,11 +11,12 @@ enum ARMode: String, Equatable {
 
 /// A label or button the SwiftUI layer draws on top of the 3D view.
 struct OverlayItem: Identifiable, Equatable {
-    enum Kind: Equatable { case outlet, gap, measure, route }
+    enum Kind: Equatable { case outlet, gap, measure, route, room }
     let id: String
     var kind: Kind
     var point: CGPoint
     var text: String = ""
+    var sub: String = ""
     var outletKind: OutletKind = .outlet
     var warn = false
     var selected = false
@@ -29,6 +30,8 @@ private final class PieceNode {
     let modelKey: String
     var outline: Entity?
     var outlineKey = ""
+    var shadow: Entity?
+    var shadowKey = ""
     init(model: Entity, key: String) {
         self.model = model
         self.modelKey = key
@@ -65,6 +68,12 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var walkFloor: Floor = .main
     @Published var fitVisible = false
     @Published var fit = FitReport()
+    /// True while a one-tap fix is being worked out.
+    @Published var fixing = false
+    /// What the last fix did (or why it couldn't), shown in the fit check.
+    @Published var fixNote = ""
+    @Published var fixMoved = false
+    private var fixAfter: [Piece] = []
     /// Joystick input while walking: x = right, y = forward, each -1...1.
     var walkInput = SIMD2<Double>(0, 0)
 
@@ -110,6 +119,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private enum DragKind { case none, piece, outlet, camera, model }
     private var dragKind: DragKind = .none
     private var dragOffset = SIMD2<Double>(0, 0)
+    /// Chairs tucked under the table being dragged, with their offsets from it.
+    private var dragFollowers: [(id: String, ox: Double, oz: Double)] = []
     private var dragFloorY: Double = 0
     private var lastPan = CGPoint.zero
     private var rotateStart: Double = 0
@@ -226,6 +237,26 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             n.wrap.orientation = simd_quatf(angle: Float(-p.rot * .pi / 180), axis: SIMD3(0, 1, 0))
             n.model.scale = SIMD3(Float(p.sx), Float(p.sy), Float(p.sz))
             n.wrap.isEnabled = arMode != .piece || store.selection == .piece(p.id)
+            // a soft shadow on the floor under it, so it sits in the room instead of floating
+            let wantsShadow = p.kind != "rug" && p.kind != "wall"
+            let shadowKey = wantsShadow ? "\(p.sx),\(p.sz)" : "-"
+            if n.shadowKey != shadowKey {
+                n.shadow?.removeFromParent()
+                n.shadow = nil
+                n.shadowKey = shadowKey
+                if wantsShadow, let inf = store.rules.info(p) {
+                    let holder = Entity()
+                    // a plant's footprint is its pot; the leaves shade a bit more floor than that
+                    let k = p.kind == "plant" ? 1.6 : 1.0
+                    for f in inf.fp {
+                        guard let e = lib.shadowEntity(width: Float(f.w * p.sx * k), depth: Float(f.d * p.sz * k)) else { continue }
+                        e.position = SIMD3(Float(f.cx * p.sx), 0.22, Float(f.cz * p.sz))
+                        holder.addChild(e)
+                    }
+                    n.wrap.addChild(holder)
+                    n.shadow = holder
+                }
+            }
         }
         for (id, n) in nodes where !seen.contains(id) {
             n.wrap.removeFromParent()
@@ -511,6 +542,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 }
             }
         }
+        if cam.plan && arMode == .off && store.selection == nil && !fitVisible && !measuring && !dragging {
+            let f: Floor = loftVisible ? .loft : .main
+            for (i, room) in Plan.rooms(f).enumerated() {
+                if let s = screen(SIMD3(room.x, floorY(f) + 1, room.z)) {
+                    items.append(OverlayItem(id: "room:\(f.rawValue):\(i)", kind: .room, point: s, text: room.name, sub: room.size))
+                }
+            }
+        }
         if measurePoints.count == 2 {
             let a = measurePoints[0], b = measurePoints[1]
             if let s = screen((a + b) / 2 + SIMD3(0, 2, 0)) {
@@ -728,10 +767,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             if abs(r - near15) < 4 { r = near15 }
             r = (r.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
             let before = layout.piece(id)?.rot ?? 0
-            store.updatePiece(id, undoable: false) { p in
-                p.rot = r
-                store.rules.clamp(&p)
-            }
+            // a table turns with the chairs tucked under it
+            var delta = r - before
+            if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
+            if abs(delta) > 0.01 { store.rotateGroup(id, by: delta, undoable: false) }
             if Int(before.rounded()) % 90 != 0 && Int(r.rounded()) % 90 == 0 { light.impactOccurred() }
             sync()
             return
@@ -776,6 +815,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         guard let hit = floorHit(pt, y: dragFloorY) else { return }
         store.checkpoint()
         dragOffset = SIMD2(p.x - hit.x, p.z - hit.y)
+        dragFollowers = []
+        for fid in store.groupIDs(id).dropFirst() {
+            if let q = layout.piece(fid) { dragFollowers.append((id: fid, ox: q.x - p.x, oz: q.z - p.z)) }
+        }
         dragKind = .piece
         dragging = true
         camTo = nil
@@ -785,11 +828,23 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         guard let id = store.selection?.pieceID, let hit = floorHit(pt, y: dragFloorY) else { return }
         var didSnap = false
         let l = layout
-        store.updatePiece(id, undoable: false) { p in
+        if dragFollowers.isEmpty {
+            store.updatePiece(id, undoable: false) { p in
+                p.x = ((hit.x + dragOffset.x) * 2).rounded() / 2
+                p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
+                didSnap = store.rules.snap(&p, in: l)
+                store.rules.clamp(&p)
+            }
+        } else if var p = l.piece(id) {
+            // the table snaps as if its own chairs weren't there, then the chairs come along
+            let riding = Set(dragFollowers.map(\.id))
+            var alone = l
+            alone.pieces.removeAll { riding.contains($0.id) }
             p.x = ((hit.x + dragOffset.x) * 2).rounded() / 2
             p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
-            didSnap = store.rules.snap(&p, in: l)
+            didSnap = store.rules.snap(&p, in: alone)
             store.rules.clamp(&p)
+            store.placeGroup(id, x: p.x, z: p.z, followers: dragFollowers)
         }
         if didSnap && !snapped { light.impactOccurred(intensity: 0.6) }
         snapped = didSnap
@@ -798,6 +853,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     private func endDrag() {
         dragKind = .none
+        dragFollowers = []
         dragging = false
         snapped = false
         sync()
@@ -1032,6 +1088,70 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
     }
 
+    /// Works out a fix off the main thread, then applies it as one undoable step. `nil` fixes everything it can.
+    func runFix(_ issueID: String?) {
+        guard !fixing else { return }
+        fixing = true
+        fixNote = ""
+        fixMoved = false
+        let before = layout, rules = store.rules
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var after = before
+            var notes: [String] = []
+            var left = 0
+            if let issueID {
+                if let r = Fixer.fix(issueID, in: before, rules: rules) {
+                    after = r.layout
+                    notes = [r.move.note]
+                }
+            } else {
+                let r = Fixer.fixAll(before, rules: rules)
+                after = r.layout
+                notes = r.moves.map(\.note)
+                left = r.left.count
+            }
+            let result = after, said = notes, remaining = left
+            await MainActor.run {
+                self?.finishFix(issueID: issueID, before: before, after: result, notes: said, left: remaining)
+            }
+        }
+    }
+
+    private func finishFix(issueID: String?, before: Layout, after: Layout, notes: [String], left: Int) {
+        fixing = false
+        guard layout.pieces == before.pieces else {
+            fixNote = "The layout changed while that was being worked out. Try again."
+            return
+        }
+        if notes.isEmpty {
+            fixNote = issueID == nil
+                ? "Nothing here can be fixed by sliding things a little. What's left needs a bigger change, like turning a piece, swapping it for a smaller one, or moving it to another spot."
+                : "No small move fixes this without making something else worse. It needs a bigger change, like turning a piece, swapping it for a smaller one, or moving it to another spot."
+        } else {
+            store.applyPieces(after.pieces)
+            fixAfter = layout.pieces
+            fixMoved = true
+            var text = notes.joined(separator: " ")
+            if issueID == nil && left > 0 { text += " \(left) thing\(left == 1 ? "" : "s") left need\(left == 1 ? "s" : "") a bigger change." }
+            fixNote = text
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        sync()
+        refreshFit()
+    }
+
+    func undoFix() {
+        fixMoved = false
+        if layout.pieces == fixAfter {
+            store.undo()
+            fixNote = "Put back the way it was."
+        } else {
+            fixNote = "You've moved things since, so use the undo arrow at the top instead."
+        }
+        sync()
+        refreshFit()
+    }
+
     // MARK: sharing
 
     func snapshot(_ done: @escaping (URL?) -> Void) {
@@ -1211,7 +1331,27 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        if args.contains("-reset") {
+            let fresh = store.catalog.defaultPieces()
+            store.update(undoable: false) { $0.pieces = fresh; $0.frontFaces = 180 }
+            applySiteOrientation()
+            sync()
+        }
+        if args.contains("-fixall") {
+            let r = Fixer.fixAll(layout, rules: store.rules)
+            store.applyPieces(r.layout.pieces)
+            fixNote = r.moves.map(\.note).joined(separator: " ")
+            fixAfter = layout.pieces
+            fixMoved = !r.moves.isEmpty
+            appLog.info("fixall: \(r.moves.count, privacy: .public) moves, left \(r.left.joined(separator: ","), privacy: .public) :: \(self.fixNote, privacy: .public)")
+            sync()
+        }
         if let v = value("-view") { applyView(v, animated: false) }
+        // -cam "eyeX,eyeY,eyeZ,lookX,lookY,lookZ" in apartment inches: a close-up for checking surfaces
+        if let c = value("-cam") {
+            let n = c.split(separator: ",").compactMap { Double($0) }
+            if n.count == 6 { go(CamState.standing(at: SIMD3(n[0], n[1], n[2]), looking: SIMD3(n[3], n[4], n[5]), fov: 55), animated: false) }
+        }
         if let t = value("-sun"), let h = Double(t.split(separator: ":").first ?? ""), let m = Double(t.split(separator: ":").last ?? "") {
             sunMinutes = h * 60 + m
             updateSun()
