@@ -31,3 +31,9 @@ Layouts are saved to `Documents/chalet-layouts.json` (Files › On My iPhone ›
 
 ## Building
 Every push to `main` runs `.github/workflows/build.yml` on GitHub's macOS runner: it compiles for iPhone, runs the tests, takes Simulator screenshots and pushes the results to the `ci-results` branch.
+
+## Shipping to TestFlight
+Push `main` to the `testflight` branch (`git push origin main:testflight`). `.github/workflows/testflight.yml` archives, signs with Apple's cloud signing and uploads to App Store Connect, then writes the result to the `testflight-results` branch.
+- App Store Connect app: Chalet Planner (bundle ID `com.michaelkoonmen.chalet`, team T3893TN44X)
+- Signing: App Store Connect API key F48B8G39GC ("Chalet Planner cloud builds", Admin). Its .p8 text is the repo secret `ASC_KEY_P8`; never commit it.
+- TestFlight internal group "Michael" gets every processed build automatically.
