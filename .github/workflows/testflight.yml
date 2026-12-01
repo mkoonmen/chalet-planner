@@ -1,0 +1,55 @@
+name: Send to TestFlight
+
+# Runs when main is pushed to the `testflight` branch (or by hand from the Actions tab).
+# Signs with an App Store Connect API key: the key file's text is the ASC_KEY_P8 secret.
+on:
+  push:
+    branches: [testflight]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  TEAM_ID: T3893TN44X
+  ASC_KEY_ID: F48B8G39GC
+  ASC_ISSUER_ID: 59704823-0f72-4338-927f-e587491a70bb
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          DEVELOPMENT_TEAM=$TEAM_ID xcodegen generate
+          xcodebuild -version
+
+      - name: Install the API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_P8" ]; then echo "The ASC_KEY_P8 secret is missing" | tee -a ship.txt; exit 1; fi
+          mkdir -p ~/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+
+      - name: Archive, sign and upload
+        run: ci/ship.sh
+
+      - name: Publish the result
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shipres && cp ship.txt shipres/ 2>/dev/null; cp build/*.log shipres/ 2>/dev/null
+          echo "$GITHUB_SHA" > shipres/source-commit.txt; date -u >> shipres/ship.txt
+          cd shipres && git init -q && git config user.name "testflight" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "TestFlight result for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:testflight-results
