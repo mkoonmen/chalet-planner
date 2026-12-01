@@ -80,6 +80,8 @@ enum Views {
                    cam: .standing(at: SIMD3(58, 56, 208), looking: SIMD3(168, 66, 112), fov: 84)),
         ViewPreset(id: "loft", label: "Loft", symbol: "bed.double", roof: true, loft: true,
                    cam: .standing(at: SIMD3(166, LF + 46, 121), looking: SIMD3(40, LF + 66, 138), fov: 86)),
+        ViewPreset(id: "bed", label: "Bed", symbol: "bed.double.fill", roof: true, loft: true,
+                   cam: .standing(at: SIMD3(70, LF + 58, 128), looking: SIMD3(63, LF + 18, 18), fov: 72)),
         ViewPreset(id: "loft2", label: "Loft, other way", symbol: "desktopcomputer", roof: true, loft: true,
                    cam: .standing(at: SIMD3(10, LF + 60, 112), looking: SIMD3(160, LF + 38, 52), fov: 78)),
         ViewPreset(id: "patio", label: "Patio and shed", symbol: "tree", roof: false, loft: nil,

@@ -47,5 +47,9 @@ shot 11-shop -view planMain -sheet shop
 shot 12-sun -view living -sun 15:30 -sunpanel
 shot 13-measure -view planMain -measure 1
 shot 14-ar -view planMain -select sofa -sheet ar
+shot 15-dining -view dining -sun 12:30
+shot 16-bed -view bed -sun 11:00
+shot 17-patio -view patio -sun 14:00
+shot 18-shop-list -view bed -sheet shop
 xcrun simctl spawn "$SIM" log show --last 6m --predicate 'subsystem == "com.michaelkoonmen.chalet" OR (process == "Chalet" AND messageType == error)' > results/app-log.txt 2>&1
 exit $tstatus
