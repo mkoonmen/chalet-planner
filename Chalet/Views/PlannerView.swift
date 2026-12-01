@@ -8,8 +8,19 @@ struct SceneHost: UIViewRepresentable {
 }
 
 enum SheetKind: String, Identifiable {
-    case add, outlets, shop, layouts, ar
+    case add, outlets, shop, layouts, ar, fit
     var id: String { rawValue }
+}
+
+struct ShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
 struct PlannerView: View {
@@ -19,6 +30,7 @@ struct PlannerView: View {
     @State private var sheet: SheetKind?
     @State private var showSun = false
     @State private var cardExpanded = false
+    @State private var share: ShareItem?
 
     private var cardHeight: CGFloat {
         if scene.arMode != .off || store.selection == nil { return 0 }
@@ -36,12 +48,15 @@ struct PlannerView: View {
             .ignoresSafeArea()
             .animation(.snappy(duration: 0.3), value: cardHeight)
 
-            if scene.arMode == .off {
+            if scene.arMode == .off && scene.walking {
+                WalkControls(scene: scene)
+            } else if scene.arMode == .off {
                 VStack(spacing: 8) {
                     TopBar(store: store, scene: scene, sheet: $sheet)
                     ViewStrip(scene: scene)
                     Spacer()
                     if scene.measuring { MeasureBanner(scene: scene) }
+                    if scene.fitVisible && store.selection == nil { FitBanner(scene: scene, sheet: $sheet) }
                     if scene.dragging { DragBanner(scene: scene) }
                     bottom
                 }
@@ -60,9 +75,14 @@ struct PlannerView: View {
             case .shop: ShopSheet(store: store, scene: scene)
             case .layouts: LayoutsSheet(store: store)
             case .ar: ARSheet(store: store, scene: scene)
+            case .fit: FitSheet(store: store, scene: scene)
             }
         }
-        .onChange(of: store.current) { scene.sync() }
+        .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
+        .onChange(of: store.current) {
+            scene.sync()
+            scene.scheduleFit()
+        }
         .onChange(of: store.selection) {
             scene.sync()
             if store.selection == nil { cardExpanded = false }
@@ -73,6 +93,7 @@ struct PlannerView: View {
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-sheet"), i + 1 < args.count { sheet = SheetKind(rawValue: args[i + 1]) }
             if args.contains("-sunpanel") { showSun = true }
+            if args.contains("-pdf"), let url = PlanPDF.make(store.current, rules: store.rules, fit: scene.fit) { share = ShareItem(url: url) }
         }
     }
 
@@ -88,7 +109,7 @@ struct PlannerView: View {
         } else {
             VStack(spacing: 10) {
                 if showSun { SunPanel(store: store, scene: scene).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                Toolbar(scene: scene, sheet: $sheet, showSun: $showSun)
+                Toolbar(scene: scene, store: store, sheet: $sheet, showSun: $showSun, share: $share)
             }
         }
     }
@@ -174,17 +195,39 @@ struct ViewStrip: View {
 
 struct Toolbar: View {
     @ObservedObject var scene: SceneController
+    @ObservedObject var store: PlannerStore
     @Binding var sheet: SheetKind?
     @Binding var showSun: Bool
+    @Binding var share: ShareItem?
 
     var body: some View {
         HStack(spacing: 0) {
             tool("plus", "Add") { sheet = .add }
-            tool("bolt.fill", "Outlets") { sheet = .outlets }
-            tool("cart.fill", "Shop") { sheet = .shop }
-            tool("ruler.fill", "Measure", on: scene.measuring) { scene.setMeasuring(!scene.measuring) }
-            tool("sun.max.fill", "Sun", on: showSun) { withAnimation(.snappy) { showSun.toggle() } }
+            tool("checkmark.seal.fill", "Check", badge: scene.fit.problems) { sheet = .fit }
+            tool("figure.walk", "Walk") { scene.startWalk(scene.activeFloor) }
             tool("arkit", "AR") { sheet = .ar }
+            tool("cart.fill", "Shop") { sheet = .shop }
+            Menu {
+                Button { sheet = .outlets } label: { Label("Outlets & wiring", systemImage: "bolt.fill") }
+                Button { withAnimation(.snappy) { showSun.toggle() } } label: { Label(showSun ? "Hide sun & time of day" : "Sun & time of day", systemImage: "sun.max.fill") }
+                Button { scene.setMeasuring(!scene.measuring) } label: { Label(scene.measuring ? "Stop measuring" : "Tape measure", systemImage: "ruler.fill") }
+                Button { scene.setFitVisible(!scene.fitVisible) } label: { Label(scene.fitVisible ? "Hide walking paths" : "Show walking paths", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                Divider()
+                Button {
+                    if let url = PlanPDF.make(store.current, rules: store.rules, fit: scene.fit) { share = ShareItem(url: url) }
+                } label: { Label("Share floor plan (PDF)", systemImage: "doc.richtext") }
+                Button {
+                    scene.snapshot { url in DispatchQueue.main.async { if let url { share = ShareItem(url: url) } } }
+                } label: { Label("Share a picture of this view", systemImage: "photo") }
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "ellipsis.circle.fill").font(.system(size: 19, weight: .semibold))
+                    Text("More").font(.caption2.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(Color.primary)
+                .contentShape(Rectangle())
+            }
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
@@ -193,10 +236,17 @@ struct Toolbar: View {
         .padding(.bottom, 6)
     }
 
-    private func tool(_ symbol: String, _ label: String, on: Bool = false, _ action: @escaping () -> Void) -> some View {
+    private func tool(_ symbol: String, _ label: String, on: Bool = false, badge: Int = 0, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text("\(badge)").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
+                                .background(Color.red, in: Capsule()).offset(x: 10, y: -8)
+                        }
+                    }
                 Text(label).font(.caption2.weight(.semibold))
             }
             .frame(maxWidth: .infinity, minHeight: 50)
@@ -204,6 +254,78 @@ struct Toolbar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+struct FitBanner: View {
+    @ObservedObject var scene: SceneController
+    @Binding var sheet: SheetKind?
+    var body: some View {
+        HStack {
+            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+            Text("Walking paths: green is roomy, yellow is snug, red is too tight").font(.footnote.weight(.semibold))
+            Spacer(minLength: 4)
+            Button("Hide") { scene.setFitVisible(false) }.font(.footnote.weight(.bold))
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 12)
+    }
+}
+
+struct WalkControls: View {
+    @ObservedObject var scene: SceneController
+    @State private var knob = CGSize.zero
+
+    var body: some View {
+        VStack {
+            HStack {
+                Label(scene.walkFloor == .main ? "Main floor · eye height 5′ 4″" : "Loft · eye height 5′ 4″", systemImage: "figure.walk")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .glassEffect(.regular, in: .capsule)
+                Spacer()
+                Button { scene.stopWalk() } label: { Text("Done").font(.headline).padding(.horizontal, 20).padding(.vertical, 10) }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            Text("Stick to walk · drag anywhere else to look around")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .glassEffect(.regular, in: .capsule)
+            Spacer()
+            HStack(alignment: .bottom) {
+                ZStack {
+                    Circle().fill(.black.opacity(0.18)).frame(width: 132, height: 132)
+                    Circle().stroke(.white.opacity(0.6), lineWidth: 2).frame(width: 132, height: 132)
+                    Circle().fill(.white).frame(width: 56, height: 56).shadow(radius: 3).offset(knob)
+                }
+                .contentShape(Circle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        var d = v.translation
+                        let len = sqrt(d.width * d.width + d.height * d.height)
+                        if len > 46 { d = CGSize(width: d.width / len * 46, height: d.height / len * 46) }
+                        knob = d
+                        scene.walkInput = SIMD2(Double(d.width / 46), Double(-d.height / 46))
+                    }
+                    .onEnded { _ in
+                        withAnimation(.snappy) { knob = .zero }
+                        scene.walkInput = .zero
+                    })
+                Spacer()
+                Button { scene.toggleWalkFloor() } label: {
+                    Label(scene.walkFloor == .main ? "Upstairs" : "Downstairs", systemImage: scene.walkFloor == .main ? "arrow.up.right" : "arrow.down.left")
+                        .font(.subheadline.weight(.semibold)).padding(.horizontal, 16).padding(.vertical, 12)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 26)
+        }
     }
 }
 
@@ -261,16 +383,14 @@ struct SunPanel: View {
                 }
                 scene.updateSun()
             }
-            HStack {
-                Text("Front window faces").font(.footnote)
-                Spacer()
-                Picker("Front window faces", selection: Binding(get: { store.current.frontFaces }, set: { v in store.update { $0.frontFaces = v }; scene.updateSun() })) {
-                    Text("North").tag(0.0)
-                    Text("East").tag(90.0)
-                    Text("South").tag(180.0)
-                    Text("West").tag(270.0)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Front window and patio face").font(.footnote).foregroundStyle(.secondary)
+                Picker("Front faces", selection: Binding(get: { store.current.frontFaces < 90 || store.current.frontFaces > 270 ? 0.0 : 180.0 },
+                                                         set: { v in store.update { $0.frontFaces = v }; scene.applySiteOrientation(); scene.updateSun() })) {
+                    Text("Golf course (south)").tag(180.0)
+                    Text("Parking lot (north)").tag(0.0)
                 }
-                .pickerStyle(.menu)
+                .pickerStyle(.segmented)
             }
         }
         .padding(16)
@@ -313,6 +433,13 @@ struct OverlayLayer: View {
                 .font(.caption.weight(.bold)).monospacedDigit()
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(item.warn ? Color.orange : Color(red: 0.16, green: 0.45, blue: 0.75), in: .capsule)
+                .foregroundStyle(.white)
+                .allowsHitTesting(false)
+        case .route:
+            Text(item.text)
+                .font(.caption.weight(.heavy)).monospacedDigit()
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(item.selected ? Color.red : (item.warn ? Color.orange : Color.green), in: .capsule)
                 .foregroundStyle(.white)
                 .allowsHitTesting(false)
         case .measure:

@@ -93,6 +93,54 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(size.d, 90.5, accuracy: 0.1)
     }
 
+    func testFitCheckOnTheApprovedLayout() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let report = FitCheck.run(layout, rules: rules)
+        // the green wall's planter sits over the heater in the approved layout
+        XCTAssertTrue(report.issues.contains { $0.id == "heat-greenwall" && $0.level == .problem }, "\(report.issues.map(\.title))")
+        XCTAssertFalse(report.issues.contains { $0.id.hasPrefix("door-") || $0.id.hasPrefix("landing-") })
+        XCTAssertEqual(report.routes.count, 10)
+        for r in report.routes { XCTAssertGreaterThan(r.width, 0, r.route.name) }
+    }
+
+    func testDoorSwingAndLandingAreCaught() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let shoe = Piece(id: "x", model: "c_cabinet", name: "Cabinet", floor: .main, x: 190, z: 222)
+        let layout = Layout(id: "t", name: "t", pieces: [shoe], outlets: Plan.defaultOutlets())
+        let ids = FitCheck.run(layout, rules: rules).issues.map(\.id)
+        XCTAssertTrue(ids.contains("door-x"))
+        XCTAssertTrue(ids.contains("landing-x"))
+        XCTAssertTrue(FitCheck.touchesDoorSwing(Rect(x0: 180, z0: 210, x1: 200, z1: 230)))
+        XCTAssertFalse(FitCheck.touchesDoorSwing(Rect(x0: 100, z0: 150, x1: 140, z1: 180)))
+    }
+
+    func testBlockedPathIsMeasured() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        // a wall of wardrobes across the living room cuts the front door off from the kitchen side
+        let wall = (0..<5).map { i in Piece(id: "w\(i)", model: "c_wardrobe", name: "Wardrobe", floor: .main, x: 20 + Double(i) * 40, z: 140) }
+        let layout = Layout(id: "t", name: "t", pieces: wall, outlets: [])
+        let grid = ClearanceGrid(layout: layout, rules: rules, floor: .main)
+        let r = grid.widestPath(WalkRoute(id: "a", name: "a", floor: .main, from: SIMD2(186, 220), to: SIMD2(150, 55)))
+        XCTAssertLessThan(r.width, Places.blocked)
+    }
+
+    func testLoftHeadroomSlopes() {
+        XCTAssertEqual(Places.ceiling(.loft, z: 50), 90, accuracy: 0.1)
+        XCTAssertLessThan(Places.ceiling(.loft, z: 132), 80)
+    }
+
+    func testFloorPlanPDF() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "Move-in layout", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let url = try XCTUnwrap(PlanPDF.make(layout, rules: rules, fit: FitCheck.run(layout, rules: rules)))
+        let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        XCTAssertGreaterThan(size, 8000)
+        // keep a copy for the cloud build's screenshots
+        try? FileManager.default.removeItem(atPath: "/tmp/chalet-plan.pdf")
+        try? FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: "/tmp/chalet-plan.pdf"))
+    }
+
     func testSavedFileRoundTrip() throws {
         let c = try catalog()
         let l = Layout(id: "t", name: "Test", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets(), budget: 2500)

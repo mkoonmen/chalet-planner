@@ -11,7 +11,7 @@ enum ARMode: String, Equatable {
 
 /// A label or button the SwiftUI layer draws on top of the 3D view.
 struct OverlayItem: Identifiable, Equatable {
-    enum Kind: Equatable { case outlet, gap, measure }
+    enum Kind: Equatable { case outlet, gap, measure, route }
     let id: String
     var kind: Kind
     var point: CGPoint
@@ -61,6 +61,12 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var sunSummary = ""
     @Published var dragging = false
     @Published var snapped = false
+    @Published var walking = false
+    @Published var walkFloor: Floor = .main
+    @Published var fitVisible = false
+    @Published var fit = FitReport()
+    /// Joystick input while walking: x = right, y = forward, each -1...1.
+    var walkInput = SIMD2<Double>(0, 0)
 
     // scene graph (apartment inches inside `home`)
     private let world = AnchorEntity(world: .zero)
@@ -68,6 +74,12 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private let shellMain = Entity(), shellLoft = Entity(), roof = Entity(), ext = Entity()
     private let mainLevel = Entity(), loftLevel = Entity()
     private let guides = Entity()
+    private let siteBuild = Entity(), sitePivot = Entity()
+    private var sky: EnvironmentResource?
+    private var lampLights: [String: PointLight] = [:]
+    private var routeNodes: [ModelEntity] = []
+    private var fitWork: DispatchWorkItem?
+    private var viewBeforeWalk = "living"
     private let outletsRoot = Entity(), cordsRoot = Entity()
     private var ground: ModelEntity?
     private var arFloor: ModelEntity?
@@ -120,7 +132,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         arView.environment.lighting.intensityExponent = -0.25
         home.scale = SIMD3(repeating: SceneController.unit)
         world.addChild(home)
-        [shellMain, roof, ext, shellLoft, mainLevel, loftLevel, guides, outletsRoot, cordsRoot].forEach { home.addChild($0) }
+        [shellMain, roof, ext, shellLoft, mainLevel, loftLevel, guides, outletsRoot, cordsRoot, siteBuild, sitePivot].forEach { home.addChild($0) }
         loftLevel.position.y = Float(Plan.loftFloor)
         arView.scene.addAnchor(world)
         camera.camera.near = 0.05
@@ -153,14 +165,17 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 parent.addChild(e)
                 await Task.yield()
             }
-            let groundMesh = MeshResource.generatePlane(width: 2400, depth: 2400)
-            var gm = PhysicallyBasedMaterial()
-            gm.baseColor = .init(tint: MeshLibrary.linear([0.77, 0.74, 0.66]))
-            gm.roughness = .init(floatLiteral: 1)
-            let g = ModelEntity(mesh: groundMesh, materials: [gm])
-            g.position = SIMD3(105, -3.7, 150)
-            home.addChild(g)
-            ground = g
+            // the real setting: neighbours, golf course, trees, parking lot, road
+            siteBuild.addChild(lib.entity("site_build"))
+            await Task.yield()
+            sitePivot.addChild(lib.entity("site_env"))
+            await Task.yield()
+            if let url = Bundle.main.url(forResource: "sky", withExtension: "png", subdirectory: "Model"),
+               let cg = UIImage(contentsOfFile: url.path)?.cgImage {
+                sky = try? await EnvironmentResource(equirectangular: cg, withName: "sky")
+            }
+            applyEnvironment()
+            applySiteOrientation()
             let af = ModelEntity(mesh: .generatePlane(width: 1600, depth: 1600), materials: [OcclusionMaterial(receivesDynamicLighting: true)])
             af.position = SIMD3(105, 0.2, 117)
             af.isEnabled = false
@@ -179,6 +194,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             await Task.yield()
             applyView(viewID, animated: false)
             updateSun()
+            refreshFit()
             loaded = true
         } catch {
             loadError = error.localizedDescription
@@ -215,6 +231,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             n.wrap.removeFromParent()
             nodes[id] = nil
         }
+        updateLamps(l)
         if force || l.outlets != lastOutlets { rebuildOutlets(l) }
         updateCords(l)
         updateSelection(l)
@@ -372,6 +389,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     // MARK: views, floors, roof
 
     func applyView(_ id: String, animated: Bool = true) {
+        if walking { walking = false; walkInput = .zero }
         let v = Views.preset(id)
         viewID = id
         if let lv = v.loft { setLoft(lv) } else if !loftVisible { setLoft(true) }
@@ -400,6 +418,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         roof.isEnabled = roofOn && !inAR
         ext.isEnabled = viewID == "patio" && !inAR
         ground?.isEnabled = !inAR
+        siteBuild.isEnabled = !inAR
+        sitePivot.isEnabled = !inAR
         arFloor?.isEnabled = inAR && arMode != .dollhouse
         outletsRoot.isEnabled = outletsVisible
         for (_, e) in outletNodes { e.isEnabled = outletsVisible && !inAR }
@@ -440,6 +460,17 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     // MARK: per-frame work
 
     private func frame(_ dt: TimeInterval) {
+        if walking && simd_length(walkInput) > 0.05 && arMode == .off {
+            camTo = nil
+            let speed = 50.0 * min(dt, 0.05)
+            let f = SIMD2(-sin(cam.yaw), -cos(cam.yaw)), r = SIMD2(cos(cam.yaw), -sin(cam.yaw))
+            let mv = (f * walkInput.y + r * walkInput.x) * speed
+            var e = cam.eye
+            if walkable(e.x + mv.x, e.z, walkFloor) { e.x += mv.x }
+            if walkable(e.x, e.z + mv.y, walkFloor) { e.z += mv.y }
+            cam.eye = e
+            applyCamera()
+        }
         if let from = camFrom, let to = camTo {
             camT = min(1, camT + dt / 0.55)
             cam = from.mix(to, camT)
@@ -468,6 +499,16 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             for g in store.rules.clearances(p, in: l) where g.dist > 0.6 && g.dist < 160 {
                 let mid = SIMD3((g.from.0 + g.to.0) / 2, y, (g.from.1 + g.to.1) / 2)
                 if let s = screen(mid) { items.append(OverlayItem(id: "g:\(g.dir)", kind: .gap, point: s, text: feetInches(g.dist), warn: g.dist < 18)) }
+            }
+        }
+        if fitVisible && arMode == .off {
+            for r in fit.routes where r.route.floor == .main || loftVisible {
+                guard let pin = r.pinch else { continue }
+                let y = floorY(r.route.floor) + 3
+                if let s = screen(SIMD3(pin.x, y, pin.y)) {
+                    items.append(OverlayItem(id: "r:" + r.id, kind: .route, point: s, text: r.width >= 59 ? "5′+" : feetInches(r.width),
+                                             warn: r.width < Places.tight, selected: r.width < Places.blocked))
+                }
             }
         }
         if measurePoints.count == 2 {
@@ -647,7 +688,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     @objc private func onPan2(_ g: UIPanGestureRecognizer) {
-        guard arMode == .off else { return }
+        guard arMode == .off, !walking else { return }
         let t = g.translation(in: arView)
         if g.state == .began { lastPan = t; camTo = nil; return }
         let dx = Double(t.x - lastPan.x), dy = Double(t.y - lastPan.y)
@@ -842,10 +883,154 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         fill.light.intensity = pos.elevation <= 0 && arMode == .off ? 250 : 700
         let night = pos.elevation < -2 && arMode == .off
         for l in lamps { l.light.intensity = night ? 9000 : 0 }
+        for (_, l) in lampLights { l.light.intensity = night ? 7000 : 0 }
         let h = Int(sunMinutes) / 60, m = Int(sunMinutes) % 60
         let clock = String(format: "%d:%02d %@", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "AM" : "PM")
         let compass = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Int(((pos.azimuth + 22.5).truncatingRemainder(dividingBy: 360)) / 45)]
         sunSummary = pos.elevation <= 0 ? "\(clock) · sun is down, lamps on" : "\(clock) · sun in the \(compass), \(Int(pos.elevation.rounded()))° up"
+    }
+
+    // MARK: sky, setting, lamps
+
+    private func applyEnvironment() {
+        if arMode == .off {
+            if let sky {
+                arView.environment.lighting.resource = sky
+                arView.environment.background = .skybox(sky)
+                arView.environment.lighting.intensityExponent = 0.35
+            } else {
+                arView.environment.background = .color(MeshLibrary.linear([0.70, 0.79, 0.84]))
+                arView.environment.lighting.intensityExponent = -0.25
+            }
+        } else {
+            arView.environment.lighting.resource = nil
+            arView.environment.lighting.intensityExponent = 0
+            arView.environment.background = .cameraFeed()
+        }
+    }
+
+    /// The surroundings are built for a front window facing south (golf course); turn them for north.
+    func applySiteOrientation() {
+        let f = layout.frontFaces
+        let north = f < 90 || f > 270
+        sitePivot.position = north ? SIMD3(210, 0, 0) : .zero
+        sitePivot.orientation = simd_quatf(angle: north ? .pi : 0, axis: SIMD3(0, 1, 0))
+    }
+
+    /// Floor lamps (and anything named "lamp") glow after sunset.
+    private func updateLamps(_ l: Layout) {
+        var seen = Set<String>()
+        for p in l.pieces where p.name.lowercased().contains("lamp") {
+            seen.insert(p.id)
+            let light: PointLight
+            if let existing = lampLights[p.id] {
+                light = existing
+            } else {
+                light = PointLight()
+                light.light.color = UIColor(red: 1, green: 0.8, blue: 0.55, alpha: 1)
+                light.light.attenuationRadius = 3.2
+                light.light.intensity = 0
+                world.addChild(light)
+                lampLights[p.id] = light
+            }
+            let h = store.rules.size(p).h
+            let local = SIMD3(Float(p.x), Float(floorY(p.floor) + max(10, h - 6)), Float(p.z))
+            light.position = home.convert(position: local, to: nil)
+            light.isEnabled = p.floor == .main || loftVisible
+        }
+        for (id, pl) in lampLights where !seen.contains(id) {
+            pl.removeFromParent()
+            lampLights[id] = nil
+        }
+    }
+
+    // MARK: walking through at eye height
+
+    func startWalk(_ f: Floor = .main) {
+        if !walking { viewBeforeWalk = viewID }
+        store.selection = nil
+        setMeasuring(false)
+        walkFloor = f
+        roofOn = true
+        if !loftVisible { loftVisible = true }
+        refreshVisibility()
+        let LF = Plan.loftFloor
+        let c: CamState = f == .main
+            ? .standing(at: SIMD3(186, 64, 214), looking: SIMD3(90, 58, 120), fov: 70)
+            : .standing(at: SIMD3(128, LF + 64, 118), looking: SIMD3(40, LF + 56, 110), fov: 70)
+        walking = true
+        viewID = "walk"
+        go(c, animated: true)
+        sync()
+    }
+
+    func toggleWalkFloor() { startWalk(walkFloor == .main ? .loft : .main) }
+
+    func stopWalk() {
+        walking = false
+        walkInput = .zero
+        applyView(viewBeforeWalk == "walk" ? "living" : viewBeforeWalk)
+    }
+
+    /// Room for a person (about 16″ across) at this spot.
+    private func walkable(_ x: Double, _ z: Double, _ f: Floor) -> Bool {
+        let r = 8.0, B = Plan.bound(f)
+        if x < B.x0 + r || x > B.x1 - r || z < B.z0 + r || z > B.z1 - r { return false }
+        for fx in Plan.fixed(f) where fx.name != "the baseboard heater" {
+            let q = fx.rect
+            if x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r { return false }
+        }
+        for p in layout.pieces where p.floor == f && p.kind != "rug" && p.kind != "wall" && store.rules.size(p).h > 4 {
+            for q in store.rules.rects(p) where x > q.x0 - 6 && x < q.x1 + 6 && z > q.z0 - 6 && z < q.z1 + 6 { return false }
+        }
+        return true
+    }
+
+    // MARK: fit check
+
+    func setFitVisible(_ on: Bool) {
+        fitVisible = on
+        refreshFit()
+    }
+
+    /// Recomputes the fit check a moment after the layout stops changing.
+    func scheduleFit() {
+        fitWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.refreshFit() }
+        }
+        fitWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: w)
+    }
+
+    func refreshFit() {
+        fit = FitCheck.run(layout, rules: store.rules)
+        routeNodes.forEach { $0.removeFromParent() }
+        routeNodes = []
+        guard fitVisible else { return }
+        for r in fit.routes where r.path.count > 1 {
+            let color: UIColor = r.width < Places.blocked ? .systemRed : (r.width < Places.tight ? .systemOrange : (r.width < Places.comfortable ? .systemYellow : .systemGreen))
+            let y = floorY(r.route.floor) + 0.7
+            for i in 1..<r.path.count {
+                let a = r.path[i - 1], b = r.path[i]
+                let e = bar(color)
+                place(e, from: SIMD3(a.x, y, a.y), to: SIMD3(b.x, y, b.y), thick: 1.6)
+                e.isEnabled = r.route.floor == .main || loftVisible
+                guides.addChild(e)
+                routeNodes.append(e)
+            }
+        }
+    }
+
+    // MARK: sharing
+
+    func snapshot(_ done: @escaping (URL?) -> Void) {
+        arView.snapshot(saveToHDR: false) { image in
+            guard let data = image?.pngData() else { done(nil); return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Chalet view.png")
+            try? data.write(to: url)
+            done(url)
+        }
     }
 
     // MARK: AR
@@ -861,7 +1046,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         alignTaps = []
         setMeasuring(false)
         cameraAnchor.removeFromParent()
+        if walking { walking = false; walkInput = .zero }
         arView.cameraMode = .ar
+        applyEnvironment()
         let cfg = ARWorldTrackingConfiguration()
         cfg.planeDetection = [.horizontal]
         cfg.environmentTexturing = .automatic
@@ -903,6 +1090,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         arView.cameraMode = .nonAR
         arView.scene.addAnchor(cameraAnchor)
         arMode = .off
+        applyEnvironment()
         arPlaced = false
         arHint = ""
         home.transform = Transform(scale: SIMD3(repeating: SceneController.unit), rotation: simd_quatf(angle: 0, axis: SIMD3(0, 1, 0)), translation: .zero)
@@ -1020,5 +1208,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         if let s = value("-select"), layout.piece(s) != nil { store.selection = .piece(s); sync() }
         if value("-measure") != nil { setMeasuring(true) }
+        if value("-front") == "north" { store.update(undoable: false) { $0.frontFaces = 0 }; applySiteOrientation(); updateSun() }
+        if value("-fit") != nil { setFitVisible(true) }
+        if let w = value("-walk") { startWalk(w == "loft" ? .loft : .main) }
     }
 }

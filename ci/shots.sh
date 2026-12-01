@@ -19,6 +19,7 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
+if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
 echo "tests exit $tstatus" >> results/summary.txt
 APP=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Chalet.app 2>/dev/null | head -1)
 if [ -z "$APP" ]; then echo "no simulator app" >> results/summary.txt; exit 1; fi
@@ -51,5 +52,13 @@ shot 15-dining -view dining -sun 12:30
 shot 16-bed -view bed -sun 11:00
 shot 17-patio -view patio -sun 14:00
 shot 18-shop-list -view bed -sheet shop
+shot 19-walk -walk main -sun 15:00
+shot 20-walk-loft -walk loft -sun 15:00
+shot 21-fit -view planMain -fit 1
+shot 22-fit-loft -view planLoft -fit 1
+shot 23-setting -view setting -sun 14:00
+shot 24-north -view outside -front north -sun 14:00
+shot 25-fitsheet -view planMain -sheet fit
+shot 26-night-lamp -view living -sun 20:30
 xcrun simctl spawn "$SIM" log show --last 6m --predicate 'subsystem == "com.michaelkoonmen.chalet" OR (process == "Chalet" AND messageType == error)' > results/app-log.txt 2>&1
 exit $tstatus

@@ -84,6 +84,8 @@ enum Views {
                    cam: .standing(at: SIMD3(63, LF + 56, 131), looking: SIMD3(63, LF + 12, 30), fov: 92)),
         ViewPreset(id: "loft2", label: "Loft, other way", symbol: "desktopcomputer", roof: true, loft: true,
                    cam: .standing(at: SIMD3(10, LF + 60, 112), looking: SIMD3(160, LF + 38, 52), fov: 78)),
+        ViewPreset(id: "setting", label: "Neighborhood", symbol: "map", roof: false, loft: nil,
+                   cam: .orbit(from: SIMD3(-1500, 2100, 3100), at: SIMD3(105, 0, 250), fov: 40)),
         ViewPreset(id: "patio", label: "Patio and shed", symbol: "tree", roof: false, loft: nil,
                    cam: .orbit(from: SIMD3(400, 250, 640), at: SIMD3(118, 30, 262), fov: 40))
     ]

@@ -488,3 +488,80 @@ struct ARControls: View {
         }
     }
 }
+
+// MARK: Fit check
+
+struct FitSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let f = scene.fit
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: f.problems > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                            .font(.title).foregroundStyle(f.problems > 0 ? Color.red : Color.green)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(f.problems > 0 ? "\(f.problems) thing\(f.problems == 1 ? "" : "s") to fix" : "Everything fits")
+                                .font(.headline)
+                            Text(f.warnings > 0 ? "\(f.warnings) to keep an eye on" : "No warnings").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle("Show walking paths in 3D", isOn: Binding(get: { scene.fitVisible }, set: { scene.setFitVisible($0) }))
+                } footer: {
+                    Text("Checks the front door swing, the bottom of the stairs, heater clearance, loft headroom, cords, outlet loads, and how wide the path is between the places you walk.")
+                }
+                if !f.issues.isEmpty {
+                    Section("Found") {
+                        ForEach(f.issues) { iss in
+                            Button {
+                                if let id = iss.pieceID { store.selection = .piece(id) } else if let id = iss.outletID { store.selection = .outlet(id) }
+                                dismiss()
+                            } label: {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: iss.level == .problem ? "xmark.octagon.fill" : "exclamationmark.circle.fill")
+                                        .foregroundStyle(iss.level == .problem ? Color.red : Color.orange)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(iss.title).font(.subheadline.weight(.semibold))
+                                        Text(iss.detail).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Section {
+                    ForEach(f.routes) { r in
+                        HStack {
+                            Circle().fill(color(r.width)).frame(width: 10, height: 10)
+                            Text(r.route.name).font(.subheadline)
+                            Spacer()
+                            Text(r.width <= 0 ? "blocked" : (r.width >= 59 ? "5′+" : feetInches(r.width)))
+                                .font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(color(r.width))
+                        }
+                    }
+                } header: { Text("Walking paths") } footer: {
+                    Text("The narrowest point on the widest way through. 36″ is comfortable, 30″ is snug, under 22″ means turning sideways.")
+                }
+            }
+            .navigationTitle("Fit check")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Show paths") { scene.setFitVisible(true); scene.applyView(scene.activeFloor == .loft ? "planLoft" : "planMain"); dismiss() }
+                }
+            }
+            .onAppear { scene.refreshFit() }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func color(_ w: Double) -> Color {
+        w < Places.blocked ? .red : (w < Places.tight ? .orange : (w < Places.comfortable ? .yellow : .green))
+    }
+}
