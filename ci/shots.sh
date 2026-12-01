@@ -16,12 +16,14 @@ if not best:
 print(best)")
 echo "simulator $SIM" >> results/summary.txt
 xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" -derivedDataPath build/sim \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 240 \
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
 if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
 echo "tests exit $tstatus" >> results/summary.txt
+(ci/publish.sh tested) >/dev/null 2>&1
 APP=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Chalet.app 2>/dev/null | head -1)
 if [ -z "$APP" ]; then echo "no simulator app" >> results/summary.txt; exit 1; fi
 xcrun simctl boot "$SIM" 2>/dev/null; xcrun simctl bootstatus "$SIM" -b >/dev/null 2>&1

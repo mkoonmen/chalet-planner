@@ -121,45 +121,53 @@ func rectGap(_ a: Rect, _ b: Rect) -> Double {
     hypot(max(0, a.x0 - b.x1, b.x0 - a.x1), max(0, a.z0 - b.z1, b.z0 - a.z1))
 }
 
-/// A small max-heap of (key, cell) used by the walkway search.
-private struct MaxHeap {
-    private var keys: [Float] = []
-    private var vals: [Int32] = []
-    var isEmpty: Bool { keys.isEmpty }
+/// A max-heap for the walkway search. Each entry packs (how open the cell is, cell number) into one integer,
+/// so the heap is a single flat array and comparing two entries is one integer compare.
+private struct OpenHeap {
+    private var items: [UInt64] = []
+    var isEmpty: Bool { items.isEmpty }
 
-    mutating func push(_ k: Float, _ v: Int32) {
-        keys.append(k)
-        vals.append(v)
-        var i = keys.count - 1
-        while i > 0 {
-            let p = (i - 1) / 2
-            if keys[p] >= keys[i] { break }
-            keys.swapAt(p, i)
-            vals.swapAt(p, i)
-            i = p
+    init(capacity: Int) { items.reserveCapacity(capacity) }
+
+    static func pack(_ key: Float, _ cell: Int) -> UInt64 {
+        let q = UInt64(max(0, min(4_000_000, (key + 8) * 4096)))
+        return (q << 32) | UInt64(cell)
+    }
+
+    mutating func push(_ v: UInt64) {
+        items.append(v)
+        items.withUnsafeMutableBufferPointer { a in
+            var i = a.count - 1
+            while i > 0 {
+                let p = (i - 1) >> 1
+                if a[p] >= v { break }
+                a[i] = a[p]
+                i = p
+            }
+            a[i] = v
         }
     }
 
-    mutating func pop() -> Int32 {
-        let top = vals[0]
-        let lastK = keys.removeLast(), lastV = vals.removeLast()
-        if !keys.isEmpty {
-            keys[0] = lastK
-            vals[0] = lastV
-            var i = 0
-            let n = keys.count
-            while true {
-                let l = 2 * i + 1, r = l + 1
-                var m = i
-                if l < n && keys[l] > keys[m] { m = l }
-                if r < n && keys[r] > keys[m] { m = r }
-                if m == i { break }
-                keys.swapAt(m, i)
-                vals.swapAt(m, i)
-                i = m
+    /// Removes the most open entry and returns its cell number.
+    mutating func pop() -> Int {
+        let top = items[0]
+        let last = items.removeLast()
+        let n = items.count
+        if n > 0 {
+            items.withUnsafeMutableBufferPointer { a in
+                var i = 0
+                while true {
+                    var c = 2 * i + 1
+                    if c >= n { break }
+                    if c + 1 < n && a[c + 1] > a[c] { c += 1 }
+                    if a[c] <= last { break }
+                    a[i] = a[c]
+                    i = c
+                }
+                a[i] = last
             }
         }
-        return top
+        return Int(top & 0xFFFF_FFFF)
     }
 }
 
@@ -233,24 +241,30 @@ final class ClearanceGrid {
     func widestPath(_ route: WalkRoute) -> RouteResult {
         let none = RouteResult(route: route, width: 0, path: [], pinch: nil)
         guard let a = openSpot(near: route.from, reach: 14), let b = openSpot(near: route.to, reach: route.reach) else { return none }
+        let w = self.w, h = self.h
         var prev = [Int32](repeating: -1, count: w * h)
         prev[a] = Int32(a)
-        var heap = MaxHeap()
-        heap.push(dist[a], Int32(a))
-        let bx = b % w, bz = b / w
+        var heap = OpenHeap(capacity: 4096)
+        heap.push(OpenHeap.pack(dist[a], a))
+        let bx = Float(b % w), bz = Float(b / w)
         var found = false
-        let steps = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-        while !heap.isEmpty {
-            let c = Int(heap.pop())
-            if c == b { found = true; break }
-            let x = c % w, z = c / w
-            for (dx, dz) in steps {
-                let nx = x + dx, nz = z + dz
-                guard nx >= 0, nz >= 0, nx < w, nz < h else { continue }
-                let n = nz * w + nx
-                if prev[n] == -1 && dist[n] > 0 {
-                    prev[n] = Int32(c)
-                    heap.push(dist[n] - 0.001 * Float(hypot(Double(nx - bx), Double(nz - bz))), Int32(n))
+        dist.withUnsafeBufferPointer { d in
+            prev.withUnsafeMutableBufferPointer { pv in
+                while !heap.isEmpty {
+                    let c = heap.pop()
+                    if c == b { found = true; break }
+                    let x = c % w, z = c / w
+                    // the four neighbours; a slight pull toward the target keeps the path direct across open floor
+                    for k in 0..<4 {
+                        let nx = k == 0 ? x + 1 : (k == 1 ? x - 1 : x), nz = k == 2 ? z + 1 : (k == 3 ? z - 1 : z)
+                        if nx < 0 || nz < 0 || nx >= w || nz >= h { continue }
+                        let n = nz * w + nx
+                        if pv[n] == -1 && d[n] > 0 {
+                            pv[n] = Int32(c)
+                            let ex = Float(nx) - bx, ez = Float(nz) - bz
+                            heap.push(OpenHeap.pack(d[n] - 0.001 * (ex * ex + ez * ez).squareRoot(), n))
+                        }
+                    }
                 }
             }
         }

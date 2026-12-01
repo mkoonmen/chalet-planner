@@ -12,6 +12,12 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
     CODE_SIGN_STYLE: Automatic
+  configs:
+    Debug:
+      # Debug builds are only used by the cloud tests and screenshots, which run the walkway search
+      # thousands of times; unoptimized Swift makes that take minutes.
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      SWIFT_COMPILATION_MODE: wholemodule
 targets:
   Chalet:
     type: application

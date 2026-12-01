@@ -1134,6 +1134,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             var text = notes.joined(separator: " ")
             if issueID == nil && left > 0 { text += " \(left) thing\(left == 1 ? "" : "s") left need\(left == 1 ? "s" : "") a bigger change." }
             fixNote = text
+            appLog.info("fix: \(text, privacy: .public)")
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
         sync()
@@ -1337,15 +1338,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             applySiteOrientation()
             sync()
         }
-        if args.contains("-fixall") {
-            let r = Fixer.fixAll(layout, rules: store.rules)
-            store.applyPieces(r.layout.pieces)
-            fixNote = r.moves.map(\.note).joined(separator: " ")
-            fixAfter = layout.pieces
-            fixMoved = !r.moves.isEmpty
-            appLog.info("fixall: \(r.moves.count, privacy: .public) moves, left \(r.left.joined(separator: ","), privacy: .public) :: \(self.fixNote, privacy: .public)")
-            sync()
-        }
+        if args.contains("-fixall") { runFix(nil) }
         if let v = value("-view") { applyView(v, animated: false) }
         // -cam "eyeX,eyeY,eyeZ,lookX,lookY,lookZ" in apartment inches: a close-up for checking surfaces
         if let c = value("-cam") {

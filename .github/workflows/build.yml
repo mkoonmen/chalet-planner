@@ -33,7 +33,15 @@ jobs:
       - name: Compile for iPhone
         run: ci/build-device.sh
 
+      - name: Publish the compile result
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/publish.sh compiled
+
       - name: Tests and screenshots on the Simulator
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ci/shots.sh
 
       - name: Publish results
