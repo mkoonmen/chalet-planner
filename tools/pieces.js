@@ -17,6 +17,49 @@ function makePiece(id,name,floor,watts,fn,fp,kind){
   var P={id:id,name:name,floor:floor,watts:watts||0,wrap:wrap,base:[c.x,c.z],w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y,fn:fn,fp:fp,kind:kind||'',x:c.x,z:c.z,r:0,gone:false};
   wrap.userData.pid=id; PIECES[id]=P; LIST.push(P); return P; }
 
+
+/* ---------- products Michael picked (exact sizes from the listings) ---------- */
+var GOLD=new T.MeshPhongMaterial({color:0x8d6628,shininess:70}); GOLD.userData.metal=.9;
+var OLIVE=MP(0x0f170d,12), OLIVE_D=0x0a0f09;
+/* LIKIMIO California King bed frame, green: 90.5"L x 74"W x 41.3"H; storage shelf 5.5" deep, 4.7" lip;
+   12" channel-tufted panel 11" above the slats; 10.6" under-bed clearance; 13.8" foot rail; 2 drawers 35.8"x9.5" on 35"x15.8"x5.5" wire baskets */
+function likimioBed(g,x0,z0,dressed){ var W=74,L=90.5,x1=x0+W,cx=x0+W/2,t=1.2;
+  [x0,x1-t].forEach(function(x){ box(g,t,41.3,t,x,0,z0,GOLD); box(g,t,41.3,t,x,0,z0+4.3,GOLD); box(g,t,t,5.5,x,40.1,z0,GOLD); box(g,t,t,5.5,x,0,z0,GOLD); box(g,t,t,5.5,x,24,z0,GOLD); });
+  box(g,W-2*t,4.7,.8,x0+t,36.6,z0,OLIVE); box(g,W-2*t,.6,5.5,x0+t,36,z0,0x111214); box(g,W-2*t,t,t,x0+t,40.1,z0+4.3,GOLD); box(g,W-2*t,t,t,x0+t,40.1,z0,GOLD);
+  box(g,10,1.2,2.6,cx-5,36.6,z0+1.6,0x0c0d0f); [-3,-.6].forEach(function(d){ box(g,1.6,.9,.1,cx+d,36.75,z0+4.21,0xf2f2f0); }); box(g,1.2,.5,.1,cx+2.2,36.95,z0+4.21,0x2b78b8);
+  var n=8, cw=(W-2*t)/n; for(var i=0;i<n;i++){ soft(g,cw-.35,11.4,3,x0+t+i*cw+.17,24.6,z0+.9,OLIVE,1.1); box(g,.25,10.6,.2,x0+t+i*cw+cw*.55,25,z0+3.85,OLIVE_D); }
+  box(g,W-2*t,t,t,x0+t,23.4,z0+1.4,GOLD); [cx-18,cx+18].forEach(function(x){ box(g,t,12.8,t,x-t/2,10.6,z0+1.4,GOLD); });
+  [x0,x1-t].forEach(function(x){ box(g,t,1.4,L-5.5,x,12.4,z0+5.5,GOLD); box(g,t,13.8,t,x,0,z0+L/2,GOLD); box(g,t,13.8,t,x,0,z0+L-t,GOLD); });
+  box(g,t,1.2,L-6,cx-t/2,11.4,z0+5.5,GOLD); [z0+25,z0+50,z0+72].forEach(function(z){ box(g,1,11.4,1,cx-.5,0,z,GOLD); });
+  box(g,W,1.4,t,x0,12.4,z0+L-t,GOLD); box(g,t,13.8,t,cx-t/2,0,z0+L-t,GOLD);
+  for(var s=0;s<15;s++){ box(g,W-2*t,.7,1.1,x0+t,12.6,z0+8+s*5.6,GOLD); }
+  [x0+t,cx+.2].forEach(function(dx){ var dw=35.8; soft(g,dw-.2,9.5,1.6,dx,.8,z0+L-2.8,OLIVE,.4); var bz=z0+L-2.8-15.8, bx=dx+.4;
+    box(g,35,.4,15.8,bx,.8,bz,0x16171a); box(g,35,.3,.3,bx,6.3,bz,0x16171a); box(g,.3,.3,15.8,bx,6.3,bz,0x16171a); box(g,.3,.3,15.8,bx+34.7,6.3,bz,0x16171a);
+    for(var w=0;w<=17;w++){ box(g,.15,5.5,.15,bx+w*2.04,.8,bz,0x16171a); } for(var w2=1;w2<8;w2++){ box(g,.15,5.5,.15,bx,.8,bz+w2*1.98,0x16171a); box(g,.15,5.5,.15,bx+34.85,.8,bz+w2*1.98,0x16171a); }
+    soft(g,12,3,9,bx+3,1.2,bz+3,0xe6e0d4,1); soft(g,10,2.6,8,bx+19,1.2,bz+4,0x9aa58f,1); });
+  if(!dressed){ return; }
+  soft(g,72,11,84,x0+1,13.4,z0+5.8,0xf5f2eb,3); soft(g,73,3.6,58,x0+.5,22,z0+31,0xefe9dd,1.6); soft(g,73,3.8,8,x0+.5,22.6,z0+27.5,0xf7f5f0,1.6);
+  soft(g,74.5,1.6,20,x0-.25,25,z0+60,0x5f7357,.7);
+  [[x0+5,z0+7],[x0+37.5,z0+7]].forEach(function(p){ soft(g,31.5,6.5,18,p[0],24.4,p[1],0xffffff,2.6); });
+  soft(g,22,6,13,x0+8,26,z0+19,0x9fb09a,2.4); soft(g,22,6,13,x0+W-30,26,z0+19,0x9fb09a,2.4); soft(g,20,5.5,12,cx-21,26.4,z0+21,0x8a6f66,2.2); soft(g,20,5.5,12,cx+1,26.4,z0+21,0x8a6f66,2.2); soft(g,16,8,4,cx-8,26.6,z0+27,0xf1ede4,1.6);
+  herb(g,x0+6,z0+3,36.6,4.2); for(var bk=0;bk<4;bk++){ box(g,1.1,6.5+bk%2,4,x1-14+bk*1.3,36.6,z0+.9,pick([0x2f4f6a,0xd9d2c0,0x7a3a22,0x1b1c1f])); } cyl(g,1.8,3.4,cx+14,36.6,z0+2.8,0xf4f2ec,1.4,14);
+}
+/* Extendable dining table, white marble top, black legs: 63.02" (78.72" with the 15.72" leaf) x 31.52" x 29.92" */
+function extTable(g,x0,z0,expanded){ var L=expanded?78.72:63.02, D=31.52, H=29.92;
+  box(g,L,.9,D,x0,H-.9,z0,new T.MeshPhongMaterial({map:marbleT(),shininess:70}));
+  if(expanded){ box(g,.12,.05,D-.4,x0+L/2-7.86,H+.01,z0+.2,0xb9bcc0); box(g,.12,.05,D-.4,x0+L/2+7.86,H+.01,z0+.2,0xb9bcc0); } else { box(g,.12,.05,D-.4,x0+L/2-.06,H+.01,z0+.2,0xb9bcc0); }
+  box(g,L-14,2.2,D-8,x0+7,H-3.1,z0+4,0x1d1e21);
+  [[x0+8,z0+5],[x0+L-8,z0+5],[x0+8,z0+D-5],[x0+L-8,z0+D-5]].forEach(function(p){ cyl(g,.85,H-.9,p[0],0,p[1],0x141517,1.05,14); }); }
+/* Cream tufted dining chair, black sled legs: 32.82" tall, seat 18.52" high, 17.72" x 15.72" seat, 14.32" across the top of the back.
+   Origin is the back edge of the seat; it faces +z before turning. */
+function tuftChair(g,cx,cz,rot){ var q=new T.Group(), C=0xd9cfbd, K=0xc4b9a5, B=0x121314;
+  soft(q,17.72,1.72,15.72,-8.86,16.8,.3,C,.8); for(var i=1;i<3;i++){ box(q,.2,.08,15,-8.86+i*5.9-.1,18.5,.6,K); box(q,17,.08,.2,-8.5,18.5,.3+i*5.2,K); }
+  var bk=new T.Group(); bk.position.set(0,17.6,.6); bk.rotation.x=-.17; q.add(bk);
+  soft(bk,15.4,15.6,2.1,-7.7,0,-2.1,C,.9); for(var r=1;r<4;r++){ box(bk,14.6,.2,.1,-7.3,r*3.9,.02,K); } for(var c=1;c<3;c++){ box(bk,.2,15,.1,-7.7+c*5.13-.1,.3,.02,K); }
+  [-7.2,7.2].forEach(function(x){ seg(q,[x,.35,-2.6],[x,.35,17.3],.35,B); seg(q,[x,.35,17.3],[x*.92,16.6,13.6],.35,B); seg(q,[x,.35,-2.6],[x*.92,16.6,1.6],.35,B); seg(q,[x*.92,16.6,1.6],[x*.92,16.6,13.6],.35,B); });
+  seg(q,[-6.6,16.4,2.6],[6.6,16.4,2.6],.3,B); seg(q,[-6.6,16.4,12.6],[6.6,16.4,12.6],.3,B);
+  q.position.set(cx,0,cz); q.rotation.y=rot; g.add(q); }
+
 /* ---------- main floor ---------- */
 makePiece('bar','Bar cabinet + mini fridge','main',85,function(g){
   box(g,53.1,37.2,19.7,44,0,0,BLK); box(g,54.4,1.8,20.6,43.4,37.2,0,0xa8743a);
@@ -29,8 +72,8 @@ makePiece('bar','Bar cabinet + mini fridge','main',85,function(g){
 [[35,62,7,0x2f6f73,0xf1e8cf],[34,81,6,0xc4533a,0xf1e8cf],[112,76,7,0xe0b040,0x1b2a3a]].forEach(function(s){ var d=new T.Mesh(new T.CylinderGeometry(s[2],s[2],.8,28),M(s[3])); d.rotation.x=Math.PI/2; d.position.set(s[0],s[1],.5); add(D0,d); var e=new T.Mesh(new T.CylinderGeometry(s[2]*.72,s[2]*.72,1,28),M(s[4])); e.rotation.x=Math.PI/2; e.position.set(s[0],s[1],.6); add(D0,e); });
 lights(D0,30,86,1.5,122,1.5,18); pothos(D0,47.5,3.2,71.3,14,6);
 makePiece('corner','Corner cabinet','main',0,function(g){ extrude(g,[[124,0],[100.5,0],[100.5,9.8],[114.2,23.5],[124,23.5]],31,0,0xf3f0ea); extrude(g,[[124.5,0],[100,0],[100,10],[114,24],[124.5,24]],1.7,31,0x6b4a2e); fern(g,112,8,32.7,8); });
-makePiece('table','Dining table','main',0,function(g){ box(g,63,1.7,31.5,43.5,28.3,50,new T.MeshPhongMaterial({map:marbleT(),shininess:55})); [[46,53],[102.5,53],[46,77],[102.5,77]].forEach(function(p){ box(g,1.6,28.3,1.6,p[0],0,p[1],BLK); }); fern(g,75,65.7,30,7); });
-[55,75,95].forEach(function(x,i){ makePiece('chairN'+i,'Dining chair','main',0,function(g){ chair(g,x,37,0,0xeee7db); }); makePiece('chairS'+i,'Dining chair','main',0,function(g){ chair(g,x,95,Math.PI,0xeee7db); }); });
+makePiece('table','Extendable dining table (63–79″)','main',0,function(g){ extTable(g,43.49,50,false); fern(g,75,65.7,29.92,6.5); });
+[55,75,95].forEach(function(x,i){ makePiece('chairN'+i,'Dining chair','main',0,function(g){ tuftChair(g,x,37,0); }); makePiece('chairS'+i,'Dining chair','main',0,function(g){ tuftChair(g,x,95,Math.PI); }); });
 makePiece('tent','Grow tent 2×2','main',300,function(g){ box(g,23,60,23,1.2,0,3,0x1f2225); box(g,.4,54,.6,24.3,3,14,STEEL); box(g,.3,12,14,24.25,42,7,MB(0xd77bff)); });
 makePiece('pantry','Pantry shelves','main',0,function(g){ [10,24,38,52].forEach(function(y){ box(g,20,1,31,2,y,33,0xd9c9a8); for(var s=0;s<5;s++){ var c=pick([0xc4533a,0xe0bf7a,0x6b8fb3,0xf2efe9,0x7fa35a,0x8a623b]); if(rnd()<.5){ cyl(g,2,rr(4,7),6+rnd()*11,y+1,36+s*5.6,c,2,10); } else { box(g,5,rr(5,8),4,3+rnd()*11,y+1,34+s*5.6,c); } } }); [[2,33],[2,62.8],[20.8,33],[20.8,62.8]].forEach(function(p){ box(g,1.2,60,1.2,p[0],0,p[1],0xd9c9a8); }); });
 makePiece('greenwall','Green wall','main',20,function(g){ box(g,5,66,26,.6,0,73,0x33291f); box(g,6.5,62,24,1,3,74,0x2a6b35); box(g,10,5,28,.4,0,72,BLK); box(g,3,1.2,26,7,67,73,MB(0xfff1c9));
@@ -54,34 +97,14 @@ makePiece('snake','Snake plant','main',0,function(g){ snake(g,62,224,0,30); },nu
 makePiece('monstera','Monstera','main',0,function(g){ monstera(g,86,221,0,24); },null,'plant');
 herb(D0,192,8,36.6,5); herb(D0,202,12,36.6,5); herb(D0,160,8,36.6,5);
 pothos(D0,160,6,85,14,7); fern(D0,186,6,85,7); pothos(D0,203,40,85,12,7);
-/* patio and shed (fixed for now) */
-flat(D0,74,74,68,.12,247,new T.MeshLambertMaterial({map:rugT('#6f8a8c','#e9e2cf','rgba(240,235,220,.5)')}));
-for(var f=0;f<31;f++){ box(D0,2.7,72,1.6,46+f*3.95,0,328.6,f%2?0xa98a4c:0xc7aa6c,.5); } box(D0,124,2.4,2.4,45,70,328.2,0x8a6b3a); box(D0,124,2.4,2.4,45,6,328.2,0x8a6b3a);
-lights(D0,45,74,328,169,328,18);
-cyl(D0,18,1.6,105,27.4,284,0xd9d3c5,18,28); cyl(D0,2.2,27.4,105,0,284,BLK); cyl(D0,10,1,105,0,284,BLK);
-chair(D0,105,253,0,0x8a6e4b); chair(D0,105,315,Math.PI,0x8a6e4b); chair(D0,74,284,Math.PI/2,0x8a6e4b); chair(D0,136,284,-Math.PI/2,0x8a6e4b);
-fern(D0,105,284,29,6);
-[100,125,150].forEach(function(x){ box(D0,20,12,9,x-10,0,317,0x33363b); bamboo(D0,x,321.5,12,56); });
-monstera(D0,152,247,0,20); fern(D0,52,245,0,10); fern(D0,64,245,0,8);
-[[47.5,308.5],[74,308.5],[47.5,327],[74,327]].forEach(function(p){ box(D0,1,63,1,p[0]-.5,0,p[1]-.5,FR); }); box(D0,28,1,20,47,63,308,FR);
-[14,30,46].forEach(function(y){ box(D0,27,.8,19,47.5,y,308.5,0xdfe3e6); for(var s=0;s<4;s++){ herb(D0,51+s*6.6,314+rr(0,7),y+.8,4); } });
-box(D0,27,63,19,47.5,0,308.5,0xbfe6dc,.22);
-box(D0,42,36,20,.5,2,309,0xb3261e); for(var dr=0;dr<5;dr++){ box(D0,40,.5,.3,1.5,8+dr*6,308.7,0x7a1712); box(D0,14,.8,.5,14.5,10.5+dr*6,308.4,STEEL); } box(D0,42.4,1,20.4,.3,38,308.8,0x1c1c1c); box(D0,20,8,14,10,39,312,0x8a1c16);
-[14,30,46].forEach(function(y){ box(D0,18,1.2,42,.5,y,262,0x7d8791); }); [[.5,262],[17.3,262],[.5,302.8],[17.3,302.8]].forEach(function(p){ box(D0,1.2,47,1.2,p[0],0,p[1],0x5c656e); });
-[0,15.2,31.2].forEach(function(y){ for(var bn=0;bn<4;bn++){ box(D0,14,rr(7,11),8.5,2,y,264+bn*10,pick([0xe6a93a,0x2f6bb3,0x33363b,0xd9533a,0x3aa66a])); } });
-box(D0,18.5,46,19,.5,0,241,0x7d8791); cyl(D0,5,14,37,0,300,0xd9533a);
+/* patio and tool shed: empty (Michael asked to clear them, Dec 1 2026) */
 
 /* ---------- loft ---------- */
 pothos(D1,204,6,18,8,5); fern(D1,186,92,32.7,5);
 var CL=[0x2f3e5c,0x8a2f2f,0xe9e4da,0x3a3d42,0x556b4a,0xc9a25a,0x6b8fb3,0x111417,0xb7b0a2];
 for(var cz=4;cz<64;cz+=3.1){ var ch=rr(16,28); soft(D1,17,ch,1.9,130.5,62-ch,cz,pick(CL),.7); }
 [0x8a623b,0xf2efe9,0x2a2d31].forEach(function(c,i){ box(D1,12,5,7,133,0,6+i*12,c); });
-makePiece('bed','Cal king bed','loft',0,function(g){
-  box(g,77.3,11.4,85.4,24.6,0,6,BLK); [12,50].forEach(function(z){ box(g,.3,8,35.9,24.45,1.5,z,0x34363b); box(g,.3,8,35.9,101.85,1.5,z,0x34363b); });
-  box(g,77.3,44.3,6,24.6,0,0,BLK); for(var hx=0;hx<4;hx++){ for(var hy=0;hy<2;hy++){ soft(g,17.6,6.6,1.6,26.6+hx*18.6,23+hy*7.2,5.6,0x2c2d31,.7); } } box(g,73,.6,.6,26.8,37.2,5.6,MB(0x58c7ff)); box(g,74,7,.5,26.2,37,5.2,0x15161a);
-  soft(g,72,10,83,27.2,11.4,7,0xf5f2eb,3); soft(g,73,3.4,56,26.7,19.4,35,0xcbb497,1.6); soft(g,73,3.6,9,26.7,19.8,31,0xf7f5f0,1.6); soft(g,60,1.6,14,33.6,22.6,74,0x7a8f7a,.7);
-  [[30.6,9],[65.9,9]].forEach(function(p){ soft(g,30,6,17,p[0],21.4,p[1],0xffffff,2.6); }); soft(g,24,5.5,13,34.1,23,22,0xd8c7a3,2.4); soft(g,24,5.5,13,68.1,23,22,0x595c63,2.4);
-  herb(g,32.6,3,44.3,5); herb(g,63.2,3,44.3,5); pothos(g,94.6,3,44.3,10,6); });
+makePiece('bed','LIKIMIO Cal king bed (green)','loft',30,function(g){ likimioBed(g,26.5,0,true); });
 [[42.6,0xe07a5f],[63.2,0x3d5a80],[83.6,0xf2cc8f]].forEach(function(a){ box(D1,15,19,.8,a[0]-7.5,54,.1,0x1f2124); box(D1,12.6,16.6,.3,a[0]-6.3,55.2,.75,a[1]); });
 box(D1,13,1,6.5,108,57,0,0x8a623b); pothos(D1,114.5,3.4,58,24,7);
 makePiece('desk','Desk + monitor + lamp','loft',150,function(g){ var q=sub(g,0,0,2.5);

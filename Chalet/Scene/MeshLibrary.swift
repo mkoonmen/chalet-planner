@@ -166,6 +166,10 @@ final class MeshLibrary {
                 pb.roughness = .init(floatLiteral: 0.82)
                 pb.metallic = .init(floatLiteral: 0)
             }
+            if let mt = m.mt, mt > 0 {
+                pb.metallic = .init(floatLiteral: Float(mt))
+                pb.roughness = .init(floatLiteral: 0.34)
+            }
             if m.t {
                 pb.blending = .transparent(opacity: .init(floatLiteral: Float(m.o)))
                 pb.roughness = .init(floatLiteral: 0.08)

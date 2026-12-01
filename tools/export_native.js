@@ -27,14 +27,18 @@ var X={
   pothosP:['Pothos',0,function(g){ pothos(g,0,0,0,14,9); },'plant'],
   dartboard:['Dartboard',0,function(g){ var d=new T.Mesh(new T.CylinderGeometry(9,9,1.5,32),new T.MeshLambertMaterial({map:dartT()})); d.rotation.x=Math.PI/2; d.position.set(9,68,1); add(g,d); box(g,24,30,.8,-3,53,-.2,0x1b1c1f); },'wall'],
   wallshelf:['Wall shelf',0,function(g){ box(g,36,1.2,8,0,52,0,WOOD); box(g,1,5,6,4,47,0,BLK); box(g,1,5,6,31,47,0,BLK); pothos(g,8,4,53.2,10,6); bottle(g,20,4,53.2); bottle(g,24,4,53.2); },'wall'],
-  boxP:['Plain box (custom size)',0,function(g){ soft(g,24,24,24,0,0,0,0xd9d2c4,1.2); }]
+  boxP:['Plain box (custom size)',0,function(g){ soft(g,24,24,24,0,0,0,0xd9d2c4,1.2); }],
+  likimio:['LIKIMIO Cal king bed (green)',30,function(g){ likimioBed(g,0,0,true); }],
+  extTable:['Extendable dining table, 63″',0,function(g){ extTable(g,0,0,false); }],
+  extTableL:['Extendable dining table, 79″ with leaf',0,function(g){ extTable(g,0,0,true); }],
+  tuftChair:['Tufted dining chair (cream)',0,function(g){ tuftChair(g,0,0,0); }]
 };
 Object.keys(X).forEach(function(k){ CAT[k]=X[k]; });
 
 /* --- material + texture tables --- */
 var MATS=[], mkey={}, TEX=[], timg=new Map();
 function texId(t){ if(!t||!t.image){ return -1; } var img=t.image; if(timg.has(img)){ return timg.get(img); } var id=TEX.length; TEX.push(img.toDataURL('image/png')); timg.set(img,id); return id; }
-function matId(m){ var c=m.color||new T.Color(1,1,1), info={k:m.isMeshBasicMaterial?'unlit':(m.isMeshPhongMaterial?'phong':'lambert'),c:[+c.r.toFixed(4),+c.g.toFixed(4),+c.b.toFixed(4)],o:+(m.opacity==null?1:m.opacity).toFixed(3),t:!!(m.transparent&&m.opacity<1),d:m.side===T.DoubleSide,sh:m.shininess||0,tx:texId(m.map)};
+function matId(m){ var c=m.color||new T.Color(1,1,1), info={k:m.isMeshBasicMaterial?'unlit':(m.isMeshPhongMaterial?'phong':'lambert'),c:[+c.r.toFixed(4),+c.g.toFixed(4),+c.b.toFixed(4)],o:+(m.opacity==null?1:m.opacity).toFixed(3),t:!!(m.transparent&&m.opacity<1),d:m.side===T.DoubleSide,sh:m.shininess||0,tx:texId(m.map)}; if(m.userData&&m.userData.metal){ info.mt=m.userData.metal; }
   var key=JSON.stringify(info); if(!(key in mkey)){ mkey[key]=MATS.length; MATS.push(info); } return mkey[key]; }
 
 /* --- binary buffer --- */

@@ -4,7 +4,7 @@ import Foundation
 struct Manifest: Decodable {
     struct Sub: Decodable { let m: Int; let s: Bool; let vc: Int; let ic: Int; let p: Int; let n: Int; let u: Int; let i: Int }
     struct Unit: Decodable { let subs: [Sub]; let bb: [Double] }
-    struct Mat: Decodable { let k: String; let c: [Double]; let o: Double; let t: Bool; let d: Bool; let sh: Double; let tx: Int }
+    struct Mat: Decodable { let k: String; let c: [Double]; let o: Double; let t: Bool; let d: Bool; let sh: Double; let tx: Int; let mt: Double? }
     struct PieceInfo: Decodable { let id: String; let name: String; let floor: String; let watts: Double; let kind: String; let x: Double; let z: Double; let fp: [[Double]]; let bb: [Double] }
     struct CatInfo: Decodable { let key: String; let name: String; let watts: Double; let kind: String; let fp: [[Double]]; let bb: [Double] }
     let units: [String: Unit]
@@ -51,6 +51,7 @@ final class Catalog {
     private(set) var info: [String: ModelInfo] = [:]
 
     static let groups: [CatalogGroup] = [
+        CatalogGroup(id: "Picked from listings", symbol: "star.fill", keys: ["likimio", "extTable", "extTableL", "tuftChair"]),
         CatalogGroup(id: "Seating", symbol: "sofa.fill", keys: ["sofa3", "lsec", "love", "arm", "recliner", "ottoman", "beanbag", "chair", "officechair", "stool", "bench"]),
         CatalogGroup(id: "Tables & desks", symbol: "table.furniture.fill", keys: ["coffee", "side", "dining", "console", "desk", "standdesk", "barcart"]),
         CatalogGroup(id: "TV & tech", symbol: "tv.fill", keys: ["tvstand", "tvwall", "pc"]),
@@ -91,11 +92,48 @@ final class Catalog {
 
     func catalogInfo(_ key: String) -> ModelInfo? { info["c_" + key] }
 
+    /// Products Michael picked from listings: where they come from and that they're still to buy.
+    static let shopping: [String: (store: String, link: String?)] = [
+        "bed": ("Amazon", "https://a.co/d/04An0U7m"),
+        "table": ("Amazon", nil),
+        "chairN0": ("Amazon", nil), "chairN1": ("Amazon", nil), "chairN2": ("Amazon", nil),
+        "chairS0": ("Amazon", nil), "chairS1": ("Amazon", nil), "chairS2": ("Amazon", nil)
+    ]
+
     /// The furnished layout Michael approved, as the starting point.
     func defaultPieces() -> [Piece] {
         manifest.pieces.map { p in
-            Piece(id: p.id, model: "p_" + p.id, name: p.name, floor: Floor(rawValue: p.floor) ?? .main,
-                  x: p.x, z: p.z, watts: p.watts, kind: p.kind, status: .own)
+            var piece = Piece(id: p.id, model: "p_" + p.id, name: p.name, floor: Floor(rawValue: p.floor) ?? .main,
+                              x: p.x, z: p.z, watts: p.watts, kind: p.kind, status: .own)
+            if let s = Catalog.shopping[p.id] {
+                piece.store = s.store
+                piece.link = s.link
+                piece.status = .toBuy
+            }
+            return piece
         }
+    }
+
+    /// Brings layouts saved by older versions up to date (new bed, dining set, names, positions).
+    func upgrade(_ layout: inout Layout) {
+        let rev = layout.rev ?? 0
+        if rev < 2 {
+            let defaults = Dictionary(uniqueKeysWithValues: manifest.pieces.map { ($0.id, $0) })
+            for i in layout.pieces.indices {
+                let id = layout.pieces[i].id
+                guard layout.pieces[i].model == "p_" + id, let d = defaults[id], let s = Catalog.shopping[id] else { continue }
+                // the old bed sat at (63.3, 45.11); move it only if it was never moved
+                if id == "bed", abs(layout.pieces[i].x - 63.3) < 0.3, abs(layout.pieces[i].z - 45.11) < 0.3 {
+                    layout.pieces[i].x = d.x
+                    layout.pieces[i].z = d.z
+                }
+                if ["Cal king bed", "Dining table"].contains(layout.pieces[i].name) { layout.pieces[i].name = d.name }
+                if layout.pieces[i].status == .own { layout.pieces[i].status = .toBuy }
+                if layout.pieces[i].store == nil { layout.pieces[i].store = s.store }
+                if layout.pieces[i].link == nil { layout.pieces[i].link = s.link }
+                if layout.pieces[i].watts == 0 { layout.pieces[i].watts = d.watts }
+            }
+        }
+        layout.rev = 2
     }
 }

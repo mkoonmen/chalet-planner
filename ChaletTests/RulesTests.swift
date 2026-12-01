@@ -69,6 +69,30 @@ final class RulesTests: XCTestCase {
         XCTAssertLessThan(night.elevation, 0)
     }
 
+    /// A layout saved by version 1 gets the LIKIMIO bed moved flush to the wall and the picked products marked "To buy".
+    func testUpgradeFromFirstVersion() throws {
+        let c = try catalog()
+        var old = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: [])
+        for i in old.pieces.indices {
+            old.pieces[i].status = .own
+            old.pieces[i].store = nil
+            old.pieces[i].link = nil
+            if old.pieces[i].id == "bed" { old.pieces[i].name = "Cal king bed"; old.pieces[i].x = 63.3; old.pieces[i].z = 45.11; old.pieces[i].watts = 0 }
+        }
+        c.upgrade(&old)
+        let bed = try XCTUnwrap(old.piece("bed"))
+        XCTAssertEqual(bed.name, "LIKIMIO Cal king bed (green)")
+        XCTAssertEqual(bed.status, .toBuy)
+        XCTAssertEqual(bed.link, "https://a.co/d/04An0U7m")
+        XCTAssertEqual(bed.z, 45.25, accuracy: 0.01)
+        XCTAssertEqual(bed.watts, 30)
+        XCTAssertEqual(old.piece("chairS1")?.status, .toBuy)
+        XCTAssertEqual(old.piece("sofa")?.status, .own)
+        XCTAssertEqual(old.rev, 2)
+        let size = Rules(catalog: c).size(bed)
+        XCTAssertEqual(size.d, 90.5, accuracy: 0.1)
+    }
+
     func testSavedFileRoundTrip() throws {
         let c = try catalog()
         let l = Layout(id: "t", name: "Test", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets(), budget: 2500)

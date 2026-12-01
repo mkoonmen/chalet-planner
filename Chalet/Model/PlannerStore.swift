@@ -45,25 +45,27 @@ final class PlannerStore: ObservableObject {
             let kept = file.layouts.map { l -> Layout in
                 var l = l
                 l.pieces = l.pieces.filter { catalog.info[$0.model] != nil }
+                catalog.upgrade(&l)
                 return l
             }
             layouts = kept
             currentID = kept.contains { $0.id == file.currentID } ? file.currentID : kept[0].id
         } else {
-            let first = Layout(id: newID("L"), name: "Move-in layout", pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets())
+            let first = Layout(id: newID("L"), name: "Move-in layout", pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 2)
             layouts = [first]
             currentID = first.id
         }
     }
 
     func makeOriginal(name: String) -> Layout {
-        Layout(id: newID("L"), name: name, pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets())
+        Layout(id: newID("L"), name: name, pieces: catalog.defaultPieces(), outlets: Plan.defaultOutlets(), rev: 2)
     }
 
     /// Drops pieces whose 3D part no longer exists (keeps old files loading after app updates).
     private func cleaned(_ l: Layout) -> Layout {
         var l = l
         l.pieces = l.pieces.filter { catalog.info[$0.model] != nil }
+        catalog.upgrade(&l)
         return l
     }
 
