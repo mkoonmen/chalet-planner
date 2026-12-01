@@ -38,7 +38,19 @@ jobs:
         run: |
           if [ -z "$ASC_KEY_P8" ]; then echo "The ASC_KEY_P8 secret is missing" | tee -a ship.txt; exit 1; fi
           mkdir -p ~/private_keys
-          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+          # Rebuild a clean PEM file from whatever was pasted (lost or Windows line breaks, stray spaces)
+          python3 - <<'PY'
+          import os, re
+          s = os.environ["ASC_KEY_P8"].replace("\r", "")
+          had_header = "BEGIN PRIVATE KEY" in s
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", s)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i+64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+          path = os.path.expanduser("~/private_keys/AuthKey_" + os.environ["ASC_KEY_ID"] + ".p8")
+          open(path, "w").write(pem)
+          with open("ship.txt", "a") as f:
+              f.write(f"key check: header found={had_header}, pasted lines={s.count(chr(10)) + 1}, key characters={len(body)} (Apple keys are about 200)\n")
+          PY
 
       - name: Archive, sign and upload
         run: ci/ship.sh
