@@ -44,16 +44,27 @@ Object.keys(X).forEach(function(k){ CAT[k]=X[k]; });
    back-to-back units sharing the roof ridge, Michael's unit mid-row; golf green and bunkers to the south,
    parking lot to the north-east, Winding Path road to the east. Built with the unit's front facing south;
    the app turns the surroundings 180° when the front faces north. ===== */
-var SIDING=0xb9b3a3, SHINGLE=0x2a2b2e, GLASS=MP(0x1b2733,90), WTRIM=0xefeee9;
-function unitShell(g){ // one neighbour unit, same frame as Michael's (front wall at z = 234..239)
-  [[ -5,45,0,84],[45,64,0,90],[64,160,0,34],[64,160,80,90],[160,172,0,90],[172,206,81,90],[206,215,0,90]].forEach(function(s){ box(g,s[1]-s[0],s[3]-s[2],5,s[0],s[2],234,SIDING); });
-  box(g,96,46,1,64,34,235.5,GLASS); box(g,2,46,1.4,95,34,236.5,WTRIM); box(g,2,46,1.4,127,34,236.5,WTRIM); box(g,100,2.6,2,62,80,238,WTRIM); box(g,100,2.6,2,62,31.4,238,WTRIM);
-  box(g,34,81,2,172,0,237.5,0xe9e7e1); cyl(g,1,2,200,36,239.8,MP(0xc9c9c9,60));
-  box(g,50,84,96,-5,0,239,SIDING); box(g,54,4,100,-7,84,237,SHINGLE); box(g,33,80,1,4,0,334.6,0xe2ddd2);
-  box(g,165,3,91,45,-3,239,0xbfbdb6);
-  box(g,222,6,126,-6,186,-6,SHINGLE); beam(g,[104.5,189,118],[104.5,86,252],222,6,SHINGLE); }
-function endWall(g,x0){ var s=new T.Shape(); s.moveTo(-239,0); s.lineTo(239,0); s.lineTo(239,90); s.lineTo(118,189); s.lineTo(-118,189); s.lineTo(-239,90); s.lineTo(-239,0);
-  var geo=new T.ExtrudeGeometry(s,{depth:5,bevelEnabled:false}); geo.rotateY(-Math.PI/2); var m=new T.Mesh(geo,M(SIDING)); m.position.x=x0+5; add(g,m); }
+var SIDING=0xa3a986, SHINGLE=0x2a2b2e, GLASS=MP(0x1b2733,90), WTRIM=0xefeee9;
+function unitShell(g,v){ // one ONE-STORY neighbour unit (only the Chalet is two-story), same frame as Michael's: front wall z = 234..239, shared ridge at z = 0
+  v=v||0; var W=0xf4f4f0;
+  box(g,220,90,5,-5,0,234,SIDING);                                   // front wall
+  box(g,48,44,1,20,34,239.2,GLASS); box(g,52,3,2,18,78,239,W); box(g,52,3,2,18,32,239,W); box(g,2,44,2,43,34,239,W);   // window 1
+  box(g,48,44,1,96,34,239.2,GLASS); box(g,52,3,2,94,78,239,W); box(g,52,3,2,94,32,239,W); box(g,2,44,2,119,34,239,W);  // window 2
+  box(g,24,15,20,108,30,239,0xe6e6e2);                               // window AC
+  box(g,48,88,40,154,0,239,SIDING);                                  // entry vestibule
+  box(g,32,80,1,162,0,279,W); cyl(g,1,2,190,36,280.3,MP(0xc9c9c9,60)); box(g,4,4,3,176,82,279.5,0xfff6d0);  // white door + porch light
+  box(g,3,90,3,152,0,239,W); box(g,3,90,3,201,0,239,W);              // corner trim
+  beam(g,[178,99,236],[178,84,286],56,4,SHINGLE);                    // vestibule roof
+  beam(g,[104.5,153,0],[104.5,85.5,252],222,5,SHINGLE);              // main low-pitch roof down to the shared ridge
+  box(g,222,4,2,-6,84,251,W);                                        // fascia
+  if(v%2===0){ cyl(g,3.2,46,40,120,120,0x2a2a2a,0,10); cyl(g,4.5,4,40,166,120,0x2a2a2a,0,10); }   // flue pipe
+  if(v%3===1){ box(g,60,40,1,96,-3.4,250,0x6b5a49); }                // patio pad with a grill spot
+  [[10,250],[60,252],[136,252],[214,252]].forEach(function(s,k){ if((k+v)%4!==3){ ball(g,rr(10,15),s[0],6,s[1]+rr(-3,3),pick([0x24451c,0x2c5222,0x355e26]),1,.8,1); } });
+  box(g,150,14,14,-4,-3,256,0x2c5222);                               // hedge
+}
+function endWall(g,x0){ var s=new T.Shape(); s.moveTo(-239,0); s.lineTo(239,0); s.lineTo(239,90); s.lineTo(0,153); s.lineTo(-239,90); s.lineTo(-239,0);
+  var geo=new T.ExtrudeGeometry(s,{depth:5,bevelEnabled:false}); geo.rotateY(-Math.PI/2); var m=new T.Mesh(geo,M(SIDING)); m.position.x=x0+5; add(g,m);
+  box(g,5,82,34,x0+(x0<0?-1:1),0,60,0xf4f4f0); }                       // white utility door on the end
 function pad(g,rx,rz,x,z,y,c){ var m=new T.Mesh(new T.CircleGeometry(1,40),M(c)); m.rotation.x=-Math.PI/2; m.scale.set(rx,rz,1); m.position.set(x,y,z); m.receiveShadow=true; g.add(m); return m; }
 function tree(g,x,z,h,kind){ var t=-3.5;
   if(kind==='pine'){ cyl(g,2.4,h*.25,x,t,z,0x3b2a1c,1.6,7); for(var k=0;k<3;k++){ cyl(g,h*(.24-k*.06),h*.36,x,t+h*(.18+k*.22),z,pick([0x0f2a12,0x143316,0x0c2410]),0,9); } return; }
@@ -61,9 +72,11 @@ function tree(g,x,z,h,kind){ var t=-3.5;
   var c=kind==='fall'?pick([0x7a3a12,0x8f5a14,0x6b4a1a,0x5c2a10]):pick([0x24451c,0x2c5222,0x1f3d18]);
   for(var b=0;b<4;b++){ ball(g,h*rr(.2,.28),x+rr(-h*.15,h*.15),t+h*rr(.62,.82),z+rr(-h*.15,h*.15),c,1,.85,1); } }
 function siteBuild(g){ // neighbours on both rows, building ends
-  for(var k=-5;k<=5;k++){ if(k!==0){ var a=new T.Group(); a.position.x=k*220; g.add(a); unitShell(a); }
-    var b=new T.Group(); b.position.set(k*220+210,0,0); b.rotation.y=Math.PI; g.add(b); unitShell(b); }
-  endWall(g,-5*220-10); endWall(g,5*220+215); }
+  for(var k=-5;k<=5;k++){ if(k!==0){ var a=new T.Group(); a.position.x=k*220; g.add(a); unitShell(a,k+5); }
+    var b=new T.Group(); b.position.set(k*220+210,0,0); b.rotation.y=Math.PI; g.add(b); unitShell(b,k+11); }
+  endWall(g,-5*220-10); endWall(g,5*220+215);
+  [1,-1].forEach(function(sd){ var zc=sd>0?330:-330; box(g,11*220+40,.5,40,-5*220-30,-3.3,zc-20,0x8c8a85);           // front walkway along each row
+    for(var k=-5;k<=5;k+=2){ var lx=k*220+105; cyl(g,1.6,118,lx,-3.4,zc+sd*34,0x15161a,0,8); box(g,9,13,9,lx-4.5,114,zc+sd*34-4.5,0xf0ecd8); box(g,12,2,12,lx-6,127,zc+sd*34-6,0x15161a); } }); }
 function siteEnv(g){ // ground, golf, trees, parking, road (front faces south: +z south, +x east)
   seed=77;
   pad(g,5200,5200,105,600,-3.6,0x1d340f);
