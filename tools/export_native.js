@@ -104,7 +104,7 @@ var chunks=[], off=0;
 function put(ta){ var b=new Uint8Array(ta.buffer.slice(ta.byteOffset,ta.byteOffset+ta.byteLength)); var o=off; chunks.push(b); off+=b.byteLength; var pad=(4-off%4)%4; if(pad){ chunks.push(new Uint8Array(pad)); off+=pad; } return o; }
 
 /* gather meshes under root (filter decides), in the frame of `ref` (inverse world of ref; null = world) */
-function unit(root,ref,filter,unitName){ root.updateMatrixWorld(true); var inv=new T.Matrix4(); if(ref){ ref.updateMatrixWorld(true); inv.copy(ref.matrixWorld).invert(); }
+function unit(root,ref,filter,unitName,tri){ root.updateMatrixWorld(true); var inv=new T.Matrix4(); if(ref){ ref.updateMatrixWorld(true); inv.copy(ref.matrixWorld).invert(); }
   var by={}, bb=new T.Box3();
   root.traverse(function(o){ if(!o.isMesh||o.isSprite){ return; } if(filter&&!filter(o)){ return; }
     var mx=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld), nm=new T.Matrix3().getNormalMatrix(mx), flip=mx.determinant()<0;
@@ -118,20 +118,25 @@ function unit(root,ref,filter,unitName){ root.updateMatrixWorld(true); var inv=n
       var h=[Math.round(v.x*200),Math.round(v.y*200),Math.round(v.z*200),Math.round(nn.x*50),Math.round(nn.y*50),Math.round(nn.z*50),Math.round(uu*500),Math.round(vv*500)].join(',');
       var ix=S.map.get(h); if(ix!==undefined){ return ix; } ix=S.p.length/3; S.p.push(v.x,v.y,v.z); S.n.push(nn.x,nn.y,nn.z); if(S.tex||S.gen){ S.u.push(uu,vv); } S.map.set(h,ix); return ix; }
     var cnt=I?I.count:P.count;
-    for(var t=0;t<cnt;t+=3){ var a=I?I.getX(t):t, b=I?I.getX(t+1):t+1, c=I?I.getX(t+2):t+2; var A=vert(a),B=vert(b),C=vert(c); if(flip){ S.i.push(A,C,B); } else { S.i.push(A,B,C); } }
+    var q=new T.Vector3(), ctr=new T.Vector3();
+    for(var t=0;t<cnt;t+=3){ var a=I?I.getX(t):t, b=I?I.getX(t+1):t+1, c=I?I.getX(t+2):t+2;
+      if(tri){ ctr.set(0,0,0); ctr.add(q.fromBufferAttribute(P,a).applyMatrix4(mx)); ctr.add(q.fromBufferAttribute(P,b).applyMatrix4(mx)); ctr.add(q.fromBufferAttribute(P,c).applyMatrix4(mx)); ctr.multiplyScalar(1/3); if(!tri(ctr.x,ctr.y,ctr.z,o)){ continue; } }
+      var A=vert(a),B=vert(b),C=vert(c); if(flip){ S.i.push(A,C,B); } else { S.i.push(A,B,C); } }
     if(mat.side===T.DoubleSide){ /* flagged on the material; app turns off culling */ } });
-  var subs=Object.keys(by).map(function(k){ var S=by[k], vc=S.p.length/3;
+  var subs=Object.keys(by).filter(function(k){ return by[k].i.length>0; }).map(function(k){ var S=by[k], vc=S.p.length/3;
     return {m:S.m,s:S.s,vc:vc,ic:S.i.length,p:put(new Float32Array(S.p)),n:put(new Float32Array(S.n)),u:(S.tex||S.gen)?put(new Float32Array(S.u)):-1,i:put(new Uint32Array(S.i))}; });
   return {subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; }
 
 var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX};
-/* the skylight's well, sash and glass sit in the sloped ceiling: they belong with the roof, so they hide with it in the plan and cut-away views */
-var isSkylight=function(o){ if(!o.isMesh||o.parent!==G){ return false; } var c=new T.Box3().setFromObject(o).getCenter(new T.Vector3()); return c.x>84&&c.x<136&&c.z>122&&c.z<178&&c.y>130; };
-var isRoof=function(o){ if(isSkylight(o)){ return true; } var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };
+/* The skylight's well, trim, sash and glass sit in the sloped ceiling, so they are exported with the roof and hide with it
+   in the plan and cut-away views. The model merges same-coloured parts, so this is decided triangle by triangle. */
+var isRoof=function(o){ var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };
+var underG=function(o){ var p=o; while(p){ if(p===G){ return true; } p=p.parent; } return false; };
+var inSky=function(x,y,z){ return x>84&&x<136&&z>122&&z<178&&y>138; };
 var extSet=new Set(exts);
-OUT.units.shell_main=unit(G,null,function(o){ return !isRoof(o)&&!extSet.has(o); },'shell_main');
+OUT.units.shell_main=unit(G,null,function(o){ return !isRoof(o)&&!extSet.has(o); },'shell_main',function(x,y,z){ return !inSky(x,y,z); });
 OUT.units.shell_loft=unit(GL,null,function(o){ return !isRoof(o); },'shell_loft');
-OUT.units.roof=unit(scene,null,function(o){ return isRoof(o); });
+OUT.units.roof=unit(scene,null,function(o){ return isRoof(o)||(underG(o)&&!extSet.has(o)); },null,function(x,y,z,o){ return isRoof(o)||inSky(x,y,z); });
 OUT.units.ext=unit(G,null,function(o){ return extSet.has(o); });
 OUT.units.decor_main=unit(D0,null,null);
 OUT.units.decor_loft=unit(D1,F1,null);

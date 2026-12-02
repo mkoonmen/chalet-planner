@@ -74,6 +74,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var fixNote = ""
     @Published var fixMoved = false
     private var fixAfter: [Piece] = []
+    /// Issues a fix was already tried for and found no room, for the furniture as it stood then.
+    @Published private var fixTried: Set<String> = []
+    private var fixTriedFor: [Piece] = []
+
+    /// Whether to offer "Fix it": the issue is a kind that can be fixed and hasn't just been tried without luck.
+    func canFix(_ i: FitIssue) -> Bool {
+        Fixer.canTry(i) && !(fixTried.contains(i.id) && layout.pieces == fixTriedFor)
+    }
     /// Joystick input while walking: x = right, y = forward, each -1...1.
     var walkInput = SIMD2<Double>(0, 0)
 
@@ -1101,17 +1109,19 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         Task.detached(priority: .userInitiated) { [weak self] in
             var after = before
             var notes: [String] = []
-            var left = 0
+            var left: [String] = []
             if let issueID {
                 if let r = Fixer.fix(issueID, in: before, rules: rules) {
                     after = r.layout
                     notes = [r.move.note]
+                } else {
+                    left = [issueID]
                 }
             } else {
                 let r = Fixer.fixAll(before, rules: rules)
                 after = r.layout
                 notes = r.moves.map(\.note)
-                left = r.left.count
+                left = r.left
             }
             let result = after, said = notes, remaining = left
             await MainActor.run {
@@ -1120,11 +1130,18 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
     }
 
-    private func finishFix(issueID: String?, before: Layout, after: Layout, notes: [String], left: Int) {
+    private func finishFix(issueID: String?, before: Layout, after: Layout, notes: [String], left leftIDs: [String]) {
         fixing = false
         guard layout.pieces == before.pieces else {
             fixNote = "The layout changed while that was being worked out. Try again."
             return
+        }
+        let left = leftIDs.count
+        // remember what had no fix, so the button isn't offered again until something moves
+        let known = layout.pieces == fixTriedFor ? fixTried : []
+        defer {
+            fixTriedFor = layout.pieces
+            fixTried = notes.isEmpty ? known.union(leftIDs) : Set(issueID == nil ? leftIDs : [])
         }
         if notes.isEmpty {
             fixNote = issueID == nil

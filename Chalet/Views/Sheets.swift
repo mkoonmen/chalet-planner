@@ -500,7 +500,7 @@ struct FitSheet: View {
         let f = scene.fit
         let found = f.issues.filter { $0.level != .note }
         let notes = f.issues.filter { $0.level == .note }
-        let fixable = found.contains { Fixer.canTry($0) }
+        let fixable = found.contains { scene.canFix($0) }
         NavigationStack {
             List {
                 Section {
@@ -530,7 +530,7 @@ struct FitSheet: View {
                 if !found.isEmpty {
                     Section("Found") {
                         ForEach(found) { iss in
-                            IssueRow(issue: iss, fixing: scene.fixing, onFix: Fixer.canTry(iss) ? { scene.runFix(iss.id) } : nil)
+                            IssueRow(issue: iss, fixing: scene.fixing, onFix: scene.canFix(iss) ? { scene.runFix(iss.id) } : nil)
                                 .contentShape(Rectangle())
                                 .onTapGesture { show(iss) }
                         }

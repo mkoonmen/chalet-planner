@@ -75,7 +75,7 @@ struct PieceCard: View {
         if !mine.isEmpty || !scene.fixNote.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(mine.prefix(3)) { iss in
-                    IssueRow(issue: iss, fixing: scene.fixing, onFix: Fixer.canTry(iss) ? { scene.runFix(iss.id) } : nil)
+                    IssueRow(issue: iss, fixing: scene.fixing, onFix: scene.canFix(iss) ? { scene.runFix(iss.id) } : nil)
                 }
                 if scene.fixing {
                     HStack(spacing: 8) { ProgressView(); Text("Working out the smallest move…").font(.footnote).foregroundStyle(.secondary) }
