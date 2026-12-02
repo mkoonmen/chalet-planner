@@ -146,8 +146,10 @@ final class MeshLibrary {
     func shadowEntity(width w: Float, depth d: Float) -> ModelEntity? {
         if shadowMat == nil, let t = surface("shadow", .color) {
             var u = UnlitMaterial()
-            u.color = .init(tint: UIColor(white: 0, alpha: 0.5), texture: MaterialParameters.Texture(t))
+            u.color = .init(tint: UIColor(white: 0, alpha: 0.36), texture: MaterialParameters.Texture(t))
             u.blending = .transparent(opacity: .init(floatLiteral: 1))
+            // shadows only tint what's under them: they must not hide each other or the sun patches on the floor
+            u.writesDepth = false
             shadowMat = u
         }
         guard let mat = shadowMat, w > 1, d > 1 else { return nil }

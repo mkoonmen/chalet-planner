@@ -44,6 +44,8 @@ struct RouteResult: Identifiable, Equatable {
     let width: Double
     /// The path in apartment inches, simplified.
     let path: [SIMD2<Double>]
+    /// Clear width along each stretch of the path (one per point: the narrowest spot since the point before).
+    var widths: [Double] = []
     /// Where the path is narrowest.
     let pinch: SIMD2<Double>?
 }
@@ -275,9 +277,17 @@ final class ClearanceGrid {
         var minCell = cells[0]
         for cell in cells where dist[cell] < dist[minCell] { minCell = cell }
         func pt(_ c: Int) -> SIMD2<Double> { SIMD2(Double(c % w) + 0.5 + bound.x0, Double(c / w) + 0.5 + bound.z0) }
-        var simple: [SIMD2<Double>] = []
-        for (i, cell) in cells.enumerated() where i % 6 == 0 || i == cells.count - 1 { simple.append(pt(cell)) }
-        return RouteResult(route: route, width: min(60, Double(dist[minCell]) * 2), path: simple, pinch: pt(minCell))
+        var simple: [SIMD2<Double>] = [], widths: [Double] = []
+        var narrow = Float.greatestFiniteMagnitude
+        for (i, cell) in cells.enumerated() {
+            narrow = min(narrow, dist[cell])
+            if i % 6 == 0 || i == cells.count - 1 {
+                simple.append(pt(cell))
+                widths.append(min(60, Double(narrow) * 2))
+                narrow = dist[cell]
+            }
+        }
+        return RouteResult(route: route, width: min(60, Double(dist[minCell]) * 2), path: simple, widths: widths, pinch: pt(minCell))
     }
 }
 
@@ -366,6 +376,53 @@ enum FitCheck {
         return hypot(cx - hx, cz - hz) < rad - 0.5
     }
 
+    // MARK: keeping the view of the TV clear
+
+    static let viewSeats = ["sofa", "sectional", "loveseat", "armchair", "recliner"]
+    /// Anything taller than this between the seats and the TV hides part of the screen.
+    static let viewHeight: Double = 42
+
+    static func isTV(_ p: Piece) -> Bool {
+        p.name.uppercased().split(whereSeparator: { !$0.isLetter }).contains("TV")
+    }
+
+    static func isViewSeat(_ p: Piece) -> Bool {
+        let n = p.name.lowercased()
+        return viewSeats.contains { n.contains($0) }
+    }
+
+    /// The seat people watch a TV from: the nearest sofa or armchair on its floor.
+    static func tvSeat(_ tv: Piece, in l: Layout, rules: Rules) -> Piece? {
+        let th = rules.hull(tv)
+        return l.pieces.filter { $0.floor == tv.floor && $0.id != tv.id && isViewSeat($0) }
+            .min { rectGap(rules.hull($0), th) < rectGap(rules.hull($1), th) }
+    }
+
+    struct ViewZone: Equatable { let rect: Rect; let tv: String; let seat: String }
+
+    /// The strip of floor between each TV and the seat that faces it, as wide as the TV.
+    static func viewZones(_ l: Layout, rules: Rules, floor: Floor) -> [ViewZone] {
+        var out: [ViewZone] = []
+        for tv in l.pieces where tv.floor == floor && isTV(tv) {
+            guard let seat = tvSeat(tv, in: l, rules: rules) else { continue }
+            let th = rules.hull(tv), sh = rules.hull(seat)
+            var r: Rect?
+            if sh.x1 <= th.x0 { r = Rect(x0: sh.x1, z0: th.z0, x1: th.x0, z1: th.z1) }
+            else if sh.x0 >= th.x1 { r = Rect(x0: th.x1, z0: th.z0, x1: sh.x0, z1: th.z1) }
+            else if sh.z1 <= th.z0 { r = Rect(x0: th.x0, z0: sh.z1, x1: th.x1, z1: th.z0) }
+            else if sh.z0 >= th.z1 { r = Rect(x0: th.x0, z0: th.z1, x1: th.x1, z1: sh.z0) }
+            if let r { out.append(ViewZone(rect: r, tv: tv.id, seat: seat.id)) }
+        }
+        return out
+    }
+
+    /// The zone a piece stands in, if it's tall enough to hide part of that TV.
+    static func blockedView(_ p: Piece, rules: Rules, zones: [ViewZone]) -> ViewZone? {
+        guard !zones.isEmpty, p.blocksFloor, rules.size(p).h > viewHeight else { return nil }
+        let rs = rules.rects(p)
+        return zones.first { z in z.tv != p.id && z.seat != p.id && rs.contains { $0.overlaps(z.rect, tol: 0.2) } }
+    }
+
     static func heaterRects(_ f: Floor) -> [Rect] { Plan.fixed(f).filter { $0.name == Places.heater }.map(\.rect) }
 
     static func run(_ l: Layout, rules: Rules, floors: Set<Floor> = [.main, .loft]) -> FitReport {
@@ -376,6 +433,8 @@ enum FitCheck {
                                        deficit: deficit, movers: movers, pinch: pinch))
         }
         let door = l.doorWidth ?? Places.defaultDoor, stairs = l.stairWidth ?? Places.defaultStairs
+        var zones: [Floor: [ViewZone]] = [:]
+        for f in floors { zones[f] = viewZones(l, rules: rules, floor: f) }
         for p in l.pieces where floors.contains(p.floor) {
             let rs = rules.rects(p), hull = rules.hull(p), size = rules.size(p)
             // bumps (heaters reported on their own)
@@ -408,6 +467,10 @@ enum FitCheck {
                 if p.kind != "rug" && rs.contains(where: { $0.overlaps(Places.stairLanding, tol: 0.2) }) {
                     add(.problem, "landing-\(p.id)", "\(p.name) is at the bottom of the stairs", "Keep the landing clear so you can step off the stairs.", piece: p.id, deficit: 30)
                 }
+            }
+            if let z = blockedView(p, rules: rules, zones: zones[p.floor] ?? []), let seat = l.piece(z.seat) {
+                add(.warning, "view-\(p.id)", "\(p.name) is between \(Rules.niceName(seat.name)) and the TV",
+                    "Anything taller than about 3′ 6″ there hides part of the screen.", piece: p.id, deficit: 5)
             }
             // headroom under the sloped roof
             let ceiling = Places.ceiling(p.floor, z: hull.z1)
@@ -482,15 +545,9 @@ enum FitCheck {
         }
         // TV distance (a note, not a fault)
         for tv in l.pieces where floors.contains(tv.floor) {
-            guard tv.name.range(of: #"\bTV\b"#, options: [.regularExpression, .caseInsensitive]) != nil,
-                  let m = tv.name.range(of: #"\d{2}(?=\s*[″"])"#, options: .regularExpression), let diag = Double(tv.name[m]) else { continue }
-            let th = rules.hull(tv)
-            let seats = l.pieces.filter { s in
-                let n = s.name.lowercased()
-                return s.floor == tv.floor && s.id != tv.id && ["sofa", "sectional", "loveseat", "armchair", "recliner", "bed"].contains { n.contains($0) }
-            }
-            guard let seat = seats.min(by: { rectGap(rules.hull($0), th) < rectGap(rules.hull($1), th) }) else { continue }
-            let sh = rules.hull(seat)
+            guard isTV(tv), let m = tv.name.range(of: #"\d{2}(?=\s*[″"])"#, options: .regularExpression), let diag = Double(tv.name[m]),
+                  let seat = tvSeat(tv, in: l, rules: rules) else { continue }
+            let th = rules.hull(tv), sh = rules.hull(seat)
             let eye = max(12, hypot(sh.cx - th.cx, sh.cz - th.cz) - 10)
             let best = "\(feetInches((diag * 1.0 / 6).rounded() * 6))–\(feetInches((diag * 1.6 / 6).rounded() * 6))"
             let from = feetInches((eye / 6).rounded() * 6)

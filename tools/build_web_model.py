@@ -26,6 +26,7 @@ CSS='''
 HEAD='<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Chalet">\n<title>Chalet Planner</title>'
 os.makedirs('planner_pub',exist_ok=True)
 for src,dst in [('empty_approved_local.html','planner_local.html'),('empty_approved_pub.html','planner_pub/index.html')]:
+    if not os.path.exists(src): continue   # the _pub page (three.js from a CDN) is only needed for the web version
     t=open(src).read()
     def rep(a,b):
         global t

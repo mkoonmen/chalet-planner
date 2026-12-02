@@ -12,8 +12,8 @@ enum Fixer {
         let note: String
     }
 
-    private static let fixableKinds: Set<String> = ["bump", "heat", "door", "landing", "head", "ac", "closet", "seat", "route"]
-    private static let order: [String: Int] = ["heat": 0, "bump": 1, "door": 1, "landing": 1, "ac": 1, "head": 1, "closet": 2, "seat": 2]
+    private static let fixableKinds: Set<String> = ["bump", "heat", "door", "landing", "head", "ac", "view", "closet", "seat", "route"]
+    private static let order: [String: Int] = ["heat": 0, "bump": 1, "door": 1, "landing": 1, "ac": 1, "head": 1, "view": 1, "closet": 2, "seat": 2]
 
     static func kind(_ id: String) -> String { String(id.split(separator: "-").first ?? "") }
 
@@ -34,9 +34,11 @@ enum Fixer {
         return false
     }
 
-    /// A spot a piece may be moved to: no bumps, off the heaters, clear of the door swing, the stair landing and the AC, under the ceiling.
-    static func baseOK(_ p: Piece, in l: Layout, rules: Rules) -> Bool {
+    /// A spot a piece may be moved to: no bumps, off the heaters, clear of the door swing, the stair landing, the AC
+    /// and the view of the TV, and under the ceiling.
+    static func baseOK(_ p: Piece, in l: Layout, rules: Rules, zones: [FitCheck.ViewZone]) -> Bool {
         if !rules.clashes(p, in: l).isEmpty { return false }
+        if FitCheck.blockedView(p, rules: rules, zones: zones) != nil { return false }
         let rs = rules.rects(p), size = rules.size(p)
         if p.blocksFloor {
             let g = Places.heaterGap
@@ -83,14 +85,38 @@ enum Fixer {
         return l2
     }
 
-    static func describe(_ lead: Piece, followers: Int, dx: Double, dz: Double) -> String {
-        let sides = Plan.sideNames(lead.floor)
+    /// What a piece is standing beside, by name (a wall, a built-in or tall furniture), if anything.
+    static func beside(_ p: Piece, in l: Layout, rules: Rules) -> String? {
+        let h = rules.hull(p), B = Plan.bound(p.floor), names = Plan.sideNames(p.floor)
+        var best: (Double, String)?
+        func offer(_ d: Double, _ name: String) { if d < 3.5 && (best == nil || d < best!.0) { best = (d, name) } }
+        for f in Plan.fixed(p.floor) where f.name != Places.heater { offer(rectGap(h, f.rect), f.name) }
+        for q in l.pieces where q.id != p.id && q.floor == p.floor && q.blocksFloor && q.kind != "plant" && rules.size(q).h >= 30 {
+            for r in rules.rects(q) { offer(rectGap(h, r), Rules.niceName(q.name)) }
+        }
+        offer(h.x0 - B.x0 + 1, names[0]); offer(B.x1 - h.x1 + 1, names[1]); offer(h.z0 - B.z0 + 1, names[2]); offer(B.z1 - h.z1 + 1, names[3])
+        return best?.1
+    }
+
+    /// "Moved the palm 9′ 4″, to beside the kitchen wall." / "Moved the green wall 10″ away from the sofa wall."
+    static func describe(_ lead: Piece, followers: Int, dx: Double, dz: Double, in after: Layout, rules: Rules) -> String {
+        let sides = Plan.sideNames(lead.floor), B = Plan.bound(lead.floor), h = rules.hull(lead)
         var what = Rules.niceName(lead.name)
         if followers > 0 { what = lead.name.lowercased().contains("dining") ? "the dining set" : "\(what) and its chair\(followers > 1 ? "s" : "")" }
-        let xWord = dx > 0 ? sides[1] : sides[0], zWord = dz > 0 ? sides[3] : sides[2]
+        let far = feetInches(hypot(dx, dz))
+        if hypot(dx, dz) > 24, let moved = after.piece(lead.id), let near = beside(moved, in: after, rules: rules) {
+            return "Moved \(what) \(far), to beside \(near)."
+        }
+        // along each axis: "away from" the wall it started near, otherwise "toward" the wall it's heading for
+        func word(_ d: Double, _ lowGap: Double, _ highGap: Double, _ low: String, _ high: String) -> String {
+            if d > 0 { return lowGap < 30 ? "away from \(low)" : "toward \(high)" }
+            return highGap < 30 ? "away from \(high)" : "toward \(low)"
+        }
+        let xWord = word(dx, h.x0 - B.x0, B.x1 - h.x1, sides[0], sides[1])
+        let zWord = word(dz, h.z0 - B.z0, B.z1 - h.z1, sides[2], sides[3])
         let ax = abs(dx), az = abs(dz)
-        let dir = min(ax, az) > 0.4 * max(ax, az) ? "toward \(xWord) and \(zWord)" : (ax >= az ? "toward \(xWord)" : "toward \(zWord)")
-        return "Moved \(what) \(feetInches(hypot(dx, dz))) \(dir)."
+        if min(ax, az) > 0.4 * max(ax, az) { return "Moved \(what) \(far) \(xWord) and \(zWord)." }
+        return "Moved \(what) \(far) \(ax >= az ? xWord : zWord)."
     }
 
     /// Finds the smallest sensible move that clears one issue. Returns nil when there's no room for one.
@@ -122,6 +148,10 @@ enum Fixer {
                 }
             }
             let plant = lead.kind == "plant"
+            let room0 = rules.room(lead)
+            // the TV zones only move if a TV or the seat facing it is part of what's moving
+            let zones0 = FitCheck.viewZones(l, rules: rules, floor: floor)
+            let zonesMove = zones0.contains { group.contains($0.tv) || group.contains($0.seat) }
             let nudgeOnly = !plant && (k == "route" || k == "seat" || k == "closet")
             let anchored = !plant && against(lead, in: l, rules: rules, wallsOnly: false)
 
@@ -131,7 +161,10 @@ enum Fixer {
                 if !plant && dx != 0 && dz != 0 && max(abs(dx), abs(dz)) > 8 { continue }
                 let l2 = shifted(l, group, dx, dz)
                 let moved = l2.pieces.filter { group.contains($0.id) }
-                guard let lead2 = l2.piece(lid), moved.allSatisfy({ baseOK($0, in: l2, rules: rules) }) else { continue }
+                let zones = zonesMove ? FitCheck.viewZones(l2, rules: rules, floor: floor) : zones0
+                guard let lead2 = l2.piece(lid), moved.allSatisfy({ baseOK($0, in: l2, rules: rules, zones: zones) }) else { continue }
+                // things stay in the room they're in: a fix never sends the living-room palm to the kitchen
+                if rules.room(lead2) != room0 { continue }
                 if !others.isEmpty {
                     var gap = Double.infinity
                     for m in moved { for r in rules.rects(m) { for o in others { gap = min(gap, rectGap(r, o)) } } }
@@ -174,7 +207,7 @@ enum Fixer {
                 }
             }
             if let b = best {
-                let note = describe(lead, followers: group.count - 1, dx: b.dx, dz: b.dz)
+                let note = describe(lead, followers: group.count - 1, dx: b.dx, dz: b.dz, in: b.layout, rules: rules)
                 return (b.layout, Move(issueID: issueID, lead: lid, dx: b.dx, dz: b.dz, note: note))
             }
         }

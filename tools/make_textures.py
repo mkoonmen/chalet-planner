@@ -30,10 +30,11 @@ def save(img, name):
     print(name, img.size)
 
 # fabric: a plain weave (over-under threads) with a little fuzz
-n = 256; y, x = np.mgrid[0:n, 0:n] / n; N = 32
+# (64 threads across a tile that covers 7 inches: an upholstery weave you notice up close, not from across the room)
+n = 512; y, x = np.mgrid[0:n, 0:n] / n; N = 64
 warp = np.abs(np.sin(np.pi * N * x)); weft = np.abs(np.sin(np.pi * N * y))
 over = ((np.floor(x * N) + np.floor(y * N)) % 2).astype(float)
-save(normal_map(over * warp + (1 - over) * weft + 0.25 * lowpass(n, 60), 2.2), 'n_fabric')
+save(normal_map(over * warp + (1 - over) * weft + 0.25 * lowpass(n, 60), 1.15), 'n_fabric')
 
 # leather: soft pebbled grain
 n = 256

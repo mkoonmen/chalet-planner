@@ -16,8 +16,8 @@ Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model o
 - **AR**: full size in the real Chalet (tap the two front corners to line it up), one piece at real size anywhere, or a dollhouse on a table.
 - **The real setting** (32 Winding Path, from the satellite view): neighbour units on both rows, golf green and bunkers, trees, parking lot, road. The Sun panel's "Front window and patio face" switch (golf course / parking lot) turns the surroundings and the sun.
 - **Walk**: joystick walk-through at eye height (5′ 4″), no walking through walls or furniture, upstairs/downstairs.
-- **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater and wall AC clearance, loft headroom, cords, outlet loads, room behind the chairs at tables and desks (30″ needed), standing room at both closets, whether each piece gets through the front door and up the stairs (widths are set in the fit check; "Comes apart" on a piece skips it), TV viewing distance, and the widest walking path between rooms with its narrowest point and what's on either side of it (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
-- **One-tap fixes** (`Chalet/Model/Fixer.swift`): "Fix it" on an issue, or "Fix what I can" for all of them. A fix slides one piece (or a table with its chairs) by the smallest amount that clears the issue and is only kept if nothing else gets worse. It never turns anything, never pulls furniture off its wall, and only plants move far. Each fix is one undo step.
+- **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater and wall AC clearance, loft headroom, cords, outlet loads, room behind the chairs at tables and desks (30″ needed), standing room at both closets, whether each piece gets through the front door and up the stairs (widths are set in the fit check; "Comes apart" on a piece skips it), anything tall standing between the sofa and the TV, TV viewing distance, and the widest walking path between rooms with its narrowest point and what's on either side of it (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
+- **One-tap fixes** (`Chalet/Model/Fixer.swift`): "Fix it" on an issue, or "Fix what I can" for all of them. A fix slides one piece (or a table with its chairs) by the smallest amount that clears the issue and is only kept if nothing else gets worse. It never turns anything, never pulls furniture off its wall, never moves a piece out of its room or in front of the TV, and only plants move far. Each fix is one undo step.
 - **Share**: a dimensioned floor plan PDF of both floors with the piece list and fit check (`PlanPDF.swift`), or a picture of the current view.
 - **Picked products**: LIKIMIO Cal king bed, extendable marble dining table and tufted chairs, modelled from the listings' dimension drawings (builders in `tools/pieces.js`).
 
@@ -29,6 +29,8 @@ Model/                  the 3D model: manifest.json + models.bin + texN.png, plu
 tools/                  export_native.js + pieces.js + build_web_model.py: how Model/ was made from the web model
                         (export_native.js also builds the surroundings: site_build + site_env; Model/sky.png is the sky)
                         make_textures.py: regenerates the surface maps (run from the repo root; needs numpy + Pillow)
+                        empty_approved_local.html + planner_ui.js: the approved web model that build_web_model.py starts from
+                        export_model.py: runs export_native.js in headless Chrome and writes Model/
 Chalet/Model            Layout.swift (data), Catalog.swift (parts and sizes), Rules.swift (bumps,
                         clearances, snapping, cords, loads, room sizes, which chairs go with which table),
                         FitCheck.swift (the checks), Fixer.swift (one-tap fixes), PlanPDF.swift,

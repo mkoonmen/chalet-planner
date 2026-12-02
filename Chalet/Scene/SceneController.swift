@@ -1074,12 +1074,15 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         routeNodes.forEach { $0.removeFromParent() }
         routeNodes = []
         guard fitVisible else { return }
+        // each stretch is coloured by how wide it is right there, so red only shows where it's actually tight
+        func tint(_ w: Double) -> UIColor {
+            w < Places.blocked ? .systemRed : (w < Places.tight ? .systemOrange : (w < Places.comfortable ? .systemYellow : .systemGreen))
+        }
         for r in fit.routes where r.path.count > 1 {
-            let color: UIColor = r.width < Places.blocked ? .systemRed : (r.width < Places.tight ? .systemOrange : (r.width < Places.comfortable ? .systemYellow : .systemGreen))
             let y = floorY(r.route.floor) + 0.7
             for i in 1..<r.path.count {
                 let a = r.path[i - 1], b = r.path[i]
-                let e = bar(color)
+                let e = bar(tint(i < r.widths.count ? r.widths[i] : r.width))
                 place(e, from: SIMD3(a.x, y, a.y), to: SIMD3(b.x, y, b.y), thick: 1.6)
                 e.isEnabled = r.route.floor == .main || loftVisible
                 guides.addChild(e)
@@ -1131,10 +1134,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             store.applyPieces(after.pieces)
             fixAfter = layout.pieces
             fixMoved = true
-            var text = notes.joined(separator: " ")
-            if issueID == nil && left > 0 { text += " \(left) thing\(left == 1 ? "" : "s") left need\(left == 1 ? "s" : "") a bigger change." }
+            var text = notes.joined(separator: "\n")
+            if issueID == nil && left > 0 { text += "\n\(left) thing\(left == 1 ? "" : "s") left need\(left == 1 ? "s" : "") a bigger change than sliding furniture." }
             fixNote = text
-            appLog.info("fix: \(text, privacy: .public)")
+            appLog.info("fix: \(notes.joined(separator: " | "), privacy: .public)")
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
         sync()

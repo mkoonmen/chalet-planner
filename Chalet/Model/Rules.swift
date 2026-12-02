@@ -54,6 +54,13 @@ enum Plan {
     ]
     static func rooms(_ f: Floor) -> [Room] { f == .main ? roomsMain : roomsLoft }
 
+    /// Which room a spot is in (the kitchen wall and the closet walls are the dividing lines).
+    static func room(_ f: Floor, x: Double, z: Double) -> String {
+        if f == .loft { return x > 151 && z < 104 ? "bath" : (x > 126.5 && z < 70 ? "loft closet" : "bedroom") }
+        if z >= 102 { return "living" }
+        return x >= 124 ? "kitchen" : "dining"
+    }
+
     struct Wall { let x1, z1, x2, z2, nx, nz: Double }
     static let wallsMain: [Wall] = [
         Wall(x1: 0, z1: 0, x2: 210, z2: 0, nx: 0, nz: 1), Wall(x1: 0, z1: 234, x2: 210, z2: 234, nx: 0, nz: -1),
@@ -140,6 +147,12 @@ struct Rules {
     }
 
     private func blocks(_ p: Piece) -> Bool { p.blocksFloor }
+
+    /// The room a piece stands in, by the middle of its footprint.
+    func room(_ p: Piece) -> String {
+        let h = hull(p)
+        return Plan.room(p.floor, x: h.cx, z: h.cz)
+    }
 
     static func isSeat(_ p: Piece) -> Bool {
         let n = p.name.lowercased()

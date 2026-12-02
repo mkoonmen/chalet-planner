@@ -125,7 +125,9 @@ function unit(root,ref,filter,unitName){ root.updateMatrixWorld(true); var inv=n
   return {subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; }
 
 var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX};
-var isRoof=function(o){ var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };
+/* the skylight's well, sash and glass sit in the sloped ceiling: they belong with the roof, so they hide with it in the plan and cut-away views */
+var isSkylight=function(o){ if(!o.isMesh||o.parent!==G){ return false; } var c=new T.Box3().setFromObject(o).getCenter(new T.Vector3()); return c.x>84&&c.x<136&&c.z>122&&c.z<178&&c.y>130; };
+var isRoof=function(o){ if(isSkylight(o)){ return true; } var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };
 var extSet=new Set(exts);
 OUT.units.shell_main=unit(G,null,function(o){ return !isRoof(o)&&!extSet.has(o); },'shell_main');
 OUT.units.shell_loft=unit(GL,null,function(o){ return !isRoof(o); },'shell_loft');

@@ -192,7 +192,7 @@ final class RulesTests: XCTestCase {
         let changed = zip(layout.pieces, r.layout.pieces).filter { pair in pair.0 != pair.1 }.map { pair in pair.0.id }
         XCTAssertEqual(changed, ["greenwall"])
         XCTAssertNil(FitCheck.run(r.layout, rules: rules).issue("heat-greenwall"))
-        XCTAssertTrue(r.move.note.hasPrefix("Moved the green wall"), r.move.note)
+        XCTAssertEqual(r.move.note, "Moved the green wall 10″ away from the sofa wall.")
         // the desk has nowhere to go (bed on one side, half wall on the other), so there's no fix to offer
         XCTAssertNil(Fixer.fix("seat-desk-2", in: layout, rules: rules))
     }
@@ -222,6 +222,48 @@ final class RulesTests: XCTestCase {
         // the way in from the front door is no longer squeezed by the palm
         XCTAssertNotEqual(after.issue("route-door-sofa")?.level, .problem)
         XCTAssertNotEqual(r.layout.piece("palm")?.z, layout.piece("palm")?.z)
+        // ...and the palm went somewhere sensible: still in the living room, against something, not in front of the TV
+        let palm = try XCTUnwrap(r.layout.piece("palm"))
+        XCTAssertEqual(rules.room(palm), "living")
+        XCTAssertTrue(Fixer.against(palm, in: r.layout, rules: rules, wallsOnly: false))
+        XCTAssertNil(FitCheck.blockedView(palm, rules: rules, zones: FitCheck.viewZones(r.layout, rules: rules, floor: .main)))
+        XCTAssertNotNil(r.moves.first { $0.lead == "palm" && $0.note.contains("to beside") }, "\(r.moves.map(\.note))")
+    }
+
+    func testKeepsTheTVInView() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        var layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        XCTAssertFalse(FitCheck.run(layout, rules: rules).issues.contains { $0.id.hasPrefix("view-") })
+        let zones = FitCheck.viewZones(layout, rules: rules, floor: .main)
+        XCTAssertEqual(zones.map(\.tv), ["tv"])
+        XCTAssertEqual(zones.first?.seat, "sofa")
+        // the palm stood between the sectional and the TV hides part of the screen
+        let i = try XCTUnwrap(layout.pieces.firstIndex { $0.id == "palm" })
+        layout.pieces[i].x = 110
+        layout.pieces[i].z = 135
+        let report = FitCheck.run(layout, rules: rules, floors: [.main])
+        XCTAssertEqual(report.issue("view-palm")?.level, .warning)
+        // and the one-tap fix takes it out of the way without leaving the living room
+        let fixed = try XCTUnwrap(Fixer.fix("view-palm", in: layout, rules: rules))
+        let palm = try XCTUnwrap(fixed.layout.piece("palm"))
+        XCTAssertNil(FitCheck.run(fixed.layout, rules: rules, floors: [.main]).issue("view-palm"))
+        XCTAssertEqual(rules.room(palm), "living")
+        // low things (the coffee table) don't count
+        XCTAssertNil(report.issue("view-coffee"))
+    }
+
+    func testRoomsAndPathWidths() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: [])
+        XCTAssertEqual(rules.room(try XCTUnwrap(layout.piece("sofa"))), "living")
+        XCTAssertEqual(rules.room(try XCTUnwrap(layout.piece("table"))), "dining")
+        XCTAssertEqual(rules.room(try XCTUnwrap(layout.piece("bed"))), "bedroom")
+        XCTAssertEqual(Plan.room(.main, x: 150, z: 60), "kitchen")
+        // every stretch of a path is at least as wide as the path's narrowest point
+        for r in FitCheck.run(layout, rules: rules).routes {
+            XCTAssertEqual(r.widths.count, r.path.count, r.route.id)
+            XCTAssertEqual(r.widths.min() ?? 0, r.width, accuracy: 0.01, r.route.id)
+        }
     }
 
     /// A layout saved before chairs tucked in gets its untouched dining chairs pushed in.
