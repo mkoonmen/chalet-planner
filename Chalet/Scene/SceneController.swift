@@ -1354,7 +1354,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         if args.contains("-reset") {
             let fresh = store.catalog.defaultPieces()
-            store.update(undoable: false) { $0.pieces = fresh; $0.frontFaces = 180 }
+            store.update(undoable: false) { $0.pieces = fresh; $0.frontFaces = 0 }
             applySiteOrientation()
             sync()
         }
@@ -1375,6 +1375,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         if let s = value("-select"), layout.piece(s) != nil { store.selection = .piece(s); sync() }
         if value("-measure") != nil { setMeasuring(true) }
+        if value("-front") == "south" { store.update(undoable: false) { $0.frontFaces = 180 }; applySiteOrientation(); updateSun() }
         if value("-front") == "north" { store.update(undoable: false) { $0.frontFaces = 0 }; applySiteOrientation(); updateSun() }
         if value("-fit") != nil { setFitVisible(true) }
         if let w = value("-walk") { startWalk(w == "loft" ? .loft : .main) }

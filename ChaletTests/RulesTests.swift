@@ -88,7 +88,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(bed.watts, 30)
         XCTAssertEqual(old.piece("chairS1")?.status, .toBuy)
         XCTAssertEqual(old.piece("sofa")?.status, .own)
-        XCTAssertEqual(old.rev, 3)
+        XCTAssertEqual(old.rev, 4)
         let size = Rules(catalog: c).size(bed)
         XCTAssertEqual(size.d, 90.5, accuracy: 0.1)
     }
@@ -279,7 +279,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(old.piece("chairN0")).z, 52.84, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(old.piece("chairS0")).z, 79.16, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(old.piece("chairS2")).z, 88.16, accuracy: 0.01)
-        XCTAssertEqual(old.rev, 3)
+        XCTAssertEqual(old.rev, 4)
     }
 
     func testDoorSwingAndLandingAreCaught() throws {

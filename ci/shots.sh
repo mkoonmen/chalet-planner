@@ -57,6 +57,7 @@ shot 17-fit -view planMain -fit 1
 shot 18-fit-loft -view planLoft -fit 1
 shot 19-fitsheet -view planMain -sheet fit
 shot 20-setting -view setting -sun 14:00
+shot 20a-setting-south -view setting -sun 14:00 -front south
 shot 21-night-lamp -view living -sun 20:30
 shot 22-tips -view planMain -sheet tips
 shot 23-shop -view planMain -sheet shop

@@ -71,26 +71,68 @@ function tree(g,x,z,h,kind){ var t=-3.5;
   seg(g,[x,t,z],[x+rr(-6,6),t+h*.55,z+rr(-6,6)],h*.035,0x4a3726);
   var c=kind==='fall'?pick([0x7a3a12,0x8f5a14,0x6b4a1a,0x5c2a10]):pick([0x24451c,0x2c5222,0x1f3d18]);
   for(var b=0;b<4;b++){ ball(g,h*rr(.2,.28),x+rr(-h*.15,h*.15),t+h*rr(.62,.82),z+rr(-h*.15,h*.15),c,1,.85,1); } }
+var ROW0=-7, ROW1=7;   // 15 units per row; the satellite view puts Apt 3 near the middle of a ~275 ft building
 function siteBuild(g){ // neighbours on both rows, building ends
-  for(var k=-5;k<=5;k++){ if(k!==0){ var a=new T.Group(); a.position.x=k*220; g.add(a); unitShell(a,k+5); }
-    var b=new T.Group(); b.position.set(k*220+210,0,0); b.rotation.y=Math.PI; g.add(b); unitShell(b,k+11); }
-  endWall(g,-5*220-10); endWall(g,5*220+215);
-  [1,-1].forEach(function(sd){ var zc=sd>0?330:-330; box(g,11*220+40,.5,40,-5*220-30,-3.3,zc-20,0x8c8a85);           // front walkway along each row
-    for(var k=-5;k<=5;k+=2){ var lx=k*220+105; cyl(g,1.6,118,lx,-3.4,zc+sd*34,0x15161a,0,8); box(g,9,13,9,lx-4.5,114,zc+sd*34-4.5,0xf0ecd8); box(g,12,2,12,lx-6,127,zc+sd*34-6,0x15161a); } }); }
-function siteEnv(g){ // ground, golf, trees, parking, road (front faces south: +z south, +x east)
+  for(var k=ROW0;k<=ROW1;k++){ if(k!==0){ var a=new T.Group(); a.position.x=k*220; g.add(a); unitShell(a,k+20); }
+    var b=new T.Group(); b.position.set(k*220+210,0,0); b.rotation.y=Math.PI; g.add(b); unitShell(b,k+31); }
+  endWall(g,ROW0*220-10); endWall(g,ROW1*220+215);
+  [1,-1].forEach(function(sd){ var zc=sd>0?330:-330; box(g,(ROW1-ROW0+1)*220+40,.5,40,ROW0*220-30,-3.3,zc-20,0x8c8a85);           // front walkway along each row
+    for(var k=ROW0;k<=ROW1;k+=2){ var lx=k*220+105; cyl(g,1.6,118,lx,-3.4,zc+sd*34,0x15161a,0,8); box(g,9,13,9,lx-4.5,114,zc+sd*34-4.5,0xf0ecd8); box(g,12,2,12,lx-6,127,zc+sd*34-6,0x15161a); } }); }
+/* Surroundings traced from the satellite view (Dec 2026 screenshot, 100 ft = 175 px). Frame: front of Apt 3 faces south, +z south, +x east.
+   S(px,py) turns a pixel on that screenshot into model inches; the building there spans px 310-790, py 1085-1225. */
+function S(px,py){ var x=105+(px-550)*6.86, z=py<1085?-239-(1085-py)*6.86:(py>1225?239+(py-1225)*6.86:-239+(py-1085)/140*478); return [x,z]; }
+function flat(g,pts,w,c,y){ for(var i=1;i<pts.length;i++){ var a=S(pts[i-1][0],pts[i-1][1]), b=S(pts[i][0],pts[i][1]); beam(g,[a[0],y,a[1]],[b[0],y,b[1]],w,.4,c); var r=w/2; pad(g,r,r,b[0],b[1],y+.21,c); } }
+function oval(g,px,py,rx,rz,rot,c,y){ var s=S(px,py); var m=pad(g,rx*6.86,rz*6.86,s[0],s[1],y,c); m.rotation.z=(rot||0)*Math.PI/180; return m; }
+function siteEnv(g){
   seed=77;
-  pad(g,5200,5200,105,600,-3.6,0x1d340f);
-  pad(g,1700,900,-150,2000,-3.5,0x305a14); pad(g,420,300,285,2170,-3.45,0x27661a); cyl(g,.4,60,330,-3.4,2150,0xf4f4f2,.4,6); box(g,.3,10,9,330.2,46,2150,0xd9342b);
-  pad(g,190,120,-135,2080,-3.4,0xc0a466); pad(g,240,150,225,2730,-3.4,0xc0a466);
-  pad(g,1500,700,-500,-1900,-3.5,0x305a14); pad(g,350,150,-485,-1630,-3.4,0x9c7a5a);
-  box(g,820,.6,2100,700,-3.6,-2650,0x0f1012); for(var r=0;r<3;r++){ for(var c=0;c<22;c++){ box(g,2,.4,170,720+r*270,-2.9,-2620+c*95,0xe9e9e6); } }
-  for(var cr=0;cr<14;cr++){ var cx=760+(cr%3)*270+rr(-6,6), cz=-2560+Math.floor(cr/3)*400+rr(-40,40), col=pick([0x1b1d22,0x7a7d82,0xd9d9d6,0x3a4a66,0x6b1d1d,0xc9c6bd]);
-    soft0(g,70,22,170,cx,-3,cz,M(col),6); soft0(g,60,18,90,cx+5,18,cz+40,MP(0x1b2129,80),5); }
-  box(g,300,.6,700,560,-3.6,-660,0x0f1012);
-  box(g,260,.6,5200,1600,-3.6,-2500,0x101113); for(var s=0;s<26;s++){ box(g,3,.4,90,1728,-2.9,-2400+s*190,0xd6b43a); }
-  [[-1400,500],[-1100,620],[-800,560],[-500,700],[-200,620],[100,760],[400,600],[700,680],[1000,560],[1300,640],[-1250,900],[-950,1000],[-600,1100],[-300,980],[50,1150],[350,1050],[650,1180],[950,1000],[1250,1100],
-   [-900,1400],[-500,1500],[-100,1450],[500,1550],[900,1450],[1350,1500],[-1500,-700],[-1450,-1100],[-1300,-1500],[-200,-700],[100,-820],[350,-700],[-650,-760],[1350,-800],[1450,-1300],[1300,-1900],[2000,-600],[2050,200],[2000,900],[2100,1600],[-1900,0],[-1950,700],[-2000,-1200]].forEach(function(p,i){
-    var x=p[0], z=p[1]; if(z>0 && z<1000 && Math.abs(x-105)<650){ z+=520; } tree(g,x,z,rr(260,420),i%3===0?'pine':(i%3===1?'fall':'green')); });
+  var ASPH=0x2b2c2f, LAWN=0x4c7526, FAIR=0x4f8a2c, GREEN=0x3f9a30, SAND=0xe3d6b6;
+  pad(g,11000,11000,105,0,-3.7,0x3d3a22);                                     // woods floor (leaf litter)
+  oval(g,580,760,300,400,0,LAWN,-3.6); oval(g,560,1160,300,95,0,LAWN,-3.59);  // lawns around the building
+  oval(g,70,380,240,760,6,FAIR,-3.58);  // fairway along the west and north-west
+  oval(g,450,800,85,22,-38,0xb59a74,-3.5);                                     // long bunker north-west of the building
+  oval(g,230,1980,420,170,-28,FAIR,-3.57); oval(g,520,1680,230,190,0,0x46852b,-3.56);   // fairway + apron south
+  oval(g,600,1575,85,80,0,GREEN,-3.5); oval(g,440,1700,125,100,10,GREEN,-3.5);  // the green (two lobes)
+  oval(g,505,1560,40,19,-30,SAND,-3.45); oval(g,582,1688,46,25,-12,SAND,-3.45);  // two sand traps
+  var pin=S(445,1705); cyl(g,.4,60,pin[0],-3.4,pin[1],0xf4f4f2,.4,6); box(g,.3,10,9,pin[0]+.2,46,pin[1],0xd9342b);
+  flat(g,[[0,1990],[160,1860],[300,1810],[450,1795],[560,1800],[610,1850],[590,1930],[520,1990],[420,2040],[250,2110]],70,0x9a968c,-3.4);   // cart path
+  flat(g,[[835,-300],[845,0],[862,300],[878,700],[884,1000],[872,1250],[860,1500],[878,1800],[900,2150],[905,2500]],210,ASPH,-3.3);  // Winding Path
+  flat(g,[[740,1015],[800,1035],[878,1040]],260,ASPH,-3.31);                   // driveway from the lot to the road
+  flat(g,[[330,690],[318,860],[305,1060],[300,1200],[320,1290]],190,ASPH,-3.31); // drive past the west end
+  // the long lot north of the east end: an aisle with angled-in stalls on both sides and parked cars
+  var a=S(680,60), b=S(730,1015), lot=new T.Group(), L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  lot.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2); lot.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]); g.add(lot);
+  box(lot,780,.6,L,-390,-3.62,-L/2,0x1c1d20);
+  for(var s=-L/2+60;s<L/2-120;s+=110){ [-1,1].forEach(function(sd){
+      box(lot,230,.4,3,sd>0?160:-390,-2.9,s,0xe9e9e6);
+      if(rnd()<.62){ var cx=sd*275, cz=s+55, col=pick([0x1b1d22,0x1b1d22,0x7a7d82,0xd9d9d6,0x3a4a66,0x6b1d1d,0xc9c6bd,0x232b38]);
+        soft0(lot,172,24,72,cx,-3,cz,M(col),6); soft0(lot,92,18,64,cx-sd*8,19,cz,MP(0x1b2129,80),5); } }); }
+  for(var s2=-L/2+300;s2<L/2;s2+=900){ cyl(lot,1.6,150,0,-3.4,s2,0x15161a,0,8); box(lot,10,10,10,-5,148,s2-5,0xf0ecd8); }   // lot lights down the middle island
+  // the other building, set at an angle to the north-west
+  var c1=S(300,690), c2=S(590,330), nb=new T.Group(), NL=Math.hypot(c2[0]-c1[0],c2[1]-c1[1]);
+  nb.position.set((c1[0]+c2[0])/2,0,(c1[1]+c2[1])/2); nb.rotation.y=Math.atan2(-(c2[1]-c1[1]),c2[0]-c1[0]); g.add(nb);
+  box(nb,NL,90,600,-NL/2,0,-300,SIDING);
+  beam(nb,[0,152,0],[0,84,320],NL+20,5,SHINGLE); beam(nb,[0,152,0],[0,84,-320],NL+20,5,SHINGLE);
+  for(var u=-NL/2+60;u<NL/2-120;u+=220){ [-1,1].forEach(function(sd){ var fz=sd>0?300.5:-301.5;
+      box(nb,32,80,1,u+120,0,fz,0xf4f4f0); box(nb,48,44,1,u+20,34,fz,GLASS); if(rnd()<.5){ box(nb,24,15,14,u+32,30,sd>0?300:-314,0xe6e6e2); } }); }
+  // woods: everywhere that isn't lawn, golf, pavement or building
+  function open(px,py){
+    function inE(cx,cy,rx,ry){ return Math.pow((px-cx)/rx,2)+Math.pow((py-cy)/ry,2)<1; }
+    if(px>280&&px<830&&py>1040&&py<1270) return true;                  // building + its walks
+    if(inE(580,760,300,400)||inE(70,380,240,760)||inE(520,1680,250,210)||inE(230,1980,430,180)) return true;
+    if(px>600&&px<810&&py>0&&py<1060) return true;                     // lot
+    if(Math.abs(px-875)<45) return true;                               // road
+    if(px>230&&px<640&&py>280&&py<740&&Math.abs((px-445)*0.78+(py-510)*0.62)<60) return true;   // other building
+    if(Math.abs(px-312)<30&&py>650&&py<1300) return true;
+    return false; }
+  var i=0;
+  for(var gx=-120;gx<=1250;gx+=50){ for(var gy=-500;gy<=2650;gy+=50){
+      var px=gx+rr(-22,22), py=gy+rr(-22,22); if(open(px,py)) continue;
+      var far=Math.hypot(px-550,py-1155); if(far>1000&&rnd()<.5) continue;
+      var s=S(px,py); i++; tree(g,s[0],s[1],rr(300,520),i%4===0?'pine':(i%4===1?'green':'fall')); } }
+  // the pines and oaks standing in the lawns (from the photos)
+  [[270,720],[520,620],[560,730],[600,900],[330,980],[700,860],[470,1020],[640,1030],[380,1050],[800,700],[790,980],[250,1240],[700,1250],[480,1260]].forEach(function(q,j){
+    var s=S(q[0],q[1]); tree(g,s[0],s[1],rr(380,560),j%2?'pine':'fall'); });
+  return i;
 }
 var siteB=new T.Group(); scene.add(siteB); siteBuild(siteB); bake(siteB);
 var siteE=new T.Group(); scene.add(siteE); siteEnv(siteE); bake(siteE);

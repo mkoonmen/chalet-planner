@@ -410,6 +410,8 @@ struct SunPanel: View {
                     Text("Parking lot (north)").tag(0.0)
                 }
                 .pickerStyle(.segmented)
+                Text("Best guess from Street View: the skylights on your roof face the parking-lot side. Switch it if your front door turns out to face the golf course.")
+                    .font(.caption2).foregroundStyle(.secondary)
             }
         }
         .padding(16)

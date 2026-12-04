@@ -105,7 +105,7 @@ struct Layout: Codable, Identifiable, Equatable {
     var outlets: [Outlet]
     var budget: Double?
     /// Compass direction the front window faces, in degrees (180 = south).
-    var frontFaces: Double = 180
+    var frontFaces: Double = 0
     var updated: Date = Date()
     /// Data version, used to upgrade layouts saved by older app versions. Optional so old files still load.
     var rev: Int?

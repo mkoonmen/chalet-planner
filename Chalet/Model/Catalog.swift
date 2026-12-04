@@ -144,6 +144,10 @@ final class Catalog {
                 if p.id.hasPrefix("chairS"), abs(p.z - 88.16) < 0.8 { layout.pieces[i].z = d.z }
             }
         }
-        layout.rev = 3
+        if rev < 4 && layout.frontFaces == 180 {
+            // Street View shows the skylights (on the front slope) facing the parking-lot side, so north is the better guess
+            layout.frontFaces = 0
+        }
+        layout.rev = 4
     }
 }
