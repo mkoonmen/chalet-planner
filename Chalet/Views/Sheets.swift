@@ -681,17 +681,18 @@ struct IdeaRow: View {
     @ObservedObject var store: PlannerStore
     let idea: LayoutIdea
     var onTry: () -> Void
-    @State private var result: (Int, Int)?
+    @State private var result: (now: FitReport, idea: FitReport)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(idea.title, systemImage: idea.symbol).font(.subheadline.weight(.bold))
             Text(idea.detail).font(.caption).foregroundStyle(.secondary)
             HStack {
-                if let (p, w) = result {
-                    Text(p == 0 ? "No problems" : "\(p) problem\(p == 1 ? "" : "s")")
-                        .font(.caption.weight(.bold)).foregroundStyle(p == 0 ? Color.green : Color.red)
-                    Text("· \(w) to watch").font(.caption).foregroundStyle(.secondary)
+                if let r = result {
+                    VStack(alignment: .leading, spacing: 1) {
+                        change("Problems", r.now.problems, r.idea.problems)
+                        change("To watch", r.now.warnings, r.idea.warnings)
+                    }
                 } else {
                     ProgressView().controlSize(.mini)
                     Text("Checking…").font(.caption).foregroundStyle(.secondary)
@@ -708,9 +709,19 @@ struct IdeaRow: View {
         .padding(.vertical, 2)
         .task(id: store.current.pieces) {
             let l = idea.applied(to: store.current), rules = store.rules
-            let r = await Task.detached(priority: .userInitiated) { FitCheck.run(l, rules: rules) }.value
-            result = (r.problems, r.warnings)
+            let now = store.current
+            result = await Task.detached(priority: .userInitiated) { (FitCheck.run(now, rules: rules), FitCheck.run(l, rules: rules)) }.value
         }
+    }
+
+    /// "Problems 8 → 6", green when it goes down.
+    private func change(_ label: String, _ a: Int, _ b: Int) -> some View {
+        HStack(spacing: 4) {
+            Text(label).foregroundStyle(.secondary)
+            Text("\(a) → \(b)").fontWeight(.bold).monospacedDigit()
+                .foregroundStyle(b < a ? Color.green : (b > a ? Color.red : Color.secondary))
+        }
+        .font(.caption)
     }
 }
 
@@ -749,7 +760,9 @@ struct PiecesSheet: View {
                                     }
                                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                                 }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
