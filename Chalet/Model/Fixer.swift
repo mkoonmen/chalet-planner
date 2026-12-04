@@ -52,7 +52,7 @@ enum Fixer {
             if rs.contains(where: { FitCheck.touchesDoorSwing($0) }) { return false }
             if p.kind != "rug" && rs.contains(where: { $0.overlaps(Places.stairLanding, tol: 0.2) }) { return false }
         }
-        if size.h > Places.ceiling(p.floor, z: rules.hull(p).z1) - 1 { return false }
+        if size.h + (p.lift ?? 0) > Places.ceiling(p.floor, z: rules.hull(p).z1) - 1 { return false }
         return true
     }
 

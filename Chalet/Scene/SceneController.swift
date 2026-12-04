@@ -241,7 +241,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             guard let n = node else { continue }
             let parent = p.floor == .loft ? loftLevel : mainLevel
             if n.wrap.parent !== parent { parent.addChild(n.wrap) }
-            n.wrap.position = SIMD3(Float(p.x), 0, Float(p.z))
+            n.wrap.position = SIMD3(Float(p.x), Float(p.lift ?? 0), Float(p.z))
             n.wrap.orientation = simd_quatf(angle: Float(-p.rot * .pi / 180), axis: SIMD3(0, 1, 0))
             n.model.scale = SIMD3(Float(p.sx), Float(p.sy), Float(p.sz))
             n.wrap.isEnabled = arMode != .piece || store.selection == .piece(p.id)
@@ -1359,6 +1359,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             sync()
         }
         if args.contains("-fixall") { runFix(nil) }
+        if let id = value("-idea"), let idea = LayoutIdea.all.first(where: { $0.id == id }) {
+            store.applyPieces(idea.applied(to: layout).pieces)
+            sync()
+        }
         if let v = value("-view") { applyView(v, animated: false) }
         // -cam "eyeX,eyeY,eyeZ,lookX,lookY,lookZ" in apartment inches: a close-up for checking surfaces
         if let c = value("-cam") {

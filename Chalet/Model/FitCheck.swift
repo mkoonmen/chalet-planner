@@ -102,8 +102,14 @@ enum Places {
         }
         r.append(WalkRoute(id: "door-closet", name: "Front door → closet", floor: .main, from: insideDoor, to: SIMD2(40, 34)))
         if let d = loftPieces.first(where: { Rules.isTop($0) && $0.name.lowercased().contains("desk") }) {
-            let c = center(d)
-            r.append(WalkRoute(id: "stairs-desk", name: "Top of stairs → desk", floor: .loft, from: topOfStairs, to: c.0, reach: c.1))
+            // to the desk chair itself when there is one: that's where you have to get to
+            if let cid = rules.followers(of: d, in: l).first, let chair = l.piece(cid) {
+                let h = rules.hull(chair)
+                r.append(WalkRoute(id: "stairs-desk", name: "Top of stairs → desk", floor: .loft, from: topOfStairs, to: SIMD2(h.cx, h.cz), reach: 20))
+            } else {
+                let c = center(d)
+                r.append(WalkRoute(id: "stairs-desk", name: "Top of stairs → desk", floor: .loft, from: topOfStairs, to: c.0, reach: c.1))
+            }
         }
         r.append(WalkRoute(id: "stairs-closet", name: "Top of stairs → loft closet", floor: .loft, from: topOfStairs, to: SIMD2(112, 36)))
         r.append(WalkRoute(id: "stairs-bath", name: "Top of stairs → bathroom", floor: .loft, from: topOfStairs, to: SIMD2(145, 87)))
@@ -473,9 +479,9 @@ enum FitCheck {
                     "Anything taller than about 3′ 6″ there hides part of the screen.", piece: p.id, deficit: 5)
             }
             // headroom under the sloped roof
-            let ceiling = Places.ceiling(p.floor, z: hull.z1)
-            if p.kind != "scale" && size.h > ceiling - 1 {
-                add(.problem, "head-\(p.id)", "\(p.name) is taller than the ceiling there", "It's \(feetInches(size.h)) tall; the ceiling at that spot is \(feetInches(ceiling)).", piece: p.id, deficit: 30)
+            let ceiling = Places.ceiling(p.floor, z: hull.z1), top = size.h + (p.lift ?? 0)
+            if p.kind != "scale" && top > ceiling - 1 {
+                add(.problem, "head-\(p.id)", "\(p.name) is taller than the ceiling there", "Its top is \(feetInches(top)) up; the ceiling at that spot is \(feetInches(ceiling)).", piece: p.id, deficit: 30)
             }
             // cords
             if p.watts > 0 {

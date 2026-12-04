@@ -35,6 +35,8 @@ struct Piece: Codable, Identifiable, Equatable {
     var sx: Double = 1
     var sy: Double = 1
     var sz: Double = 1
+    /// How far it's raised off the floor, for things on the wall (inches; nil = where the model puts it).
+    var lift: Double?
     var watts: Double = 0
     var kind: String = ""
     var price: Double?

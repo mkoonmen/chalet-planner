@@ -264,6 +264,16 @@ struct PieceEditor: View {
             field("Plugs in (watts, 0 = no)") {
                 TextField("0", value: bind(\.watts, 0), format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
+            if piece?.kind == "wall" {
+                Stepper(value: Binding(get: { piece?.lift ?? 0 }, set: { v in store.updatePiece(id, undoable: false) { $0.lift = v == 0 ? nil : v } }), in: -30...60, step: 1) {
+                    HStack {
+                        Text("Raise or lower on the wall").font(.subheadline)
+                        Spacer()
+                        Text((piece?.lift ?? 0) == 0 ? "as shown" : "\((piece?.lift ?? 0) > 0 ? "+" : "−")\(feetInches(abs(piece?.lift ?? 0)))")
+                            .font(.subheadline.weight(.bold)).monospacedDigit()
+                    }
+                }
+            }
             Toggle(isOn: Binding(get: { piece?.comesApart ?? false }, set: { v in store.updatePiece(id, undoable: false) { $0.flat = v } })) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Comes apart or flat-packs").font(.subheadline)

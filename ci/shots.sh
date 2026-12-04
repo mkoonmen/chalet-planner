@@ -63,6 +63,10 @@ shot 23-shop -view planMain -sheet shop
 HINTS=NO shot 23a-hints -view living -sun 15:00
 shot 23b-pieces -view planMain -sheet pieces
 shot 23c-ideas -view planMain -sheet layouts
+shot 23d-idea-both-main -idea both -view planMain
+shot 23e-idea-both-loft -view planLoft
+shot 23f-idea-loft-3d -view loft -sun 14:00
+WAIT=25 shot 23g-reset -reset -view planMain
 # one-tap fixes: the layout is saved, so the shots after this one show the fixed room
 WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
 shot 25-fixed-plan -view planMain
