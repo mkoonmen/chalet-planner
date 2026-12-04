@@ -61,6 +61,20 @@ struct PlannerView: View {
                     if scene.measuring { MeasureBanner(scene: scene) }
                     if scene.fitVisible && store.selection == nil { FitBanner(scene: scene, sheet: $sheet) }
                     if scene.dragging { DragBanner(scene: scene) }
+                    if let name = store.removedName {
+                        HStack(spacing: 10) {
+                            Image(systemName: "trash").foregroundStyle(.secondary)
+                            Text("Removed \(name)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                            Spacer()
+                            Button("Undo") { store.undo(); store.removedName = nil; scene.sync() }
+                                .font(.subheadline.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .glassEffect(.regular, in: .capsule)
+                        .padding(.horizontal, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .task(id: name) { try? await Task.sleep(for: .seconds(5)); withAnimation { store.removedName = nil } }
+                    }
                     if !gesturesSeen && scene.loaded && sheet == nil && store.selection == nil && scene.arMode == .off && !hideHints {
                         GestureHints { withAnimation(.snappy) { gesturesSeen = true } }.transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -469,14 +483,23 @@ struct OverlayLayer: View {
                 .foregroundStyle(.white)
                 .allowsHitTesting(false)
         case .room:
-            VStack(spacing: 0) {
-                Text(item.text.uppercased()).font(.system(size: 10, weight: .heavy)).kerning(0.8)
-                Text(item.sub).font(.system(size: 10, weight: .semibold)).monospacedDigit()
+            Button {
+                if !item.action.isEmpty { scene.applyView(item.action) }
+            } label: {
+                VStack(spacing: 0) {
+                    HStack(spacing: 3) {
+                        Text(item.text.uppercased()).font(.system(size: 10, weight: .heavy)).kerning(0.8)
+                        if !item.action.isEmpty { Image(systemName: "arrow.up.right.circle.fill").font(.system(size: 9)) }
+                    }
+                    Text(item.sub).font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                }
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .foregroundStyle(Color.black.opacity(0.72))
+                .background(Color.white.opacity(0.7), in: .rect(cornerRadius: 7))
             }
-            .padding(.horizontal, 7).padding(.vertical, 3)
-            .foregroundStyle(Color.black.opacity(0.72))
-            .background(Color.white.opacity(0.62), in: .rect(cornerRadius: 7))
-            .allowsHitTesting(false)
+            .buttonStyle(.plain)
+            .disabled(item.action.isEmpty)
+            .accessibilityLabel("\(item.text), \(item.sub)\(item.action.isEmpty ? "" : ". Tap to look inside")")
         case .measure:
             Text(item.text)
                 .font(.callout.weight(.heavy)).monospacedDigit()

@@ -300,6 +300,8 @@ final class ClearanceGrid {
 struct FitReport: Equatable {
     var issues: [FitIssue] = []
     var routes: [RouteResult] = []
+    /// Share of each room's floor not covered by furniture (0…1), keyed like `Plan.room`.
+    var openFloor: [String: Double] = [:]
     var problems: Int { issues.filter { $0.level == .problem }.count }
     var warnings: Int { issues.filter { $0.level == .warning }.count }
     func issue(_ id: String) -> FitIssue? { issues.first { $0.id == id } }
@@ -568,6 +570,20 @@ enum FitCheck {
         // walking paths
         var grids: [Floor: ClearanceGrid] = [:]
         for f in floors { grids[f] = ClearanceGrid(layout: l, rules: rules, floor: f) }
+        // how much floor is left in each room: furniture-free cells over all cells that aren't built-ins
+        for f in floors {
+            guard let g = grids[f] else { continue }
+            let bare = ClearanceGrid(layout: Layout(id: "", name: "", pieces: [], outlets: []), rules: rules, floor: f)
+            var total: [String: Int] = [:], free: [String: Int] = [:]
+            for z in stride(from: 0, to: g.h, by: 2) {
+                for x in stride(from: 0, to: g.w, by: 2) where bare.dist[z * g.w + x] > 0 {
+                    let key = Plan.room(f, x: Double(x) + 0.5 + g.bound.x0, z: Double(z) + 0.5 + g.bound.z0)
+                    total[key, default: 0] += 1
+                    if g.dist[z * g.w + x] > 0 { free[key, default: 0] += 1 }
+                }
+            }
+            for (k, n) in total where n > 0 { out.openFloor[k] = Double(free[k] ?? 0) / Double(n) }
+        }
         var routes: [RouteResult] = []
         for r in Places.routes(l, rules: rules) where floors.contains(r.floor) {
             if let g = grids[r.floor] { routes.append(g.widestPath(r)) }

@@ -366,4 +366,19 @@ final class RulesTests: XCTestCase {
         // a saved layout from before move-in tracking still loads, with nothing ticked
         XCTAssertTrue(steps.allSatisfy { $0.piece.placed == nil })
     }
+
+    func testOpenFloorPerRoom() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let full = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: [])
+        let empty = Layout(id: "e", name: "e", pieces: [], outlets: [])
+        let a = FitCheck.run(full, rules: rules), b = FitCheck.run(empty, rules: rules)
+        for key in ["living", "dining", "kitchen", "bedroom"] { XCTAssertEqual(b.openFloor[key] ?? 0, 1, accuracy: 0.001, key) }
+        for key in ["living", "dining", "bedroom"] {
+            XCTAssertLessThan(a.openFloor[key] ?? 1, 0.95, key)
+            XCTAssertGreaterThan(a.openFloor[key] ?? 0, 0.1, key)
+        }
+        // the Cal king takes up a big share of the loft bedroom
+        XCTAssertLessThan(a.openFloor["bedroom"] ?? 1, 0.75)
+        try? (a.openFloor.map { "\($0.key) \(Int($0.value * 100))%" }.sorted().joined(separator: "\n") + "\n").write(toFile: "/tmp/chalet-open.txt", atomically: true, encoding: .utf8)
+    }
 }

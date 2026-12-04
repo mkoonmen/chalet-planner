@@ -17,6 +17,8 @@ struct OverlayItem: Identifiable, Equatable {
     var point: CGPoint
     var text: String = ""
     var sub: String = ""
+    /// For room labels: the camera view to fly to when it's tapped.
+    var action: String = ""
     var outletKind: OutletKind = .outlet
     var warn = false
     var selected = false
@@ -556,7 +558,11 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             let f: Floor = loftVisible ? .loft : .main
             for (i, room) in Plan.rooms(f).enumerated() {
                 if let s = screen(SIMD3(room.x, floorY(f) + 1, room.z)) {
-                    items.append(OverlayItem(id: "room:\(f.rawValue):\(i)", kind: .room, point: s, text: room.name, sub: room.size))
+                    var sub = room.size
+                    if let open = fit.openFloor[room.key], room.key != "closet", room.key != "loft closet" {
+                        sub += " · \(Int((open * 100).rounded()))% clear"
+                    }
+                    items.append(OverlayItem(id: "room:\(f.rawValue):\(i)", kind: .room, point: s, text: room.name, sub: sub, action: room.view ?? ""))
                 }
             }
         }

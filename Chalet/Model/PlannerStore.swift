@@ -228,7 +228,11 @@ final class PlannerStore: ObservableObject {
         selection = .piece(copy.id)
     }
 
+    /// The name of the piece just removed, for the "Removed · Undo" banner.
+    @Published var removedName: String?
+
     func remove(_ id: String) {
+        removedName = current.piece(id)?.name
         update { $0.pieces.removeAll { $0.id == id } }
         if selection == .piece(id) { selection = nil }
     }

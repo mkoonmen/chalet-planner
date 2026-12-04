@@ -40,17 +40,18 @@ enum Plan {
     }
 
     /// Room names and inside sizes shown on the plan views, each at a spot that's usually clear floor.
-    struct Room { let name: String; let size: String; let x: Double; let z: Double }
+    /// `key` matches `room(_:x:z:)`; `view` is the camera view that looks into it (tap the label to go there).
+    struct Room { let key: String; let name: String; let size: String; let x: Double; let z: Double; var view: String? = nil }
     static let roomsMain: [Room] = [
-        Room(name: "Living room", size: "14′ 10″ × 10′ 9½″", x: 104, z: 117),
-        Room(name: "Dining", size: "8′ 0½″ × 8′ 4″", x: 75, z: 31),
-        Room(name: "Kitchen", size: "5′ 1″ × 6′ 3″", x: 154, z: 62),
-        Room(name: "Closet", size: "2′ 2″ × 5′ 8″", x: 13, z: 31)
+        Room(key: "living", name: "Living room", size: "14′ 10″ × 10′ 9½″", x: 104, z: 117, view: "living"),
+        Room(key: "dining", name: "Dining", size: "8′ 0½″ × 8′ 4″", x: 75, z: 31, view: "dining"),
+        Room(key: "kitchen", name: "Kitchen", size: "5′ 1″ × 6′ 3″", x: 154, z: 62, view: "kitchen"),
+        Room(key: "closet", name: "Closet", size: "2′ 2″ × 5′ 8″", x: 13, z: 31)
     ]
     static let roomsLoft: [Room] = [
-        Room(name: "Bedroom", size: "10′ 6½″ × 11′ 0½″", x: 66, z: 99),
-        Room(name: "Bath", size: "4′ 11″ × 8′ 8″", x: 181, z: 52),
-        Room(name: "Closet", size: "2′ 0½″ × 5′ 10″", x: 139, z: 35)
+        Room(key: "bedroom", name: "Bedroom", size: "10′ 6½″ × 11′ 0½″", x: 66, z: 99, view: "bed"),
+        Room(key: "bath", name: "Bath", size: "4′ 11″ × 8′ 8″", x: 181, z: 52),
+        Room(key: "loft closet", name: "Closet", size: "2′ 0½″ × 5′ 10″", x: 139, z: 35)
     ]
     static func rooms(_ f: Floor) -> [Room] { f == .main ? roomsMain : roomsLoft }
 
@@ -58,6 +59,7 @@ enum Plan {
     static func room(_ f: Floor, x: Double, z: Double) -> String {
         if f == .loft { return x > 151 && z < 104 ? "bath" : (x > 126.5 && z < 70 ? "loft closet" : "bedroom") }
         if z >= 102 { return "living" }
+        if x < 27.5 && z < 70 { return "closet" }
         return x >= 124 ? "kitchen" : "dining"
     }
 

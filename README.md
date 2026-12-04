@@ -3,7 +3,7 @@
 Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model of the unit with his furniture in it.
 
 ## What it does
-- **3D and plan views** of both floors; tap a piece, drag it, twist with two fingers to turn it. Pieces snap flush to walls and furniture (with a tap of haptic), and an outline turns red when something bumps. Plan views show each room's name and inside size.
+- **3D and plan views** of both floors; tap a piece, drag it, twist with two fingers to turn it. Pieces snap flush to walls and furniture (with a tap of haptic), and an outline turns red when something bumps. Plan views show each room's name, inside size and how much of its floor is still clear (`FitReport.openFloor`); tap a label to fly into that room. Removing a piece shows an Undo banner.
 - **Tables bring their chairs**: a table or desk moves and turns together with the chairs tucked under it (`Rules.followers`); drag a chair by itself to pull it out.
 - **Nudge**: the arrows beside each clear-space distance on a piece's card move it 1″ at a time.
 - **Real surfaces**: fabric, leather, wood, carpet and tile have their own roughness, sheen and normal maps (`Model/n_*.png`, `a_wood.png`), and every piece sits on a soft contact shadow (`Model/shadow.png`).

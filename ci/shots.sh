@@ -20,6 +20,7 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
+if [ -f /tmp/chalet-open.txt ]; then cp /tmp/chalet-open.txt results/open.txt; fi
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
 if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
 echo "tests exit $tstatus" >> results/summary.txt
@@ -64,6 +65,7 @@ shot 23-shop -view planMain -sheet shop
 HINTS=NO shot 23a-hints -view living -sun 15:00
 shot 23b-pieces -view planMain -sheet pieces
 shot 23h-movein -view planMain -sheet movein
+shot 23i-room-labels-loft -view planLoft -sun 13:00
 shot 23c-ideas -view planMain -sheet layouts
 shot 23d-idea-both-main -idea both -view planMain
 shot 23e-idea-both-loft -view planLoft
