@@ -70,6 +70,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var fit = FitReport()
     /// True while a one-tap fix is being worked out.
     @Published var fixing = false
+    /// A sheet one sheet asks to open after it closes (the planner view picks it up).
+    @Published var requestSheet: SheetKind?
     /// What the last fix did (or why it couldn't), shown in the fit check.
     @Published var fixNote = ""
     @Published var fixMoved = false

@@ -8,7 +8,7 @@ struct SceneHost: UIViewRepresentable {
 }
 
 enum SheetKind: String, Identifiable {
-    case add, outlets, shop, layouts, ar, fit, tips, pieces
+    case add, outlets, shop, layouts, ar, fit, tips, pieces, movein
     var id: String { rawValue }
 }
 
@@ -31,7 +31,7 @@ struct PlannerView: View {
     @State private var showSun = false
     @State private var cardExpanded = false
     @State private var share: ShareItem?
-    @AppStorage("tipsSeen3") private var tipsSeen = false
+    @AppStorage("tipsSeen4") private var tipsSeen = false
     @AppStorage("gesturesSeen") private var gesturesSeen = false
     private var hideHints: Bool { ProcessInfo.processInfo.arguments.contains("-noHints") }
 
@@ -84,9 +84,13 @@ struct PlannerView: View {
             case .fit: FitSheet(store: store, scene: scene)
             case .tips: TipsSheet()
             case .pieces: PiecesSheet(store: store, scene: scene)
+            case .movein: MoveInSheet(store: store, scene: scene)
             }
         }
         .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
+        .onChange(of: scene.requestSheet) { _, next in
+            if let next { sheet = next; scene.requestSheet = nil }
+        }
         .onChange(of: store.current) {
             scene.sync()
             scene.scheduleFit()
@@ -223,6 +227,7 @@ struct Toolbar: View {
             tool("arkit", "AR") { sheet = .ar }
             tool("cart.fill", "Shop") { sheet = .shop }
             Menu {
+                Button { sheet = .movein } label: { Label("Move-in day", systemImage: "shippingbox.fill") }
                 Button { sheet = .pieces } label: { Label("Furniture list", systemImage: "list.bullet") }
                 Button { sheet = .layouts } label: { Label("Layouts & ideas", systemImage: "square.stack.3d.up") }
                 Button { gesturesSeen = false } label: { Label("How to move things", systemImage: "hand.tap") }

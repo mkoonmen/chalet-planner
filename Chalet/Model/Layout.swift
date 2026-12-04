@@ -46,6 +46,8 @@ struct Piece: Codable, Identifiable, Equatable {
     var note: String?
     /// True when it comes apart, flat-packs or bends (so it gets through doors whatever its size). Nil = guess from what it is.
     var flat: Bool?
+    /// Ticked off on move-in day: it's in the apartment, in its spot.
+    var placed: Bool?
 
     /// Rugs, wall-mounted things and the scale figure don't block the floor.
     var blocksFloor: Bool { kind != "rug" && kind != "wall" && kind != "scale" }

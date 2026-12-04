@@ -349,4 +349,21 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(table.issues.contains { $0.id.hasPrefix("seat-table") }, "\(table.issues.map(\.id))")
         XCTAssertEqual(rules.followers(of: try XCTUnwrap(LayoutIdea.turnTable.applied(to: layout).piece("table")), in: LayoutIdea.turnTable.applied(to: layout)).count, 6)
     }
+
+    func testMoveInOrder() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let steps = MoveIn.order(layout, rules: rules, report: FitCheck.run(layout, rules: rules))
+        XCTAssertEqual(steps.count, layout.pieces.filter { $0.kind != "scale" }.count)
+        // everything for the loft goes up before anything is set down on the main floor
+        let firstMain = try XCTUnwrap(steps.firstIndex { $0.piece.floor == .main })
+        XCTAssertTrue(steps[..<firstMain].allSatisfy { $0.piece.floor == .loft })
+        XCTAssertTrue(steps[firstMain...].allSatisfy { $0.piece.floor == .main })
+        // the bed goes before the loft plant; the dining table (far corner) before the shoe cabinet by the door
+        let ids = steps.map(\.piece.id)
+        XCTAssertLessThan(try XCTUnwrap(ids.firstIndex(of: "bed")), try XCTUnwrap(ids.firstIndex(of: "loftplant")))
+        XCTAssertLessThan(try XCTUnwrap(ids.firstIndex(of: "table")), try XCTUnwrap(ids.firstIndex(of: "shoe")))
+        // a saved layout from before move-in tracking still loads, with nothing ticked
+        XCTAssertTrue(steps.allSatisfy { $0.piece.placed == nil })
+    }
 }

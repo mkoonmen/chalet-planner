@@ -644,6 +644,7 @@ struct TipsSheet: View {
     }
 
     private let tips: [Tip] = [
+        Tip(symbol: "shippingbox.fill", title: "Move-in day", text: "More › Move-in day: what to measure first, the order to carry things in, and a checkbox for each piece."),
         Tip(symbol: "wand.and.stars", title: "One-tap fixes", text: "Open Check and tap Fix it on anything it finds, or Fix what I can to do them all. Every fix can be undone."),
         Tip(symbol: "chair.lounge.fill", title: "Room to sit, room to stand", text: "It now measures the space behind each chair, in front of both closets, and in front of the wall AC."),
         Tip(symbol: "door.left.hand.open", title: "Will it get in?", text: "Every piece is checked against the front door and the stairs. Set the real widths in Check once you've measured."),
@@ -807,5 +808,105 @@ struct GestureHints: View {
         .padding(14)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
         .padding(.horizontal, 14)
+    }
+}
+
+// MARK: Move-in day
+
+struct MoveInSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let steps = MoveIn.order(store.current, rules: store.rules, report: scene.fit)
+        let done = steps.filter { $0.piece.placed == true }.count
+        let loft = steps.filter { $0.piece.floor == .loft }, main = steps.filter { $0.piece.floor == .main }
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(done == steps.count && !steps.isEmpty ? "Everything's in" : "\(done) of \(steps.count) in place").font(.headline)
+                            Spacer()
+                            if done > 0 {
+                                Button("Reset") { store.update { l in for i in l.pieces.indices { l.pieces[i].placed = nil } } }.font(.footnote)
+                            }
+                        }
+                        ProgressView(value: Double(done), total: Double(max(1, steps.count))).tint(.green)
+                    }
+                } footer: {
+                    Text("Carry things in from the top of this list down: the loft first, then the main floor from the far corner back to the door, so nothing you've placed blocks the way.")
+                }
+                Section {
+                    Stepper(value: Binding(get: { store.current.doorWidth ?? Places.defaultDoor }, set: { v in store.update(undoable: false) { $0.doorWidth = v } }), in: 24...48, step: 0.5) {
+                        measureRow("Front door opening", store.current.doorWidth, "door frame to door frame, with the door open")
+                    }
+                    Stepper(value: Binding(get: { store.current.stairWidth ?? Places.defaultStairs }, set: { v in store.update(undoable: false) { $0.stairWidth = v } }), in: 22...48, step: 0.5) {
+                        measureRow("Stairs", store.current.stairWidth, "wall to handrail, at the narrowest point")
+                    }
+                    Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { scene.requestSheet = .outlets } } label: {
+                        Label("Check the outlets match the real ones", systemImage: "bolt.fill")
+                    }
+                } header: { Text("Measure these first") } footer: {
+                    Text("Every “will it fit through the door or up the stairs” check uses these two numbers. They're estimates until you measure.")
+                }
+                if !loft.isEmpty { Section("Up to the loft (\(loft.count))") { ForEach(Array(loft.enumerated()), id: \.1.id) { i, s in row(i + 1, s) } } }
+                if !main.isEmpty { Section("Main floor (\(main.count))") { ForEach(Array(main.enumerated()), id: \.1.id) { i, s in row(loft.count + i + 1, s) } } }
+            }
+            .navigationTitle("Move-in day")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .onAppear { scene.refreshFit() }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func measureRow(_ label: String, _ value: Double?, _ how: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(.subheadline)
+                Text(value == nil ? "Estimate · measure \(how)" : "Measured · \(how)").font(.caption2).foregroundStyle(value == nil ? Color.orange : Color.secondary)
+            }
+            Spacer()
+            Text(feetInches(value ?? (label.hasPrefix("Stairs") ? Places.defaultStairs : Places.defaultDoor))).font(.subheadline.weight(.bold)).monospacedDigit()
+        }
+    }
+
+    private func row(_ n: Int, _ s: MoveIn.Step) -> some View {
+        let p = s.piece, placed = p.placed == true, size = store.rules.size(p)
+        return HStack(alignment: .top, spacing: 12) {
+            Button { store.updatePiece(p.id) { $0.placed = placed ? nil : true } } label: {
+                Image(systemName: placed ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(placed ? Color.green : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(placed ? "Placed" : "Not placed yet")
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(n). \(p.name)").font(.subheadline.weight(.semibold)).strikethrough(placed).foregroundStyle(placed ? Color.secondary : Color.primary)
+                Text("\(feetInches(size.w)) × \(feetInches(size.d)) × \(feetInches(size.h)) tall · \(store.rules.room(p).capitalized)")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                HStack(spacing: 6) {
+                    if p.status == .toBuy { tag("Still to buy", .blue) }
+                    if p.comesApart { tag("Comes apart", .secondary) }
+                    if let e = s.entry { tag(e.level == .problem ? "May not fit in" : "Tight fit", e.level == .problem ? .red : .orange) }
+                }
+            }
+            Spacer()
+            Button { go(p) } label: { Image(systemName: "scope").font(.subheadline) }
+                .buttonStyle(.plain).foregroundStyle(Color.accentColor)
+                .accessibilityLabel("Show where it goes")
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func tag(_ text: String, _ c: Color) -> some View {
+        Text(text).font(.caption2.weight(.bold)).padding(.horizontal, 6).padding(.vertical, 2)
+            .foregroundStyle(c).background(c.opacity(0.12), in: .capsule)
+    }
+
+    private func go(_ p: Piece) {
+        scene.applyView(p.floor == .loft ? "planLoft" : "planMain")
+        store.selection = .piece(p.id)
+        dismiss()
     }
 }
