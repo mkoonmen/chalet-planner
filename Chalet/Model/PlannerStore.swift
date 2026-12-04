@@ -289,6 +289,17 @@ final class PlannerStore: ObservableObject {
         switchTo(l.id)
     }
 
+    /// Makes a copy of the current layout with an idea applied and switches to it.
+    func tryIdea(_ idea: LayoutIdea) {
+        var l = idea.applied(to: current)
+        l.id = newID("L")
+        l.name = idea.title
+        l.updated = Date()
+        layouts.append(l)
+        switchTo(l.id)
+        selection = nil
+    }
+
     func newOriginal(named name: String) {
         var l = makeOriginal(name: name)
         l.budget = current.budget

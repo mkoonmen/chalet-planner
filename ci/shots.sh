@@ -32,7 +32,7 @@ xcrun simctl install "$SIM" "$APP"
 shot() { # name, then launch arguments
   name=$1; shift
   xcrun simctl terminate "$SIM" com.michaelkoonmen.chalet 2>/dev/null
-  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen3 YES "$@" >/dev/null
+  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen3 YES -gesturesSeen ${HINTS:-YES} "$@" >/dev/null
   sleep ${WAIT:-14}
   xcrun simctl io "$SIM" screenshot "results/shots/$name.png" >/dev/null 2>&1
   sips -Z 1000 "results/shots/$name.png" >/dev/null 2>&1
@@ -60,6 +60,9 @@ shot 20-setting -view setting -sun 14:00
 shot 21-night-lamp -view living -sun 20:30
 shot 22-tips -view planMain -sheet tips
 shot 23-shop -view planMain -sheet shop
+HINTS=NO shot 23a-hints -view living -sun 15:00
+shot 23b-pieces -view planMain -sheet pieces
+shot 23c-ideas -view planMain -sheet layouts
 # one-tap fixes: the layout is saved, so the shots after this one show the fixed room
 WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
 shot 25-fixed-plan -view planMain

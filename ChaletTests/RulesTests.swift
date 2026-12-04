@@ -327,4 +327,26 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(back.pieces.count, l.pieces.count)
         XCTAssertEqual(back.budget, 2500)
     }
+
+    func testLayoutIdeas() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let before = FitCheck.run(layout, rules: rules)
+        XCTAssertNotNil(before.issue("seat-desk-2"))
+        for idea in LayoutIdea.all {
+            let l = idea.applied(to: layout)
+            XCTAssertTrue(idea.matches(l), idea.id)
+            XCTAssertFalse(idea.matches(layout), idea.id)
+            let r = FitCheck.run(l, rules: rules)
+            for p in l.pieces { XCTAssertTrue(rules.clashes(p, in: l).filter { $0 != Places.heater }.isEmpty, "\(idea.id): \(p.id) \(rules.clashes(p, in: l))") }
+            for i in r.issues where i.level != .note { XCTAssertNotNil(before.issue(i.id), "\(idea.id) adds \(i.id): \(i.title)") }
+            XCTAssertLessThan(r.cost, before.cost, idea.id)
+        }
+        let desk = FitCheck.run(LayoutIdea.deskEndWall.applied(to: layout), rules: rules)
+        XCTAssertFalse(desk.issues.contains { $0.id.hasPrefix("seat-desk") }, "\(desk.issues.map(\.id))")
+        XCTAssertEqual(rules.followers(of: try XCTUnwrap(LayoutIdea.deskEndWall.applied(to: layout).piece("desk")), in: LayoutIdea.deskEndWall.applied(to: layout)), ["deskchair"])
+        let table = FitCheck.run(LayoutIdea.turnTable.applied(to: layout), rules: rules)
+        XCTAssertFalse(table.issues.contains { $0.id.hasPrefix("seat-table") }, "\(table.issues.map(\.id))")
+        XCTAssertEqual(rules.followers(of: try XCTUnwrap(LayoutIdea.turnTable.applied(to: layout).piece("table")), in: LayoutIdea.turnTable.applied(to: layout)).count, 6)
+    }
 }

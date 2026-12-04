@@ -9,6 +9,7 @@ struct AddSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var floor: Floor = .main
     @State private var custom = false
+    @State private var query = ""
 
     var body: some View {
         NavigationStack {
@@ -27,11 +28,17 @@ struct AddSheet: View {
                     }
                     .buttonStyle(.plain)
                     ForEach(Catalog.groups) { group in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label(group.id, systemImage: group.symbol).font(.headline)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
-                                ForEach(group.keys, id: \.self) { key in
-                                    if let inf = store.catalog.catalogInfo(key) { tile(key, inf) }
+                        let keys = group.keys.filter { k in
+                            query.isEmpty || (store.catalog.catalogInfo(k)?.name.localizedCaseInsensitiveContains(query) ?? false)
+                                || group.id.localizedCaseInsensitiveContains(query)
+                        }
+                        if !keys.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Label(group.id, systemImage: group.symbol).font(.headline)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+                                    ForEach(keys, id: \.self) { key in
+                                        if let inf = store.catalog.catalogInfo(key) { tile(key, inf) }
+                                    }
                                 }
                             }
                         }
@@ -39,6 +46,7 @@ struct AddSheet: View {
                 }
                 .padding()
             }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search: sofa, lamp, shelf…")
             .navigationTitle("Add furniture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
@@ -358,6 +366,11 @@ struct LayoutsSheet: View {
                     }
                 } footer: { Text("Swipe a layout to rename or delete it.") }
                 Section {
+                    ForEach(LayoutIdea.all) { idea in IdeaRow(store: store, idea: idea) { store.tryIdea(idea); dismiss() } }
+                } header: { Text("Ideas to try") } footer: {
+                    Text("Trying an idea makes a new layout. Your current one stays here to switch back to.")
+                }
+                Section {
                     Button { store.duplicateCurrent(named: store.current.name + " (copy)"); dismiss() } label: {
                         Label("Save a copy to try something new", systemImage: "plus.square.on.square")
                     }
@@ -559,6 +572,13 @@ struct FitSheet: View {
                 } header: { Text("Getting things in") } footer: {
                     Text("These two are estimates until you measure them on move-in day. Each piece is checked against them unless it's marked “Comes apart or flat-packs” in its details.")
                 }
+                Group {
+                    Section {
+                        ForEach(LayoutIdea.all) { idea in IdeaRow(store: store, idea: idea) { store.tryIdea(idea); scene.refreshFit() } }
+                    } header: { Text("Bigger changes to try") } footer: {
+                        Text("For what sliding can't fix. Each makes a new layout, so nothing is lost.")
+                    }
+                }
                 if !notes.isEmpty {
                     Section("Good to know") {
                         ForEach(notes) { iss in
@@ -651,5 +671,128 @@ struct TipsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Got it") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: Layout ideas
+
+/// One idea with what the fit check says about it next to the current layout.
+struct IdeaRow: View {
+    @ObservedObject var store: PlannerStore
+    let idea: LayoutIdea
+    var onTry: () -> Void
+    @State private var result: (Int, Int)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(idea.title, systemImage: idea.symbol).font(.subheadline.weight(.bold))
+            Text(idea.detail).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                if let (p, w) = result {
+                    Text(p == 0 ? "No problems" : "\(p) problem\(p == 1 ? "" : "s")")
+                        .font(.caption.weight(.bold)).foregroundStyle(p == 0 ? Color.green : Color.red)
+                    Text("· \(w) to watch").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    ProgressView().controlSize(.mini)
+                    Text("Checking…").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if idea.matches(store.current) {
+                    Text("This is your layout").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                } else {
+                    Button("Try it", action: onTry)
+                        .font(.footnote.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .task(id: store.current.pieces) {
+            let l = idea.applied(to: store.current), rules = store.rules
+            let r = await Task.detached(priority: .userInitiated) { FitCheck.run(l, rules: rules) }.value
+            result = (r.problems, r.warnings)
+        }
+    }
+}
+
+// MARK: Furniture list
+
+/// Every piece by floor and room. Tap one to go to it.
+struct PiecesSheet: View {
+    @ObservedObject var store: PlannerStore
+    @ObservedObject var scene: SceneController
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private let roomOrder = ["living", "dining", "kitchen", "bedroom", "bath", "loft closet"]
+    private let roomNames = ["living": "Living room", "dining": "Dining", "kitchen": "Kitchen", "bedroom": "Loft bedroom", "bath": "Loft bath", "loft closet": "Loft closet"]
+
+    var body: some View {
+        let issues = Dictionary(grouping: scene.fit.issues.filter { $0.level != .note }, by: { $0.pieceID ?? "" })
+        let shown = store.current.pieces.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+        let byRoom = Dictionary(grouping: shown) { store.rules.room($0) }
+        NavigationStack {
+            List {
+                ForEach(roomOrder.filter { byRoom[$0] != nil }, id: \.self) { room in
+                    Section(roomNames[room] ?? room.capitalized) {
+                        ForEach(byRoom[room]!.sorted { $0.name < $1.name }) { p in
+                            Button { go(p) } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                                        let s = store.rules.size(p)
+                                        Text("\(feetInches(s.w)) × \(feetInches(s.d)) × \(feetInches(s.h)) tall").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                    }
+                                    Spacer()
+                                    if let found = issues[p.id], let worst = found.min(by: { $0.level.rawValue < $1.level.rawValue }) {
+                                        Image(systemName: worst.level == .problem ? "xmark.octagon.fill" : "exclamationmark.circle.fill")
+                                            .foregroundStyle(worst.level == .problem ? Color.red : Color.orange)
+                                    }
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a piece")
+            .navigationTitle("Furniture (\(store.current.pieces.count))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func go(_ p: Piece) {
+        scene.applyView(p.floor == .loft ? "planLoft" : "planMain")
+        store.selection = .piece(p.id)
+        dismiss()
+    }
+}
+
+// MARK: First-use hints
+
+/// A short card showing the gestures, shown until it's closed.
+struct GestureHints: View {
+    var onClose: () -> Void
+    private let rows: [(String, String)] = [
+        ("hand.tap.fill", "Tap a piece to select it"),
+        ("hand.draw.fill", "Press and drag to move it"),
+        ("arrow.triangle.2.circlepath", "Twist two fingers to turn it"),
+        ("arrow.up.left.and.arrow.down.right", "Pinch to zoom, drag empty space to look around")
+    ]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("How to move things").font(.subheadline.weight(.bold))
+                Spacer()
+                Button("Got it", action: onClose).font(.footnote.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+            }
+            ForEach(rows, id: \.1) { r in
+                Label(r.1, systemImage: r.0).font(.footnote)
+            }
+        }
+        .padding(14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .padding(.horizontal, 14)
     }
 }
