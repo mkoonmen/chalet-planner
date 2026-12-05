@@ -1,0 +1,12 @@
+key check: header found=False, pasted lines=4, key characters=200 (Apple keys are about 200)
+build number 202612050002
+** ARCHIVE SUCCEEDED **
+2026-12-05 00:04:33.874 xcodebuild[3757:14543] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/Chalet_2026-12-05_00-04-33.869.xcdistributionlogs".
+2026-12-05 00:04:50.041 xcodebuild[3757:14543] Starting upload
+warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+
+Uploaded Chalet
+** EXPORT SUCCEEDED **
+
+UPLOADED build 202612050002
+Sat Dec  5 00:06:08 UTC 2026
