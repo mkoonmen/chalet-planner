@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archives the app, signs it with Apple's cloud signing through the API key, and uploads it to App Store Connect.
+# Archives the app unsigned, then signs it with Apple's cloud signing through the API key and uploads it to App Store Connect.
 set -o pipefail
 mkdir -p build
 KEY=~/private_keys/AuthKey_$ASC_KEY_ID.p8
@@ -7,8 +7,11 @@ AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKey
 BUILD=$(date -u +%Y%m%d%H%M)
 echo "build number $BUILD" >> ship.txt
 xcodebuild archive -project Chalet.xcodeproj -scheme Chalet -configuration Release -destination "generic/platform=iOS" \
-  -archivePath build/Chalet.xcarchive DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$BUILD \
-  "${AUTH[@]}" > build/archive.log 2>&1
+  -archivePath build/Chalet.xcarchive DEVELOPMENT_TEAM=$TEAM_ID CURRENT_PROJECT_VERSION=$BUILD \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build/archive.log 2>&1
+# The archive is left unsigned on purpose: signing it here made Xcode create a new development certificate on
+# every fresh cloud machine until the Apple account hit its certificate limit. The export step below signs it
+# with Apple's cloud-managed distribution certificate instead, which needs no certificate on this machine.
 a=$?
 grep -E "error:|\*\* ARCHIVE|provisioning|certificate|No profiles|signing" build/archive.log | sort -u | head -60 >> ship.txt
 if [ $a -ne 0 ]; then echo "ARCHIVE FAILED" >> ship.txt; tail -40 build/archive.log >> ship.txt; exit 1; fi
