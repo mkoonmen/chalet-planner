@@ -46,12 +46,12 @@ enum Plan {
         Room(key: "living", name: "Living room", size: "14′ 10″ × 10′ 9½″", x: 104, z: 117, view: "living"),
         Room(key: "dining", name: "Dining", size: "8′ 0½″ × 8′ 4″", x: 75, z: 31, view: "dining"),
         Room(key: "kitchen", name: "Kitchen", size: "5′ 1″ × 6′ 3″", x: 154, z: 62, view: "kitchen"),
-        Room(key: "closet", name: "Closet", size: "2′ 2″ × 5′ 8″", x: 13, z: 31)
+        Room(key: "closet", name: "Closet", size: "2′ 2″ × 5′ 8″", x: 13, z: 60)
     ]
     static let roomsLoft: [Room] = [
         Room(key: "bedroom", name: "Bedroom", size: "10′ 6½″ × 11′ 0½″", x: 66, z: 99, view: "bed"),
         Room(key: "bath", name: "Bath", size: "4′ 11″ × 8′ 8″", x: 181, z: 52),
-        Room(key: "loft closet", name: "Closet", size: "2′ 0½″ × 5′ 10″", x: 139, z: 35)
+        Room(key: "loft closet", name: "Closet", size: "2′ 0½″ × 5′ 10″", x: 139, z: 22)
     ]
     static func rooms(_ f: Floor) -> [Room] { f == .main ? roomsMain : roomsLoft }
 
