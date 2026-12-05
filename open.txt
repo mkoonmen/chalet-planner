@@ -1,0 +1,5 @@
+bedroom 51%
+closet 36%
+dining 50%
+kitchen 100%
+living 65%

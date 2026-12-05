@@ -1,0 +1,2 @@
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/MeshLibrary.swift:128:44: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/MeshLibrary.swift:140:44: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'

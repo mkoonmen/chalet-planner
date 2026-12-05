@@ -1,0 +1,27 @@
+	 Executed 24 tests, with 0 failures (0 unexpected) in 2.427 (2.439) seconds
+	 Executed 24 tests, with 0 failures (0 unexpected) in 2.427 (2.440) seconds
+	 Executed 24 tests, with 0 failures (0 unexpected) in 2.427 (2.441) seconds
+Test Case '-[ChaletTests.RulesTests testApprovedLayoutBumps]' passed (0.010 seconds).
+Test Case '-[ChaletTests.RulesTests testBlockedPathIsMeasured]' passed (0.008 seconds).
+Test Case '-[ChaletTests.RulesTests testCordsAndLoads]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RulesTests testDoorSwingAndLandingAreCaught]' passed (0.018 seconds).
+Test Case '-[ChaletTests.RulesTests testFitCheckOnTheApprovedLayout]' passed (0.036 seconds).
+Test Case '-[ChaletTests.RulesTests testFixWhatICan]' passed (1.689 seconds).
+Test Case '-[ChaletTests.RulesTests testFloorPlanPDF]' passed (0.083 seconds).
+Test Case '-[ChaletTests.RulesTests testGettingThingsIn]' passed (0.038 seconds).
+Test Case '-[ChaletTests.RulesTests testKeepsTheTVInView]' passed (0.263 seconds).
+Test Case '-[ChaletTests.RulesTests testLayoutIdeas]' passed (0.059 seconds).
+Test Case '-[ChaletTests.RulesTests testLoftHeadroomSlopes]' passed (0.001 seconds).
+Test Case '-[ChaletTests.RulesTests testModelLoads]' passed (0.008 seconds).
+Test Case '-[ChaletTests.RulesTests testMoveInOrder]' passed (0.015 seconds).
+Test Case '-[ChaletTests.RulesTests testOneFixMovesOneThing]' passed (0.112 seconds).
+Test Case '-[ChaletTests.RulesTests testOpenFloorPerRoom]' passed (0.019 seconds).
+Test Case '-[ChaletTests.RulesTests testRoomBehindChairs]' passed (0.015 seconds).
+Test Case '-[ChaletTests.RulesTests testRoomsAndPathWidths]' passed (0.012 seconds).
+Test Case '-[ChaletTests.RulesTests testRotationFootprint]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RulesTests testSavedFileRoundTrip]' passed (0.009 seconds).
+Test Case '-[ChaletTests.RulesTests testSnapPullsPieceToWall]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RulesTests testSunIsSouthAtNoonInWinter]' passed (0.002 seconds).
+Test Case '-[ChaletTests.RulesTests testTableBringsItsChairs]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RulesTests testUpgradeFromFirstVersion]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RulesTests testUpgradeTucksChairs]' passed (0.005 seconds).
