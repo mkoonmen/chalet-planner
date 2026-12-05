@@ -381,4 +381,22 @@ final class RulesTests: XCTestCase {
         XCTAssertLessThan(a.openFloor["bedroom"] ?? 1, 0.75)
         try? (a.openFloor.map { "\($0.key) \(Int($0.value * 100))%" }.sorted().joined(separator: "\n") + "\n").write(toFile: "/tmp/chalet-open.txt", atomically: true, encoding: .utf8)
     }
+
+    func testAcceptedIssues() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        var layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        let all = FitCheck.run(layout, rules: rules)
+        let id = try XCTUnwrap(all.issue("closet-main")?.id)
+        layout.accepted = [id]
+        let shown = all.without(Set(layout.accepted ?? []))
+        XCTAssertNil(shown.issue(id))
+        XCTAssertEqual(shown.problems, all.problems - 1)
+        // "Fix what I can" leaves an accepted issue alone and doesn't report it as left over
+        let r = Fixer.fixAll(layout, rules: rules, skip: [id])
+        XCTAssertFalse(r.left.contains(id))
+        XCTAssertEqual(r.layout.piece("bar"), layout.piece("bar"))
+        // saved layouts without the field still load
+        let data = try JSONEncoder().encode(Layout(id: "x", name: "x", pieces: [], outlets: []))
+        XCTAssertNil(try JSONDecoder().decode(Layout.self, from: data).accepted)
+    }
 }

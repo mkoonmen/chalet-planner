@@ -215,10 +215,10 @@ enum Fixer {
     }
 
     /// Fixes everything it sensibly can, small nudges first. Returns the new layout, what moved, and the issues it had to leave.
-    static func fixAll(_ l: Layout, rules: Rules, limit: Int = 16) -> (layout: Layout, moves: [Move], left: [String]) {
+    static func fixAll(_ l: Layout, rules: Rules, limit: Int = 16, skip: Set<String> = []) -> (layout: Layout, moves: [Move], left: [String]) {
         var cur = l
         var moves: [Move] = []
-        var failed = Set<String>()
+        var failed = skip
         for _ in 0..<limit {
             let rep = FitCheck.run(cur, rules: rules)
             // ties go in a fixed order: by where the piece is in the list, then by route
@@ -244,6 +244,6 @@ enum Fixer {
             }
         }
         let after = FitCheck.run(cur, rules: rules)
-        return (cur, moves, after.issues.filter { $0.level != .note }.map(\.id))
+        return (cur, moves, after.issues.filter { $0.level != .note && !skip.contains($0.id) }.map(\.id))
     }
 }

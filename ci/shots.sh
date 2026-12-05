@@ -66,6 +66,7 @@ HINTS=NO shot 23a-hints -view living -sun 15:00
 shot 23b-pieces -view planMain -sheet pieces
 shot 23h-movein -view planMain -sheet movein
 shot 23i-room-labels-loft -view planLoft -sun 13:00
+shot 23j-tv-selected -view planMain -select tv
 shot 23c-ideas -view planMain -sheet layouts
 shot 23d-idea-both-main -idea both -view planMain
 shot 23e-idea-both-loft -view planLoft

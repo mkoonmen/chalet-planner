@@ -305,6 +305,12 @@ struct FitReport: Equatable {
     var problems: Int { issues.filter { $0.level == .problem }.count }
     var warnings: Int { issues.filter { $0.level == .warning }.count }
     func issue(_ id: String) -> FitIssue? { issues.first { $0.id == id } }
+    /// The same report without the issues the user accepted.
+    func without(_ accepted: Set<String>) -> FitReport {
+        var r = self
+        r.issues.removeAll { accepted.contains($0.id) }
+        return r
+    }
     /// One number for "how much is wrong": lets a fix be judged on whether it made things better overall.
     var cost: Double {
         var total = 0.0

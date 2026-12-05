@@ -231,6 +231,15 @@ final class PlannerStore: ObservableObject {
     /// The name of the piece just removed, for the "Removed · Undo" banner.
     @Published var removedName: String?
 
+    func accept(_ issueID: String, _ on: Bool) {
+        update { l in
+            var a = l.accepted ?? []
+            a.removeAll { $0 == issueID }
+            if on { a.append(issueID) }
+            l.accepted = a.isEmpty ? nil : a
+        }
+    }
+
     func remove(_ id: String) {
         removedName = current.piece(id)?.name
         update { $0.pieces.removeAll { $0.id == id } }

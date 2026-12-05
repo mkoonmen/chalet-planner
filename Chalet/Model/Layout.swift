@@ -114,6 +114,8 @@ struct Layout: Codable, Identifiable, Equatable {
     /// Clear width of the front door opening and of the stairs, once measured (defaults: 33″ and 30″).
     var doorWidth: Double?
     var stairWidth: Double?
+    /// Fit-check items the user has said they're fine with (by issue id). They stay listed but don't count.
+    var accepted: [String]?
 
     func piece(_ id: String) -> Piece? { pieces.first { $0.id == id } }
     func outlet(_ id: String) -> Outlet? { outlets.first { $0.id == id } }

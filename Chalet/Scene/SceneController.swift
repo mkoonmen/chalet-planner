@@ -54,7 +54,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var overlay: [OverlayItem] = []
     @Published var viewID = "outside"
     @Published var loftVisible = true
-    @Published var outletsVisible = true
+    /// Outlets and cords are hidden until asked for (the Outlets sheet, the More menu, or selecting something that
+    /// plugs in, which shows just its own cord and outlet), so they don't cover the furniture.
+    @Published var outletsVisible = UserDefaults.standard.bool(forKey: "outletsVisible")
+    /// The outlet the selected piece plugs into, shown even when outlets are hidden.
+    private var focusOutlet: String? {
+        guard let id = store.selection?.pieceID, let p = layout.piece(id), p.watts > 0 else { return store.selection?.outletID }
+        return store.rules.cord(p, in: layout)?.outlet.id
+    }
     @Published var measuring = false
     @Published var measureText = ""
     @Published var arMode: ARMode = .off
@@ -70,6 +77,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var walkFloor: Floor = .main
     @Published var fitVisible = false
     @Published var fit = FitReport()
+    /// Everything the check found, including what's been accepted (`fit` leaves those out).
+    @Published var fitAll = FitReport()
     /// True while a one-tap fix is being worked out.
     @Published var fixing = false
     /// A sheet one sheet asks to open after it closes (the planner view picks it up).
@@ -229,6 +238,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private var layout: Layout { store.current }
 
     func sync(force: Bool = false) {
+        refreshVisibility()
         guard let lib else { return }
         let l = layout
         var seen = Set<String>()
@@ -362,7 +372,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             place(rise, from: SIMD3(ex, y, ez), to: SIMD3(ex, floorY(p.floor) + o.h - 1.5, ez), thick: 0.5)
             flat.model?.materials = [unlit(color)]
             rise.model?.materials = [unlit(color)]
-            let show = outletsVisible && (p.floor == .main || loftVisible) && arMode == .off
+            let show = (outletsVisible || store.selection == .piece(p.id)) && (p.floor == .main || loftVisible) && arMode == .off
             flat.isEnabled = show
             rise.isEnabled = show
         }
@@ -449,6 +459,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     func setOutletsVisible(_ on: Bool) {
         outletsVisible = on
+        UserDefaults.standard.set(on, forKey: "outletsVisible")
         refreshVisibility()
         sync()
     }
@@ -464,8 +475,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         siteBuild.isEnabled = !inAR
         sitePivot.isEnabled = !inAR
         arFloor?.isEnabled = inAR && arMode != .dollhouse
-        outletsRoot.isEnabled = outletsVisible
-        for (_, e) in outletNodes { e.isEnabled = outletsVisible && !inAR }
+        outletsRoot.isEnabled = true
+        let focus = focusOutlet
+        for (id, e) in outletNodes { e.isEnabled = (outletsVisible || id == focus) && !inAR }
         if let decor = mainLevel.children.first(where: { $0.name == "decor_main" }) { decor.isEnabled = arMode != .piece }
         if let decor = loftLevel.children.first(where: { $0.name == "decor_loft" }) { decor.isEnabled = arMode != .piece }
         if inAR && arWalls && arMode == .fullSize {
@@ -527,9 +539,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         guard loaded else { return }
         var items: [OverlayItem] = []
         let l = layout
-        if outletsVisible && arMode == .off && (cam.plan || cam.lookAround || store.selection?.outletID != nil) {
+        let focus = focusOutlet
+        if (outletsVisible || focus != nil) && arMode == .off && (cam.plan || cam.lookAround || store.selection?.outletID != nil) {
             let loads = store.rules.loads(l)
-            for o in l.outlets where o.floor == .main || loftVisible {
+            for o in l.outlets where (o.floor == .main || loftVisible) && (outletsVisible || o.id == focus) {
                 let p = SIMD3(o.x + o.nx * 4, floorY(o.floor) + o.h + 7, o.z + o.nz * 4)
                 guard let s = screen(p) else { continue }
                 items.append(OverlayItem(id: "o:" + o.id, kind: .outlet, point: s, outletKind: o.kind,
@@ -1086,7 +1099,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     func refreshFit() {
-        fit = FitCheck.run(layout, rules: store.rules)
+        fitAll = FitCheck.run(layout, rules: store.rules)
+        fit = fitAll.without(Set(layout.accepted ?? []))
         routeNodes.forEach { $0.removeFromParent() }
         routeNodes = []
         guard fitVisible else { return }
@@ -1126,7 +1140,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                     left = [issueID]
                 }
             } else {
-                let r = Fixer.fixAll(before, rules: rules)
+                let r = Fixer.fixAll(before, rules: rules, skip: Set(before.accepted ?? []))
                 after = r.layout
                 notes = r.moves.map(\.note)
                 left = r.left

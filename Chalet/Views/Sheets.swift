@@ -542,11 +542,32 @@ struct FitSheet: View {
                 }
                 if !found.isEmpty {
                     Section("Found") {
+                        Text("Swipe left on anything you've decided is fine as it is.").font(.caption).foregroundStyle(.secondary)
                         ForEach(found) { iss in
                             IssueRow(issue: iss, fixing: scene.fixing, onFix: scene.canFix(iss) ? { scene.runFix(iss.id) } : nil)
                                 .contentShape(Rectangle())
                                 .onTapGesture { show(iss) }
+                                .swipeActions(edge: .trailing) {
+                                    Button { store.accept(iss.id, true); scene.refreshFit() } label: { Label("I'm fine with this", systemImage: "hand.thumbsup") }.tint(.gray)
+                                }
+                                .contextMenu {
+                                    Button { store.accept(iss.id, true); scene.refreshFit() } label: { Label("I'm fine with this", systemImage: "hand.thumbsup") }
+                                }
                         }
+                    }
+                }
+                let accepted = scene.fitAll.issues.filter { (store.current.accepted ?? []).contains($0.id) }
+                if !accepted.isEmpty {
+                    Section {
+                        ForEach(accepted) { iss in
+                            HStack {
+                                Text(iss.title).font(.subheadline).foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Restore") { store.accept(iss.id, false); scene.refreshFit() }.font(.footnote.weight(.semibold))
+                            }
+                        }
+                    } header: { Text("Accepted (\(accepted.count))") } footer: {
+                        Text("Things you've said you're fine with. They don't count toward the badge, and Fix what I can leaves them alone.")
                     }
                 }
                 Section {
