@@ -81,6 +81,39 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var fitAll = FitReport()
     /// True while a one-tap fix is being worked out.
     @Published var fixing = false
+    /// "Rearrange": working on a new layout, and what the last one did.
+    @Published var rearranging = false
+    @Published var rearrangeNote = ""
+    private var rearrangeSeed = UInt64(Date().timeIntervalSince1970)
+
+    /// Lays out the floor being looked at in a new way (one undo step).
+    func rearrange(_ floor: Floor? = nil) {
+        guard !rearranging else { return }
+        let f = floor ?? activeFloor
+        rearranging = true
+        rearrangeNote = ""
+        rearrangeSeed &+= 7919
+        let before = layout, rules = store.rules, seed = rearrangeSeed
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let r = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed)
+            await MainActor.run {
+                guard let self else { return }
+                self.rearranging = false
+                guard self.layout.pieces == before.pieces else { return }
+                guard let r else {
+                    self.rearrangeNote = "Couldn't find another arrangement that fits. Try again."
+                    return
+                }
+                self.store.applyPieces(r.layout.pieces)
+                let p = r.report.problems
+                self.rearrangeNote = "New \(f == .loft ? "loft" : "main floor") layout · \(p == 0 ? "everything fits" : "\(p) thing\(p == 1 ? "" : "s") to check")"
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                self.sync()
+                self.refreshFit()
+            }
+        }
+    }
+
     /// A sheet one sheet asks to open after it closes (the planner view picks it up).
     @Published var requestSheet: SheetKind?
     /// What the last fix did (or why it couldn't), shown in the fit check.
@@ -1381,6 +1414,13 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             sync()
         }
         if args.contains("-fixall") { runFix(nil) }
+        if let f = value("-rearrange") {
+            if let r = Rearranger.rearrange(layout, floor: f == "loft" ? .loft : .main, rules: store.rules, seed: 42) {
+                store.applyPieces(r.layout.pieces)
+                rearrangeNote = "New \(f == "loft" ? "loft" : "main floor") layout · \(r.report.problems) to check"
+                sync()
+            }
+        }
         if let id = value("-idea"), let idea = LayoutIdea.all.first(where: { $0.id == id }) {
             store.applyPieces(idea.applied(to: layout).pieces)
             sync()

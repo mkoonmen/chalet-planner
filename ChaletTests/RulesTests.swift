@@ -399,4 +399,34 @@ final class RulesTests: XCTestCase {
         let data = try JSONEncoder().encode(Layout(id: "x", name: "x", pieces: [], outlets: []))
         XCTAssertNil(try JSONDecoder().decode(Layout.self, from: data).accepted)
     }
+
+    func testRearrange() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let layout = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        var log: [String] = []
+        for floor in [Floor.main, Floor.loft] {
+            var made = 0
+            for seed in UInt64(1)...4 {
+                guard let r = Rearranger.rearrange(layout, floor: floor, rules: rules, seed: seed) else { log.append("\(floor) seed \(seed): none"); continue }
+                made += 1
+                let l = r.layout
+                log.append("\(floor) seed \(seed): moved \(r.moved), problems \(r.report.problems), warnings \(r.report.warnings): \(r.report.issues.filter { $0.level == .problem }.map(\.id))")
+                XCTAssertGreaterThan(r.moved, 2)
+                for p in l.pieces {
+                    let o = try XCTUnwrap(layout.piece(p.id))
+                    XCTAssertEqual(p.floor, o.floor)
+                    if p.floor != floor || p.kind == "wall" { XCTAssertEqual(p, o, "\(p.id) shouldn't move") ; continue }
+                    XCTAssertTrue(rules.clashes(p, in: l).isEmpty, "\(floor) \(seed) \(p.id) \(rules.clashes(p, in: l))")
+                    XCTAssertEqual(rules.room(p), rules.room(o), "\(p.id) left its room")
+                }
+                XCTAssertFalse(r.report.issues.contains { ["heat", "door", "landing", "head", "bump"].contains(Fixer.kind($0.id)) && $0.level == .problem }, "\(r.report.issues.map(\.id))")
+                if floor == .main {
+                    // the dining chairs still go with the table
+                    XCTAssertEqual(rules.followers(of: try XCTUnwrap(l.piece("table")), in: l).count, 6)
+                }
+            }
+            XCTAssertGreaterThanOrEqual(made, 2, "\(floor): \(log)")
+        }
+        try? (log.joined(separator: "\n") + "\n").write(toFile: "/tmp/chalet-rearrange.txt", atomically: true, encoding: .utf8)
+    }
 }

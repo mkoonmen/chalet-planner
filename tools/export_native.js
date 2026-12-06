@@ -70,7 +70,8 @@ function tree(g,x,z,h,kind){ var t=-3.5;
   if(kind==='pine'){ cyl(g,2.4,h*.25,x,t,z,0x3b2a1c,1.6,7); for(var k=0;k<3;k++){ cyl(g,h*(.24-k*.06),h*.36,x,t+h*(.18+k*.22),z,pick([0x0f2a12,0x143316,0x0c2410]),0,9); } return; }
   seg(g,[x,t,z],[x+rr(-6,6),t+h*.55,z+rr(-6,6)],h*.035,0x4a3726);
   var c=kind==='fall'?pick([0x7a3a12,0x8f5a14,0x6b4a1a,0x5c2a10]):pick([0x24451c,0x2c5222,0x1f3d18]);
-  for(var b=0;b<4;b++){ ball(g,h*rr(.2,.28),x+rr(-h*.15,h*.15),t+h*rr(.62,.82),z+rr(-h*.15,h*.15),c,1,.85,1); } }
+  var c2=kind==='fall'?pick([0x7a3a12,0x8f5a14,0x6b4a1a,0x5c2a10]):pick([0x24451c,0x2c5222,0x1f3d18]);
+  for(var b=0;b<6;b++){ var a=rr(0,6.28), r=h*rr(0,.18); ball(g,h*rr(.14,.21),x+Math.cos(a)*r,t+h*rr(.55,.9),z+Math.sin(a)*r,b%3?c:c2,1,rr(.7,.9),1); } }
 var ROW0=-7, ROW1=7;   // 15 units per row; the satellite view puts Apt 3 near the middle of a ~275 ft building
 function siteBuild(g){ // neighbours on both rows, building ends
   for(var k=ROW0;k<=ROW1;k++){ if(k!==0){ var a=new T.Group(); a.position.x=k*220; g.add(a); unitShell(a,k+20); }
@@ -142,13 +143,19 @@ function texId(t){ if(!t||!t.image){ return -1; } var img=t.image; if(timg.has(i
 /* surface classes the app turns into real materials */
 var WOODS={0x8a623b:1,0xa8743a:1,0x6b4a2e:1,0x3a2f25:1,0xd9c9a8:1,0x4a3320:1,0x3a2d22:1,0xb9773f:1,0x8f5a2a:1,0xcf9550:1,0xbb7f3c:1};
 var SOFT_UNITS={p_sofa:1,c_sofa3:1,c_love:1,c_arm:1,c_lsec:1,c_recliner:1,c_ottoman:1,c_beanbag:1};
-var GEN={fabric:1/7,wood:1/28,leather:1/9};   /* texture repeats per inch for surfaces that had no UVs */
+var GEN={fabric:1/7,wood:1/28,leather:1/9,siding:1/32,shingle:1/36,grass:1/60,asphalt:1/48,concrete:1/48,leaf:1/40,bark:1/24,paint:1/24};
+/* outside and wall surfaces by colour (see tools/make_site_textures.py for the textures each class gets) */
+var SURF={0xa3a986:'siding',0x2a2b2e:'shingle',0x4c7526:'grass',0x4f8a2c:'grass',0x3f9a30:'grass',0x46852b:'grass',0x3d3a22:'grass',
+  0x2b2c2f:'asphalt',0x1c1d20:'asphalt',0x8c8a85:'concrete',0x9a968c:'concrete',
+  0x0f2a12:'leaf',0x143316:'leaf',0x0c2410:'leaf',0x7a3a12:'leaf',0x8f5a14:'leaf',0x6b4a1a:'leaf',0x5c2a10:'leaf',0x24451c:'leaf',0x2c5222:'leaf',0x1f3d18:'leaf',0x355e26:'leaf',
+  0x3b2a1c:'bark',0x4a3726:'bark',0xa9adb2:'paint',0xf7f7f5:'paint'};   /* texture repeats per inch for surfaces that had no UVs */
 function clsOf(m,unitName){
   if(m.userData&&m.userData.cls){ return m.userData.cls; }
   if(m.map){ return m.map.cls||null; }
   if(m.isMeshBasicMaterial||(m.transparent&&m.opacity<1)||!m.color){ return null; }
   var hx=m.color.getHex();
   if(WOODS[hx]){ return 'wood'; }
+  if(SURF[hx]){ return SURF[hx]; }
   if(unitName&&SOFT_UNITS[unitName]&&m.isMeshLambertMaterial&&hx!==0x232427&&hx!==0x26282c){ return 'fabric'; }
   return null; }
 function matId(m,cls){ var c=m.color||new T.Color(1,1,1), info={k:m.isMeshBasicMaterial?'unlit':(m.isMeshPhongMaterial?'phong':'lambert'),c:[+c.r.toFixed(4),+c.g.toFixed(4),+c.b.toFixed(4)],o:+(m.opacity==null?1:m.opacity).toFixed(3),t:!!(m.transparent&&m.opacity<1),d:m.side===T.DoubleSide,sh:m.shininess||0,tx:texId(m.map)}; if(m.userData&&m.userData.metal){ info.mt=m.userData.metal; } if(cls){ info.cl=cls; }

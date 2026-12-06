@@ -20,6 +20,7 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
+if [ -f /tmp/chalet-rearrange.txt ]; then cp /tmp/chalet-rearrange.txt results/rearrange.txt; fi
 if [ -f /tmp/chalet-open.txt ]; then cp /tmp/chalet-open.txt results/open.txt; fi
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
 if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
@@ -49,7 +50,8 @@ shot 8-loft-room -view loft -sun 14:00
 shot 9-night -view outside -sun 19:30
 shot 10-dining -view dining -sun 12:30
 shot 11-bed -view bed -sun 11:00
-shot 12-close-sofa -view living -sun 15:00 -cam 112,52,214,34,20,172
+shot 12-close-sofa -view living -sun 15:00
+shot 12a-outside-close -view outside -sun 15:00 -cam 380,90,520,120,60,240 -cam 112,52,214,34,20,172
 shot 13-close-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
 shot 14-close-bed -view bed -sun 11:00 -cam 118,150,118,60,112,48
 shot 15-close-floor -view living -sun 14:00 -cam 150,30,150,120,0,190
@@ -72,6 +74,9 @@ shot 23d-idea-both-main -idea both -view planMain
 shot 23e-idea-both-loft -view planLoft
 shot 23f-idea-loft-3d -view loft -sun 14:00
 WAIT=25 shot 23g-reset -reset -view planMain
+WAIT=30 shot 23k-rearranged-main -rearrange main -view planMain
+WAIT=25 shot 23l-rearranged-loft -reset -rearrange loft -view planLoft
+WAIT=25 shot 23m-back -reset -view living -sun 15:00
 # one-tap fixes: the layout is saved, so the shots after this one show the fixed room
 WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
 shot 25-fixed-plan -view planMain

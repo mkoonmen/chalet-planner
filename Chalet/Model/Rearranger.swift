@@ -1,0 +1,233 @@
+import Foundation
+import simd
+
+/// "Rearrange": lays out one floor in a new way at the press of a button.
+///
+/// Every piece stays in the room it's in now. Pieces that stand with their back to a wall (the TV stand, the sofa,
+/// cabinets, the bed's headboard, the desk) go back against a wall or a built-in. The TV goes first; the sofa then
+/// faces it from a comfortable distance, the coffee table goes between them and the rug under it. Tables and desks
+/// bring their tucked-in chairs. Plants go last, along walls. Wall art stays where it hangs. Each attempt is checked
+/// with the full fit check; the best of several attempts is kept, and the one-tap fixer tidies it.
+enum Rearranger {
+    struct Result { let layout: Layout; let moved: Int; let report: FitReport }
+
+    /// A small seeded random generator, so a given press is repeatable in tests.
+    struct Rand {
+        var s: UInt64
+        mutating func next() -> Double {
+            s &+= 0x9E37_79B9_7F4A_7C15
+            var z = s
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return Double((z ^ (z >> 31)) >> 11) / Double(1 << 53)
+        }
+        mutating func range(_ a: Double, _ b: Double) -> Double { a + (b - a) * next() }
+    }
+
+    private static let dirs: [SIMD2<Double>] = [SIMD2(-1, 0), SIMD2(1, 0), SIMD2(0, -1), SIMD2(0, 1)]
+
+    /// World direction of a local vector for a piece turned `rot` degrees (same turn as `Rules.rects`).
+    static func world(_ v: SIMD2<Double>, rot: Double) -> SIMD2<Double> {
+        let a = rot * .pi / 180, c = cos(a), s = sin(a)
+        return SIMD2(v.x * c - v.y * s, v.x * s + v.y * c)
+    }
+
+    private static func dirIndex(_ v: SIMD2<Double>) -> Int {
+        abs(v.x) > abs(v.y) ? (v.x > 0 ? 1 : 0) : (v.y > 0 ? 3 : 2)
+    }
+
+    /// Which side of a piece is its back (local vector), judged from where it stands now: the side right up against a wall or a built-in.
+    static func back(of p: Piece, in l: Layout, rules: Rules) -> SIMD2<Double>? {
+        let walls = Set(Plan.sideNames(p.floor) + Plan.fixed(p.floor).map(\.name))
+        let gaps = rules.clearances(p, in: l)
+        guard let g = gaps.filter({ $0.dist < 3 && walls.contains($0.name) }).min(by: { $0.dist < $1.dist }) else { return nil }
+        let w = dirs[g.dir]
+        let local = world(w, rot: -p.rot)
+        return SIMD2(local.x.rounded(), local.y.rounded())
+    }
+
+    private enum Role: Int { case tv = 0, sofa, coffee, wall, group, free, rug, plant }
+
+    private static func role(_ p: Piece, back: SIMD2<Double>?, rules: Rules, l: Layout) -> Role {
+        let n = p.name.lowercased()
+        if p.kind == "rug" { return .rug }
+        if p.kind == "plant" { return .plant }
+        if FitCheck.isTV(p) && p.kind != "wall" { return .tv }
+        if FitCheck.isViewSeat(p) && !n.contains("arm") { return .sofa }
+        if n.contains("coffee") { return .coffee }
+        if Rules.isTop(p) && !rules.followers(of: p, in: l).isEmpty { return .group }
+        return back != nil ? .wall : .free
+    }
+
+    /// Rearranges one floor. Returns nil when no different arrangement that fits could be found.
+    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64, attempts: Int = 10) -> Result? {
+        var rng = Rand(s: seed)
+        let before = FitCheck.run(l, rules: rules, floors: [floor])
+        var best: (score: Double, layout: Layout, report: FitReport)?
+        for _ in 0..<attempts {
+            guard let cand = attempt(l, floor: floor, rules: rules, rng: &rng) else { continue }
+            let rep = FitCheck.run(cand, rules: rules, floors: [floor])
+            // nothing unsafe: no bumps, nothing on a heater, in the door swing, at the stairs or under the low ceiling
+            if rep.issues.contains(where: { i in ["bump", "heat", "door", "landing", "head"].contains(Fixer.kind(i.id)) && i.level == .problem }) { continue }
+            let change = displacement(l, cand, floor: floor)
+            if change < 14 { continue }   // not different enough to count as a new layout
+            let score = rep.cost + rng.range(0, 60)
+            if best == nil || score < best!.score { best = (score, cand, rep) }
+        }
+        guard var out = best?.layout else { return nil }
+        // tidy up with the fixer (it only ever nudges; skip what the user accepted)
+        let tidy = Fixer.fixAll(out, rules: rules, limit: 8, skip: Set(l.accepted ?? []))
+        if FitCheck.run(tidy.layout, rules: rules, floors: [floor]).cost <= FitCheck.run(out, rules: rules, floors: [floor]).cost { out = tidy.layout }
+        let report = FitCheck.run(out, rules: rules, floors: [floor])
+        _ = before
+        let moved = zip(l.pieces, out.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
+        return Result(layout: out, moved: moved, report: report)
+    }
+
+    /// Average distance the floor's pieces moved, in inches.
+    static func displacement(_ a: Layout, _ b: Layout, floor: Floor) -> Double {
+        var total = 0.0, n = 0
+        for p in a.pieces where p.floor == floor && p.kind != "wall" {
+            guard let q = b.piece(p.id) else { continue }
+            total += hypot(p.x - q.x, p.z - q.z) + (abs(p.rot - q.rot).truncatingRemainder(dividingBy: 360) > 1 ? 18 : 0)
+            n += 1
+        }
+        return n == 0 ? 0 : total / Double(n)
+    }
+
+    private static func attempt(_ l: Layout, floor: Floor, rules: Rules, rng: inout Rand) -> Layout? {
+        // who moves: everything on this floor except wall art, scale figures and tucked chairs (they ride with their table)
+        var followerOf: [String: String] = [:]
+        for p in l.pieces where p.floor == floor && Rules.isTop(p) {
+            for f in rules.followers(of: p, in: l) { followerOf[f] = p.id }
+        }
+        let leads = l.pieces.filter { $0.floor == floor && $0.kind != "wall" && $0.kind != "scale" && followerOf[$0.id] == nil }
+        let moving = Set(leads.map(\.id) + followerOf.keys)
+        var backs: [String: SIMD2<Double>] = [:]
+        for p in leads { if let b = back(of: p, in: l, rules: rules) { backs[p.id] = b } }
+        var rooms: [String: String] = [:]
+        for p in leads { rooms[p.id] = rules.room(p) }
+
+        // start from the floor with the moving pieces lifted out
+        var cur = l
+        cur.pieces.removeAll { moving.contains($0.id) }
+
+        let ordered = leads.sorted { a, b in
+            let ra = role(a, back: backs[a.id], rules: rules, l: l), rb = role(b, back: backs[b.id], rules: rules, l: l)
+            if ra != rb { return ra.rawValue < rb.rawValue }
+            return rules.hull(a).w * rules.hull(a).d > rules.hull(b).w * rules.hull(b).d
+        }
+        var tv: Piece?, sofa: Piece?, coffee: Piece?
+
+        for lead in ordered {
+            let r = role(lead, back: backs[lead.id], rules: rules, l: l)
+            let group = [lead] + l.pieces.filter { followerOf[$0.id] == lead.id }
+            var bestCand: (score: Double, pieces: [Piece])?
+            let zones = FitCheck.viewZones(cur, rules: rules, floor: floor)
+            let B = Plan.bound(floor)
+            var tries = 0
+            while tries < 420 {
+                tries += 1
+                let rotSteps = Double(Int(rng.range(0, 4)))
+                let newRot = (lead.rot + rotSteps * 90).truncatingRemainder(dividingBy: 360)
+                var p = lead
+                p.rot = newRot
+                p.x = rng.range(B.x0, B.x1)
+                p.z = rng.range(B.z0, B.z1)
+                // the rug and coffee table go where they belong instead of anywhere
+                if r == .coffee, let s = sofa, let t = tv {
+                    let a = rules.hull(s), b = rules.hull(t)
+                    p.x = (a.cx + b.cx) / 2 + rng.range(-8, 8)
+                    p.z = (a.cz + b.cz) / 2 + rng.range(-8, 8)
+                    p.rot = s.rot
+                }
+                if r == .rug, let c = coffee ?? sofa {
+                    let a = rules.hull(c)
+                    p.x = a.cx + rng.range(-6, 6)
+                    p.z = a.cz + rng.range(-6, 6)
+                    p.rot = (sofa?.rot ?? lead.rot)
+                }
+                rules.clamp(&p)
+                // pieces with a back slide until it touches a wall
+                if let bk = backs[lead.id] {
+                    let w = world(bk, rot: p.rot)
+                    let d = dirIndex(w)
+                    var probe = p
+                    for _ in 0..<2 {
+                        let h = rules.hull(probe)
+                        var gap = rules.clearances(probe, in: cur)[d].dist
+                        if gap > 200 { gap = [h.x0 - B.x0, B.x1 - h.x1, h.z0 - B.z0, B.z1 - h.z1][d] }
+                        let step = max(0, gap - 0.25)
+                        probe.x += dirs[d].x * step
+                        probe.z += dirs[d].y * step
+                    }
+                    p = probe
+                    let g = rules.clearances(p, in: cur)[d]
+                    let walls = Set(Plan.sideNames(floor) + Plan.fixed(floor).map(\.name))
+                    if g.dist > 1.5 || !walls.contains(g.name) { continue }
+                } else {
+                    _ = rules.snap(&p, in: cur)
+                }
+                p.x = (p.x * 2).rounded() / 2
+                p.z = (p.z * 2).rounded() / 2
+                // stays in its room
+                if rules.room(p) != rooms[lead.id] { continue }
+                // move the riders with it
+                let dRot = p.rot - lead.rot
+                var placed = [p]
+                for f in group.dropFirst() {
+                    var q = f
+                    let off = world(SIMD2(f.x - lead.x, f.z - lead.z), rot: dRot)
+                    q.x = p.x + off.x
+                    q.z = p.z + off.y
+                    q.rot = (f.rot + dRot + 360).truncatingRemainder(dividingBy: 360)
+                    placed.append(q)
+                }
+                var trial = cur
+                trial.pieces.append(contentsOf: placed)
+                if !placed.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) { continue }
+                // keep the walkway from the door and the chair room clear enough
+                var score = rng.range(0, 30)
+                let h = rules.hull(p)
+                switch r {
+                case .sofa:
+                    guard let t = tv else { break }
+                    let th = rules.hull(t)
+                    let front = -world(backs[lead.id] ?? SIMD2(0, -1), rot: p.rot)
+                    let to = SIMD2(th.cx - h.cx, th.cz - h.cz)
+                    let dist = simd_length(to)
+                    let facing = simd_dot(front, to / max(1, dist))
+                    if facing < 0.8 { continue }
+                    let gap = rectGap(h, th)
+                    if gap < 60 || gap > 160 { continue }
+                    score += abs(gap - 100) * 0.3
+                case .coffee, .rug:
+                    break
+                case .group:
+                    for rm in FitCheck.seatRooms(p, in: trial, rules: rules).values { score += max(0, 30 - rm.room) * 4 }
+                case .plant:
+                    if !Fixer.against(p, in: trial, rules: rules, wallsOnly: true) { score += 25 }
+                default:
+                    break
+                }
+                // fewer tight spots near the front door
+                let door = rectGap(h, Rect(x0: Places.insideDoor.x - 18, z0: Places.insideDoor.y - 18, x1: Places.insideDoor.x + 18, z1: Places.insideDoor.y + 18))
+                if floor == .main && door < 12 { score += 40 }
+                if bestCand == nil || score < bestCand!.score { bestCand = (score, placed) }
+                if tries > 160 && bestCand != nil { break }
+            }
+            guard let chosen = bestCand?.pieces else { return nil }
+            cur.pieces.append(contentsOf: chosen)
+            switch r {
+            case .tv: tv = chosen[0]
+            case .sofa: sofa = chosen[0]
+            case .coffee: coffee = chosen[0]
+            default: break
+            }
+        }
+        // put the pieces back in their original order so saved files and undo stay tidy
+        var out = l
+        for i in out.pieces.indices { if let q = cur.piece(out.pieces[i].id) { out.pieces[i] = q } }
+        return out
+    }
+}

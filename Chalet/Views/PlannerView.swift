@@ -61,6 +61,23 @@ struct PlannerView: View {
                     if scene.measuring { MeasureBanner(scene: scene) }
                     if scene.fitVisible && store.selection == nil { FitBanner(scene: scene, sheet: $sheet) }
                     if scene.dragging { DragBanner(scene: scene) }
+                    if scene.rearranging || !scene.rearrangeNote.isEmpty {
+                        HStack(spacing: 10) {
+                            if scene.rearranging { ProgressView() } else { Image(systemName: "shuffle").foregroundStyle(.secondary) }
+                            Text(scene.rearranging ? "Trying layouts…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(2)
+                            Spacer()
+                            if !scene.rearranging {
+                                Button("Undo") { store.undo(); scene.rearrangeNote = ""; scene.sync(); scene.refreshFit() }
+                                    .font(.subheadline.weight(.bold)).buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+                                Button("Again") { scene.rearrange() }
+                                    .font(.subheadline.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .glassEffect(.regular, in: .capsule)
+                        .padding(.horizontal, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                     if let name = store.removedName {
                         HStack(spacing: 10) {
                             Image(systemName: "trash").foregroundStyle(.secondary)
@@ -239,8 +256,12 @@ struct Toolbar: View {
             tool("checkmark.seal.fill", "Check", badge: scene.fit.problems) { sheet = .fit }
             tool("figure.walk", "Walk") { scene.startWalk(scene.activeFloor) }
             tool("arkit", "AR") { sheet = .ar }
-            tool("cart.fill", "Shop") { sheet = .shop }
+            tool("shuffle", "Rearrange") { scene.rearrange() }
             Menu {
+                Button { sheet = .shop } label: { Label("Shopping list", systemImage: "cart.fill") }
+                Button { scene.rearrange(.main) } label: { Label("Rearrange the main floor", systemImage: "shuffle") }
+                Button { scene.rearrange(.loft) } label: { Label("Rearrange the loft", systemImage: "shuffle") }
+                Divider()
                 Button { sheet = .movein } label: { Label("Move-in day", systemImage: "shippingbox.fill") }
                 Button { sheet = .pieces } label: { Label("Furniture list", systemImage: "list.bullet") }
                 Button { sheet = .layouts } label: { Label("Layouts & ideas", systemImage: "square.stack.3d.up") }

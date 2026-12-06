@@ -20,7 +20,8 @@ final class MeshLibrary {
     private var surfaces: [String: TextureResource] = [:]
     private var shadowMat: RealityKit.Material?
     /// Surface classes that carry a normal map (their meshes need tangents).
-    private static let bumpy: Set<String> = ["fabric", "rug", "leather", "wood", "carpet", "tile"]
+    private static let bumpy: Set<String> = ["fabric", "rug", "leather", "wood", "carpet", "tile",
+                                             "siding", "shingle", "grass", "asphalt", "leaf", "bark", "paint"]
 
     init(manifest: Manifest) throws {
         self.manifest = manifest
@@ -177,6 +178,12 @@ final class MeshLibrary {
         return e
     }
 
+    private func layered(_ pb: inout PhysicallyBasedMaterial, _ color: UIColor, _ albedo: String, _ normal: String?, rough: Float) {
+        pb.roughness = .init(floatLiteral: rough)
+        if let a = surface(albedo, .color) { pb.baseColor = .init(tint: color, texture: MeshLibrary.tex(a)) }
+        if let normal, let n = surface(normal, .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+    }
+
     static func tex(_ r: TextureResource) -> MaterialParameters.Texture {
         var t = MaterialParameters.Texture(r)
         t.sampler = repeatSampler
@@ -248,6 +255,19 @@ final class MeshLibrary {
             case "tile":
                 pb.roughness = .init(floatLiteral: 0.36)
                 if let n = surface("n_tile", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            // outside surfaces and painted walls: a near-white colour layer times the material's own colour, plus relief
+            case "siding": layered(&pb, color, "a_siding", "n_siding", rough: 0.55)
+            case "shingle": layered(&pb, color, "a_shingle", "n_shingle", rough: 0.92)
+            case "grass": layered(&pb, color, "a_grass", "n_grass", rough: 1)
+            case "asphalt": layered(&pb, color, "a_asphalt", "n_asphalt", rough: 0.95)
+            case "concrete": layered(&pb, color, "a_concrete", nil, rough: 0.9)
+            case "leaf":
+                layered(&pb, color, "a_leaf", "n_leaf", rough: 0.75)
+                pb.sheen = .init(tint: UIColor(white: 0.12, alpha: 1))
+            case "bark": layered(&pb, color, "a_bark", "n_bark", rough: 0.95)
+            case "paint":
+                pb.roughness = .init(floatLiteral: 0.78)
+                if let n = surface("n_paint", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
             default:
                 break
             }
