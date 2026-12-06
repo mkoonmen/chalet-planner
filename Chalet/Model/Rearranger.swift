@@ -107,7 +107,7 @@ enum Rearranger {
         var backs: [String: SIMD2<Double>] = [:]
         for p in leads { if let b = back(of: p, in: l, rules: rules) { backs[p.id] = b } }
         var rooms: [String: String] = [:]
-        for p in leads { rooms[p.id] = rules.room(p) }
+        for p in l.pieces where moving.contains(p.id) { rooms[p.id] = rules.room(p) }
 
         // start from the floor with the moving pieces lifted out
         var cur = l
@@ -189,6 +189,7 @@ enum Rearranger {
                     q.rot = (f.rot + dRot + 360).truncatingRemainder(dividingBy: 360)
                     placed.append(q)
                 }
+                if placed.dropFirst().contains(where: { rules.room($0) != rooms[$0.id] }) { continue }
                 var trial = cur
                 trial.pieces.append(contentsOf: placed)
                 if !placed.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) { continue }
