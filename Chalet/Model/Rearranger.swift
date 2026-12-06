@@ -46,7 +46,7 @@ enum Rearranger {
         return SIMD2(local.x.rounded(), local.y.rounded())
     }
 
-    private enum Role: Int { case tv = 0, sofa, coffee, wall, group, free, rug, plant }
+    private enum Role: Int { case sofa = 0, tv, coffee, wall, group, free, rug, plant }
 
     private static func role(_ p: Piece, back: SIMD2<Double>?, rules: Rules, l: Layout) -> Role {
         let n = p.name.lowercased()
@@ -76,8 +76,9 @@ enum Rearranger {
         }
         guard var out = best?.layout else { return nil }
         // tidy up with the fixer (it only ever nudges; skip what the user accepted)
-        let tidy = Fixer.fixAll(out, rules: rules, limit: 8, skip: Set(l.accepted ?? []))
-        if FitCheck.run(tidy.layout, rules: rules, floors: [floor]).cost <= FitCheck.run(out, rules: rules, floors: [floor]).cost { out = tidy.layout }
+        var tidy = Fixer.fixAll(out, rules: rules, limit: 8, skip: Set(l.accepted ?? [])).layout
+        for i in tidy.pieces.indices where tidy.pieces[i].floor != floor { tidy.pieces[i] = out.pieces[i] }   // only this floor changes
+        if FitCheck.run(tidy, rules: rules, floors: [floor]).cost <= FitCheck.run(out, rules: rules, floors: [floor]).cost { out = tidy }
         let report = FitCheck.run(out, rules: rules, floors: [floor])
         _ = before
         let moved = zip(l.pieces, out.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
@@ -132,10 +133,15 @@ enum Rearranger {
                 let newRot = (lead.rot + rotSteps * 90).truncatingRemainder(dividingBy: 360)
                 var p = lead
                 p.rot = newRot
-                p.x = rng.range(B.x0, B.x1)
-                p.z = rng.range(B.z0, B.z1)
+                // a random spot inside its own room
+                var spots = 0
+                repeat {
+                    p.x = rng.range(B.x0, B.x1)
+                    p.z = rng.range(B.z0, B.z1)
+                    spots += 1
+                } while Plan.room(floor, x: p.x, z: p.z) != rooms[lead.id] && spots < 60
                 // the rug and coffee table go where they belong instead of anywhere
-                if r == .coffee, let s = sofa, let t = tv {
+                if r == .coffee, let s = sofa, let t = tv ?? cur.pieces.first(where: { FitCheck.isTV($0) && $0.floor == floor }) {
                     let a = rules.hull(s), b = rules.hull(t)
                     p.x = (a.cx + b.cx) / 2 + rng.range(-8, 8)
                     p.z = (a.cz + b.cz) / 2 + rng.range(-8, 8)
@@ -190,17 +196,17 @@ enum Rearranger {
                 var score = rng.range(0, 30)
                 let h = rules.hull(p)
                 switch r {
-                case .sofa:
-                    guard let t = tv else { break }
-                    let th = rules.hull(t)
+                case .tv:
+                    // the TV faces the sofa from a comfortable distance
+                    guard let s = sofa else { break }
+                    let sh = rules.hull(s)
                     let front = -world(backs[lead.id] ?? SIMD2(0, -1), rot: p.rot)
-                    let to = SIMD2(th.cx - h.cx, th.cz - h.cz)
-                    let dist = simd_length(to)
-                    let facing = simd_dot(front, to / max(1, dist))
-                    if facing < 0.8 { continue }
-                    let gap = rectGap(h, th)
-                    if gap < 60 || gap > 160 { continue }
-                    score += abs(gap - 100) * 0.3
+                    let to = SIMD2(sh.cx - h.cx, sh.cz - h.cz)
+                    let facing = simd_dot(front, to / max(1, simd_length(to)))
+                    if facing < 0.6 { continue }
+                    let gap = rectGap(h, sh)
+                    if gap < 54 || gap > 170 { continue }
+                    score += abs(gap - 96) * 0.3 + (1 - facing) * 60
                 case .coffee, .rug:
                     break
                 case .group:
@@ -215,6 +221,14 @@ enum Rearranger {
                 if floor == .main && door < 12 { score += 40 }
                 if bestCand == nil || score < bestCand!.score { bestCand = (score, placed) }
                 if tries > 160 && bestCand != nil { break }
+            }
+            // nowhere new works: it keeps its spot if that still fits around what's been placed
+            if bestCand == nil {
+                var trial = cur
+                trial.pieces.append(contentsOf: group)
+                if group.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) {
+                    bestCand = (0, group)
+                }
             }
             guard let chosen = bestCand?.pieces else { return nil }
             cur.pieces.append(contentsOf: chosen)
