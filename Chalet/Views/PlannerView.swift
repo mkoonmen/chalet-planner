@@ -31,7 +31,7 @@ struct PlannerView: View {
     @State private var showSun = false
     @State private var cardExpanded = false
     @State private var share: ShareItem?
-    @AppStorage("tipsSeen4") private var tipsSeen = false
+    @AppStorage("tipsSeen5") private var tipsSeen = false
     @AppStorage("gesturesSeen") private var gesturesSeen = false
     private var hideHints: Bool { ProcessInfo.processInfo.arguments.contains("-noHints") }
 
