@@ -94,19 +94,34 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         rearrangeNote = ""
         rearrangeSeed &+= 7919
         let before = layout, rules = store.rules, seed = rearrangeSeed
+        let start = Date()
+        appLog.info("rearrange: start \(f.rawValue, privacy: .public) seed \(seed, privacy: .public) pieces \(before.pieces.count, privacy: .public)")
         Task.detached(priority: .userInitiated) { [weak self] in
-            let r = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed)
+            // a few rounds with different seeds before giving up
+            var r: Rearranger.Result?
+            for k in 0..<3 where r == nil {
+                r = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed &+ UInt64(k) &* 104_729)
+            }
+            let result = r
             await MainActor.run {
                 guard let self else { return }
                 self.rearranging = false
-                guard self.layout.pieces == before.pieces else { return }
-                guard let r else {
-                    self.rearrangeNote = "Couldn't find another arrangement that fits. Try again."
+                let secs = Date().timeIntervalSince(start)
+                guard let result else {
+                    appLog.info("rearrange: none after \(secs, privacy: .public)s")
+                    self.rearrangeNote = "Couldn't find another arrangement that fits this time. Tap Again."
                     return
                 }
-                self.store.applyPieces(r.layout.pieces)
-                let p = r.report.problems
-                self.rearrangeNote = "New \(f == .loft ? "loft" : "main floor") layout · \(p == 0 ? "everything fits" : "\(p) thing\(p == 1 ? "" : "s") to check")"
+                // keep anything moved by hand while it was working; take the new spots for the rest
+                var pieces = self.layout.pieces
+                for i in pieces.indices {
+                    guard let old = before.piece(pieces[i].id), old == pieces[i], let new = result.layout.piece(pieces[i].id) else { continue }
+                    pieces[i] = new
+                }
+                self.store.applyPieces(pieces)
+                let p = result.report.problems
+                appLog.info("rearrange: applied, moved \(result.moved, privacy: .public), problems \(p, privacy: .public), \(secs, privacy: .public)s")
+                self.rearrangeNote = "New \(f == .loft ? "loft" : "main floor") layout · moved \(result.moved) · \(p == 0 ? "everything fits" : "\(p) to check")"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 self.sync()
                 self.refreshFit()
@@ -1414,6 +1429,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             sync()
         }
         if args.contains("-fixall") { runFix(nil) }
+        if let f = value("-press") {
+            // the real Rearrange button path, for the screenshot run
+            rearrange(f == "loft" ? .loft : .main)
+        }
         if let f = value("-rearrange") {
             if let r = Rearranger.rearrange(layout, floor: f == "loft" ? .loft : .main, rules: store.rules, seed: 42) {
                 store.applyPieces(r.layout.pieces)

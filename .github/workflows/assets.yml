@@ -1,0 +1,21 @@
+name: Real models
+on:
+  push:
+    branches: [assets]
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: List and fetch Poly Haven models
+        run: |
+          python3 ci/assets_list.py
+          if [ -f ci/assets_fetch.py ]; then pip install --quiet usd-core pygltflib && python3 ci/assets_fetch.py; fi
+      - name: Publish
+        run: |
+          cd results
+          git init -q && git checkout -q -b assets-results
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "assets $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" assets-results

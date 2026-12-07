@@ -76,6 +76,9 @@ shot 23f-idea-loft-3d -view loft -sun 14:00
 WAIT=25 shot 23g-reset -reset -view planMain
 WAIT=30 shot 23k-rearranged-main -rearrange main -view planMain
 WAIT=25 shot 23l-rearranged-loft -reset -rearrange loft -view planLoft
+WAIT=30 shot 23n-pressed-main -reset -press main -view planMain
+WAIT=30 shot 23o-pressed-again -press main -view planMain
+WAIT=30 shot 23p-pressed-loft -press loft -view planLoft
 WAIT=25 shot 23m-back -reset -view living -sun 15:00
 # one-tap fixes: the layout is saved, so the shots after this one show the fixed room
 WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
