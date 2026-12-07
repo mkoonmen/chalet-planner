@@ -1065,7 +1065,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     func applySiteOrientation() {
         let f = layout.frontFaces
         let north = f < 90 || f > 270
-        sitePivot.position = north ? SIMD3(210, 0, 0) : .zero
+        // turn about the middle of the building (its ridge runs along z = -151), so the building's footprint stays put
+        sitePivot.position = north ? SIMD3(210, 0, -302) : .zero
         sitePivot.orientation = simd_quatf(angle: north ? .pi : 0, axis: SIMD3(0, 1, 0))
     }
 

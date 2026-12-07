@@ -55,6 +55,9 @@ shot 12-close-sofa -view living -sun 15:00
 shot 12a-outside-close -view outside -sun 15:00 -cam 380,90,520,120,60,240
 shot 12b-plants -view living -sun 15:00 -cam 120,70,150,170,30,215
 shot 12c-woods -view outside -sun 15:00 -cam 300,60,900,-200,150,2200 -cam 112,52,214,34,20,172
+shot 12d-row-street -view outside -sun 14:00 -cam -900,66,1500,300,110,150
+shot 12e-row-end -view outside -sun 14:00 -cam -2300,80,1100,-1450,110,-100
+shot 12f-row-air -view outside -sun 14:00 -cam -1500,1500,2300,105,0,-150
 shot 13-close-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
 shot 14-close-bed -view bed -sun 11:00 -cam 118,150,118,60,112,48
 shot 15-close-floor -view living -sun 14:00 -cam 150,30,150,120,0,190

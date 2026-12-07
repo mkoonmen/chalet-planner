@@ -31,6 +31,15 @@ Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model o
 - **Share**: a dimensioned floor plan PDF of both floors with the piece list and fit check (`PlanPDF.swift`), or a picture of the current view.
 - **Picked products**: LIKIMIO Cal king bed, extendable marble dining table and tufted chairs, modelled from the listings' dimension drawings (builders in `tools/pieces.js`).
 
+
+### The building (tools/export_native.js → site_build)
+Matches the satellite and Street View: about 275 ft x 80 ft, 15 units per row, two rows back to back under one
+long low ridge down the middle (z = -151). Every third bay (CHALET_BAYS) is a two-story chalet like Michael's,
+paired front and back so the tall part runs the whole depth; the rest are one-story units with front-gabled entry
+bump-outs (mirrored so entries sit in pairs), white vinyl privacy fences, flue pipes, and gable ends with a storage
+bump-out and stovepipe. The surroundings (site_env) are traced at true scale; the app turns them about the middle
+of the building (210, 0, -302) when the front faces north.
+
 ## Files
 ```
 project.yml             XcodeGen spec (the .xcodeproj is generated, not committed)
