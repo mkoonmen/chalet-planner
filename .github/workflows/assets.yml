@@ -12,7 +12,19 @@ jobs:
       - name: List and fetch Poly Haven models
         run: |
           python3 ci/assets_list.py
-          if [ -f ci/assets_fetch.py ]; then pip install --quiet usd-core pygltflib && python3 ci/assets_fetch.py; fi
+          python3 ci/assets_fetch.py
+      - name: Blender
+        run: |
+          curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ
+          B=$PWD/blender-4.2.3-linux-x64/blender
+          mkdir -p results/real
+          for m in $(python3 -c "import json;print(' '.join(json.load(open('work/list.json'))['models']))"); do
+            [ -f work/$m/$m.gltf ] && $B -b --python ci/blender_assets.py -- model work/$m/$m.gltf $PWD/results/real/$m.usdz > results/real/$m.log 2>&1 || echo "model $m failed"
+          done
+          for m in $(python3 -c "import json;print(' '.join(json.load(open('work/list.json'))['impostors']))"); do
+            [ -f work/$m/$m.gltf ] && timeout 900 $B -b --python ci/blender_assets.py -- impostor work/$m/$m.gltf $PWD/results/real/$m.png > results/real/$m.log 2>&1 || echo "impostor $m failed"
+          done
+          ls -la results/real
       - name: Publish
         run: |
           cd results
