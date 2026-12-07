@@ -452,7 +452,10 @@ final class RulesTests: XCTestCase {
                     log.append("\(name) \(floor) #\(press): moved \(got.moved), problems \(got.report.problems), \(String(format: "%.1f", secs))s")
                     XCTAssertGreaterThan(got.moved, 0, "\(name) \(floor) #\(press)")
                     XCTAssertLessThan(secs, 8, "\(name) \(floor) #\(press) too slow")
-                    for p in got.layout.pieces where p.floor == floor { XCTAssertTrue(rules.clashes(p, in: got.layout).isEmpty, "\(name) \(p.id)") }
+                    let was = Rearranger.clashCount(cur, floor: floor, rules: rules), now = Rearranger.clashCount(got.layout, floor: floor, rules: rules)
+                    log[log.count - 1] += ", overlaps \(was)→\(now)"
+                    XCTAssertLessThanOrEqual(now, was, "\(name) \(floor) #\(press) made overlaps")
+                    if name != "messy" { XCTAssertEqual(now, 0, "\(name) \(floor) #\(press) overlaps") }
                     cur = got.layout
                 }
             }

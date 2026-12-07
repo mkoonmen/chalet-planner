@@ -74,9 +74,10 @@ enum Rearranger {
                 if tried > 0 && Date().timeIntervalSince(start) > budget * (relaxed ? 2 : 1) { break }
                 tried += 1
                 guard let cand = attempt(l, floor: floor, rules: rules, rng: &rng, relaxed: relaxed) else { continue }
-                if cand.pieces.contains(where: { $0.floor == floor && !rules.clashes($0, in: cand).isEmpty }) { continue }
                 let rep = FitCheck.run(cand, rules: rules, floors: [floor])
                 var score = rep.cost + rng.range(0, 60)
+                // overlapping pieces count hardest of all (more than there were to begin with is never picked over a clean one)
+                score += Double(clashCount(cand, floor: floor, rules: rules)) * 2000
                 // safety issues count heavily, and a "new" layout that barely changed counts against it too
                 score += Double(rep.issues.filter { ["heat", "door", "landing", "head"].contains(Fixer.kind($0.id)) && $0.level == .problem }.count) * 400
                 if displacement(l, cand, floor: floor) < 10 { score += 300 }
@@ -86,6 +87,11 @@ enum Rearranger {
         guard let b = best else { return nil }
         let moved = zip(l.pieces, b.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
         return Result(layout: b.layout, moved: moved, report: b.report)
+    }
+
+    /// How many pieces on this floor overlap something.
+    static func clashCount(_ l: Layout, floor: Floor, rules: Rules) -> Int {
+        l.pieces.filter { $0.floor == floor && !rules.clashes($0, in: l).isEmpty }.count
     }
 
     /// Average distance the floor's pieces moved, in inches.
@@ -237,7 +243,7 @@ enum Rearranger {
             // nowhere new works: it keeps its spot if that still fits around what's been placed
             if bestCand == nil {
                 // its old spot, or failing that the nearest free spot to it
-                search: for radius in stride(from: 0.0, through: 72.0, by: 4.0) {
+                search: for radius in stride(from: 0.0, through: 132.0, by: 4.0) {
                     let steps = radius == 0 ? 1 : 16
                     for s in 0..<steps {
                         let a = Double(s) / Double(steps) * 2 * .pi
@@ -252,7 +258,8 @@ enum Rearranger {
                     }
                 }
             }
-            guard let chosen = bestCand?.pieces else { return nil }
+            // still nowhere: it stays where it was (the rest of the floor still gets rearranged around it)
+            let chosen = bestCand?.pieces ?? group
             cur.pieces.append(contentsOf: chosen)
             switch r {
             case .tv: tv = chosen[0]
