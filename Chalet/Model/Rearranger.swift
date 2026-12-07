@@ -69,7 +69,8 @@ enum Rearranger {
         var best: (score: Double, layout: Layout, report: FitReport)?
         var tried = 0
         for relaxed in [false, true] {
-            if relaxed && best != nil { break }
+            // the relaxed pass only runs when the strict one found nothing clean
+            if relaxed, let b = best, clashCount(b.layout, floor: floor, rules: rules) == 0 { break }
             for _ in 0..<attempts {
                 if tried > 0 && Date().timeIntervalSince(start) > budget * (relaxed ? 2 : 1) { break }
                 tried += 1
