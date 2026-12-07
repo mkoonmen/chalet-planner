@@ -97,7 +97,9 @@ enum Rearranger {
         // never worse than what you have: no more problems than now (or than the best design manages)
         let cap = max(FitCheck.run(l, rules: rules, floors: [floor]).problems, ranked.filter(\.clean).map(\.report.problems).min() ?? 0)
         let clean = ranked.filter { $0.clean && $0.report.problems <= cap }
-        let pool = clean.isEmpty ? Array(ranked.prefix(2)) : Array(clean.prefix(8))
+        // a real change each press: the big pieces move (not just the table turning), when there's a design like that
+        let big = clean.filter { displacement(l, $0.layout, floor: floor) >= 12 }
+        let pool = clean.isEmpty ? Array(ranked.prefix(2)) : Array((big.isEmpty ? clean : big).prefix(8))
         guard !pool.isEmpty else { return nil }
         let pick = pool[Int((seed / 7) % UInt64(pool.count))]
         let moved = zip(l.pieces, pick.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
