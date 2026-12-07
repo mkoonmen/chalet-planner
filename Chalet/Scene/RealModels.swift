@@ -51,9 +51,13 @@ final class RealModels {
         let url = folder.appendingPathComponent(name + ".png")
         guard let img = UIImage(contentsOfFile: url.path), let cg = img.cgImage,
               let tex = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) else { return nil }
+        // the see-through mask is a separate black-and-white image: RealityKit reads opacity from the red channel
+        let maskURL = folder.appendingPathComponent(name + "_a.png")
+        guard let mimg = UIImage(contentsOfFile: maskURL.path)?.cgImage,
+              let mask = try? TextureResource.generate(from: mimg, options: .init(semantic: .raw)) else { return nil }
         var m = PhysicallyBasedMaterial()
         m.baseColor = .init(tint: .white, texture: .init(tex))
-        m.blending = .transparent(opacity: .init(scale: 1, texture: .init(tex)))
+        m.blending = .transparent(opacity: .init(scale: 1, texture: .init(mask)))
         m.opacityThreshold = 0.5
         m.roughness = .init(floatLiteral: 0.95)
         m.faceCulling = .none
