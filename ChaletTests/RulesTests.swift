@@ -1,4 +1,5 @@
 import XCTest
+import simd
 @testable import Chalet
 
 @MainActor
@@ -449,7 +450,21 @@ final class RulesTests: XCTestCase {
                     let r = Rearranger.rearrange(cur, floor: floor, rules: rules, seed: UInt64(press * 31 + name.count))
                     let secs = Date().timeIntervalSince(t0)
                     let got = try XCTUnwrap(r, "\(name) \(floor) press \(press): no result")
-                    log.append("\(name) \(floor) #\(press): moved \(got.moved), problems \(got.report.problems), \(String(format: "%.1f", secs))s")
+                    log.append("\(name) \(floor) #\(press): \(got.design) — moved \(got.moved), problems \(got.report.problems), \(String(format: "%.1f", secs))s")
+                    XCTAssertFalse(got.design.isEmpty)
+                    if floor == .main, name != "messy",
+                       let tv = got.layout.pieces.first(where: { $0.floor == .main && FitCheck.isTV($0) && $0.kind != "wall" }),
+                       let sofa = got.layout.piece("sofa"), let bk = Rearranger.back(of: tv, in: got.layout, rules: rules) {
+                        // the TV faces the sofa, straight across
+                        let front = -Rearranger.world(bk, rot: tv.rot), th = rules.hull(tv), sh = rules.hull(sofa)
+                        let to = SIMD2(sh.cx - th.cx, sh.cz - th.cz)
+                        XCTAssertGreaterThan(simd_dot(front, to / simd_length(to)), 0.85, "\(name) #\(press): TV doesn't face the sofa in \(got.design)")
+                        // the coffee table sits between them
+                        if let c = got.layout.piece("coffee") {
+                            let ch = rules.hull(c)
+                            XCTAssertLessThan(simd_length(SIMD2(ch.cx, ch.cz) - SIMD2(sh.cx, sh.cz)) + simd_length(SIMD2(ch.cx, ch.cz) - SIMD2(th.cx, th.cz)), simd_length(to) * 1.25, "\(name) #\(press): coffee table not between sofa and TV")
+                        }
+                    }
                     XCTAssertGreaterThan(got.moved, 0, "\(name) \(floor) #\(press)")
                     XCTAssertLessThan(secs, 8, "\(name) \(floor) #\(press) too slow")
                     let was = Rearranger.clashCount(cur, floor: floor, rules: rules), now = Rearranger.clashCount(got.layout, floor: floor, rules: rules)

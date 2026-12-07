@@ -64,7 +64,7 @@ struct PlannerView: View {
                     if scene.rearranging || !scene.rearrangeNote.isEmpty {
                         HStack(spacing: 10) {
                             if scene.rearranging { ProgressView() } else { Image(systemName: "shuffle").foregroundStyle(.secondary) }
-                            Text(scene.rearranging ? "Trying layouts…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(2)
+                            Text(scene.rearranging ? "Trying layouts…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(3)
                             Spacer()
                             if !scene.rearranging {
                                 Button("Undo") { store.undo(); scene.rearrangeNote = ""; scene.sync(); scene.refreshFit() }

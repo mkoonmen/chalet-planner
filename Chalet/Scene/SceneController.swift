@@ -117,7 +117,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 self.store.applyPieces(pieces)
                 let p = result.report.problems
                 appLog.info("rearrange: applied, moved \(result.moved, privacy: .public), problems \(p, privacy: .public), \(secs, privacy: .public)s")
-                self.rearrangeNote = "New \(f == .loft ? "loft" : "main floor") layout · moved \(result.moved) · \(p == 0 ? "everything fits" : "\(p) to check")"
+                self.rearrangeNote = "\(result.design.isEmpty ? "New layout" : result.design) · \(p == 0 ? "everything fits" : "\(p) to check")"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 self.sync()
                 self.refreshFit()
