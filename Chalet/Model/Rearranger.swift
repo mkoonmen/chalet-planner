@@ -132,6 +132,8 @@ enum Rearranger {
         let backs: [String: V]
         let followerOf: [String: String]
         let rooms: [String: String]
+        /// Floor kept clear by every design: the landing inside the front door, at the foot of the stairs.
+        let keepOut: [Rect]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
             self.rules = rules
@@ -146,6 +148,7 @@ enum Rearranger {
             }
             backs = bk
             rooms = rm
+            keepOut = floor == .main ? [Rect(x0: 160, z0: 205.5, x1: 210, z1: 234)] : []
             var c = l
             let all = movers.union(fo.filter { movers.contains($0.value) }.map(\.key))
             c.pieces.removeAll { all.contains($0.id) }
@@ -180,7 +183,10 @@ enum Rearranger {
             let ids = Set(group.map(\.id))
             var l = cur
             l.pieces.removeAll { ids.contains($0.id) }
-            return group.allSatisfy { q in rules.clashes(q, in: l).isEmpty && rules.room(q) == rooms[q.id] }
+            return group.allSatisfy { q in
+                rules.clashes(q, in: l).isEmpty && rules.room(q) == rooms[q.id]
+                    && (start.piece(q.id).map { $0 == q } ?? false || !keepOut.contains { k in rules.rects(q).contains { $0.overlaps(k) } })
+            }
         }
 
         mutating func commit(_ group: [Piece]) {
@@ -401,8 +407,9 @@ enum Rearranger {
         }
         // shoe cabinet and the like by the door (stairs side, nearest the door, else the front wall by the door)
         for e in entry {
-            if b.wall(e, side: 1, edge: LX1, along: 205.5 - rules.hull(e).d / 2, slide: 50, off: 2) == nil,
-               b.wall(e, side: 3, edge: LZ1, along: 152, slide: 16, off: 2) == nil {
+            // by the door: the stairs side, then the front wall beside the door, then the end of the dining edge, then anywhere along a wall
+            let tries: [(Int, Double, Double, Double)] = [(1, LX1, 205.5 - rules.hull(e).d / 2, 50), (3, LZ1, 150, 14), (3, LZ1, 30, 30), (0, LX0, 200, 40)]
+            if !tries.contains(where: { b.wall(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, off: 2) != nil }) {
                 let h = rules.hull(e)
                 b.near(e, x: h.cx, z: h.cz, reach: 48)
             }
