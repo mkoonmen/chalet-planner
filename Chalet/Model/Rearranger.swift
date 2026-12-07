@@ -60,29 +60,32 @@ enum Rearranger {
     }
 
     /// Rearranges one floor. Returns nil when no different arrangement that fits could be found.
-    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64, attempts: Int = 10) -> Result? {
+    /// Never gives up while there's time: candidates that break a rule are scored down rather than thrown away, and if
+    /// nothing comes out of the strict search it relaxes the rules (rooms, facing) until something does. Stops after
+    /// `budget` seconds with the best so far, so it can't hang on a phone.
+    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64, attempts: Int = 10, budget: TimeInterval = 2.5) -> Result? {
         var rng = Rand(s: seed)
-        let before = FitCheck.run(l, rules: rules, floors: [floor])
+        let start = Date()
         var best: (score: Double, layout: Layout, report: FitReport)?
-        for _ in 0..<attempts {
-            guard let cand = attempt(l, floor: floor, rules: rules, rng: &rng) else { continue }
-            let rep = FitCheck.run(cand, rules: rules, floors: [floor])
-            // nothing unsafe: no bumps, nothing on a heater, in the door swing, at the stairs or under the low ceiling
-            if rep.issues.contains(where: { i in ["bump", "heat", "door", "landing", "head"].contains(Fixer.kind(i.id)) && i.level == .problem }) { continue }
-            let change = displacement(l, cand, floor: floor)
-            if change < 14 { continue }   // not different enough to count as a new layout
-            let score = rep.cost + rng.range(0, 60)
-            if best == nil || score < best!.score { best = (score, cand, rep) }
+        var tried = 0
+        for relaxed in [false, true] {
+            if relaxed && best != nil { break }
+            for _ in 0..<attempts {
+                if tried > 0 && Date().timeIntervalSince(start) > budget * (relaxed ? 2 : 1) { break }
+                tried += 1
+                guard let cand = attempt(l, floor: floor, rules: rules, rng: &rng, relaxed: relaxed) else { continue }
+                if cand.pieces.contains(where: { $0.floor == floor && !rules.clashes($0, in: cand).isEmpty }) { continue }
+                let rep = FitCheck.run(cand, rules: rules, floors: [floor])
+                var score = rep.cost + rng.range(0, 60)
+                // safety issues count heavily, and a "new" layout that barely changed counts against it too
+                score += Double(rep.issues.filter { ["heat", "door", "landing", "head"].contains(Fixer.kind($0.id)) && $0.level == .problem }.count) * 400
+                if displacement(l, cand, floor: floor) < 10 { score += 300 }
+                if best == nil || score < best!.score { best = (score, cand, rep) }
+            }
         }
-        guard var out = best?.layout else { return nil }
-        // tidy up with the fixer (it only ever nudges; skip what the user accepted)
-        var tidy = Fixer.fixAll(out, rules: rules, limit: 8, skip: Set(l.accepted ?? [])).layout
-        for i in tidy.pieces.indices where tidy.pieces[i].floor != floor { tidy.pieces[i] = out.pieces[i] }   // only this floor changes
-        if FitCheck.run(tidy, rules: rules, floors: [floor]).cost <= FitCheck.run(out, rules: rules, floors: [floor]).cost { out = tidy }
-        let report = FitCheck.run(out, rules: rules, floors: [floor])
-        _ = before
-        let moved = zip(l.pieces, out.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
-        return Result(layout: out, moved: moved, report: report)
+        guard let b = best else { return nil }
+        let moved = zip(l.pieces, b.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
+        return Result(layout: b.layout, moved: moved, report: b.report)
     }
 
     /// Average distance the floor's pieces moved, in inches.
@@ -96,7 +99,7 @@ enum Rearranger {
         return n == 0 ? 0 : total / Double(n)
     }
 
-    private static func attempt(_ l: Layout, floor: Floor, rules: Rules, rng: inout Rand) -> Layout? {
+    private static func attempt(_ l: Layout, floor: Floor, rules: Rules, rng: inout Rand, relaxed: Bool = false) -> Layout? {
         // who moves: everything on this floor except wall art, scale figures and tucked chairs (they ride with their table)
         var followerOf: [String: String] = [:]
         for p in l.pieces where p.floor == floor && Rules.isTop(p) {
@@ -139,7 +142,7 @@ enum Rearranger {
                     p.x = rng.range(B.x0, B.x1)
                     p.z = rng.range(B.z0, B.z1)
                     spots += 1
-                } while Plan.room(floor, x: p.x, z: p.z) != rooms[lead.id] && spots < 60
+                } while !relaxed && Plan.room(floor, x: p.x, z: p.z) != rooms[lead.id] && spots < 60
                 // the rug and coffee table go where they belong instead of anywhere
                 if r == .coffee, let s = sofa, let t = tv ?? cur.pieces.first(where: { FitCheck.isTV($0) && $0.floor == floor }) {
                     let a = rules.hull(s), b = rules.hull(t)
@@ -170,14 +173,17 @@ enum Rearranger {
                     p = probe
                     let g = rules.clearances(p, in: cur)[d]
                     let walls = Set(Plan.sideNames(floor) + Plan.fixed(floor).map(\.name))
-                    if g.dist > 1.5 || !walls.contains(g.name) { continue }
+                    if g.dist > 1.5 || !walls.contains(g.name) {
+                        if !relaxed { continue }
+                        score += 40
+                    }
                 } else {
                     _ = rules.snap(&p, in: cur)
                 }
                 p.x = (p.x * 2).rounded() / 2
                 p.z = (p.z * 2).rounded() / 2
                 // stays in its room
-                if rules.room(p) != rooms[lead.id] { continue }
+                if !relaxed && rules.room(p) != rooms[lead.id] { continue }
                 // move the riders with it
                 let dRot = p.rot - lead.rot
                 var placed = [p]
@@ -189,7 +195,7 @@ enum Rearranger {
                     q.rot = (f.rot + dRot + 360).truncatingRemainder(dividingBy: 360)
                     placed.append(q)
                 }
-                if placed.dropFirst().contains(where: { rules.room($0) != rooms[$0.id] }) { continue }
+                if !relaxed && placed.dropFirst().contains(where: { rules.room($0) != rooms[$0.id] }) { continue }
                 var trial = cur
                 trial.pieces.append(contentsOf: placed)
                 if !placed.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) { continue }
@@ -204,9 +210,9 @@ enum Rearranger {
                     let front = -world(backs[lead.id] ?? SIMD2(0, -1), rot: p.rot)
                     let to = SIMD2(sh.cx - h.cx, sh.cz - h.cz)
                     let facing = simd_dot(front, to / max(1, simd_length(to)))
-                    if facing < 0.6 { continue }
                     let gap = rectGap(h, sh)
-                    if gap < 54 || gap > 170 { continue }
+                    if !relaxed && (facing < 0.6 || gap < 54 || gap > 170) { continue }
+                    if facing < 0.6 { score += 200 }
                     score += abs(gap - 96) * 0.3 + (1 - facing) * 60
                 case .coffee, .rug:
                     break
@@ -225,10 +231,20 @@ enum Rearranger {
             }
             // nowhere new works: it keeps its spot if that still fits around what's been placed
             if bestCand == nil {
-                var trial = cur
-                trial.pieces.append(contentsOf: group)
-                if group.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) {
-                    bestCand = (0, group)
+                // its old spot, or failing that the nearest free spot to it
+                search: for radius in stride(from: 0.0, through: 72.0, by: 4.0) {
+                    let steps = radius == 0 ? 1 : 16
+                    for s in 0..<steps {
+                        let a = Double(s) / Double(steps) * 2 * .pi
+                        let dx = cos(a) * radius, dz = sin(a) * radius
+                        let moved = group.map { q -> Piece in var q = q; q.x += dx; q.z += dz; return q }
+                        var trial = cur
+                        trial.pieces.append(contentsOf: moved)
+                        if moved.allSatisfy({ q in rules.clashes(q, in: trial).isEmpty && (relaxed || Fixer.baseOK(q, in: trial, rules: rules, zones: zones)) }) {
+                            bestCand = (0, moved)
+                            break search
+                        }
+                    }
                 }
             }
             guard let chosen = bestCand?.pieces else { return nil }

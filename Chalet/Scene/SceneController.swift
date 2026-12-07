@@ -98,18 +98,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         appLog.info("rearrange: start \(f.rawValue, privacy: .public) seed \(seed, privacy: .public) pieces \(before.pieces.count, privacy: .public)")
         Task.detached(priority: .userInitiated) { [weak self] in
             // a few rounds with different seeds before giving up
-            var r: Rearranger.Result?
-            for k in 0..<3 where r == nil {
-                r = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed &+ UInt64(k) &* 104_729)
-            }
-            let result = r
+            let result = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed)
             await MainActor.run {
                 guard let self else { return }
                 self.rearranging = false
                 let secs = Date().timeIntervalSince(start)
                 guard let result else {
                     appLog.info("rearrange: none after \(secs, privacy: .public)s")
-                    self.rearrangeNote = "Couldn't find another arrangement that fits this time. Tap Again."
+                    self.rearrangeNote = "Everything on this floor is boxed in by what's around it, so nothing could move. Tap Again."
                     return
                 }
                 // keep anything moved by hand while it was working; take the new spots for the rest
@@ -1442,6 +1438,17 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             sync()
         }
         if args.contains("-fixall") { runFix(nil) }
+        if let start = value("-start") {
+            if start == "both" { store.applyPieces(LayoutIdea.both.applied(to: layout).pieces) }
+            if start == "fixed" { store.applyPieces(Fixer.fixAll(layout, rules: store.rules).layout.pieces) }
+            if start == "messy" {
+                // everything pushed toward the middle of the floor, like a half-finished drag session
+                var ps = layout.pieces
+                for i in ps.indices where ps[i].floor == .main && ps[i].kind != "wall" { ps[i].x = ps[i].x * 0.85 + 15; ps[i].z = ps[i].z * 0.85 + 18 }
+                store.applyPieces(ps)
+            }
+            sync()
+        }
         if let f = value("-press") {
             // the real Rearrange button path, for the screenshot run
             rearrange(f == "loft" ? .loft : .main)

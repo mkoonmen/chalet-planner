@@ -429,4 +429,34 @@ final class RulesTests: XCTestCase {
         }
         try? (log.joined(separator: "\n") + "\n").write(toFile: "/tmp/chalet-rearrange.txt", atomically: true, encoding: .utf8)
     }
+
+    /// Rearrange always comes back with a different layout, from several starting points, quickly.
+    func testRearrangeAlwaysAnswers() throws {
+        let c = try catalog(), rules = Rules(catalog: c)
+        let base = Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets())
+        var messy = base
+        for i in messy.pieces.indices where messy.pieces[i].floor == .main && messy.pieces[i].kind != "wall" {
+            messy.pieces[i].x = messy.pieces[i].x * 0.85 + 15; messy.pieces[i].z = messy.pieces[i].z * 0.85 + 18
+        }
+        let starts: [(String, Layout)] = [("default", base), ("both", LayoutIdea.both.applied(to: base)),
+                                          ("fixed", Fixer.fixAll(base, rules: rules).layout), ("messy", messy)]
+        var log: [String] = []
+        for (name, start) in starts {
+            var cur = start
+            for floor in [Floor.main, .loft] {
+                for press in 1...3 {
+                    let t0 = Date()
+                    let r = Rearranger.rearrange(cur, floor: floor, rules: rules, seed: UInt64(press * 31 + name.count))
+                    let secs = Date().timeIntervalSince(t0)
+                    let got = try XCTUnwrap(r, "\(name) \(floor) press \(press): no result")
+                    log.append("\(name) \(floor) #\(press): moved \(got.moved), problems \(got.report.problems), \(String(format: "%.1f", secs))s")
+                    XCTAssertGreaterThan(got.moved, 0, "\(name) \(floor) #\(press)")
+                    XCTAssertLessThan(secs, 8, "\(name) \(floor) #\(press) too slow")
+                    for p in got.layout.pieces where p.floor == floor { XCTAssertTrue(rules.clashes(p, in: got.layout).isEmpty, "\(name) \(p.id)") }
+                    cur = got.layout
+                }
+            }
+        }
+        try? (log.joined(separator: "\n") + "\n").write(toFile: "/tmp/chalet-rearrange2.txt", atomically: true, encoding: .utf8)
+    }
 }

@@ -20,6 +20,7 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
+if [ -f /tmp/chalet-rearrange2.txt ]; then cp /tmp/chalet-rearrange2.txt results/rearrange2.txt; fi
 if [ -f /tmp/chalet-rearrange.txt ]; then cp /tmp/chalet-rearrange.txt results/rearrange.txt; fi
 if [ -f /tmp/chalet-open.txt ]; then cp /tmp/chalet-open.txt results/open.txt; fi
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
@@ -81,6 +82,8 @@ WAIT=25 shot 23l-rearranged-loft -reset -rearrange loft -view planLoft
 WAIT=30 shot 23n-pressed-main -reset -press main -view planMain
 WAIT=30 shot 23o-pressed-again -press main -view planMain
 WAIT=30 shot 23p-pressed-loft -press loft -view planLoft
+WAIT=30 shot 23q-pressed-from-both -reset -start both -press main -view planMain
+WAIT=30 shot 23r-pressed-from-messy -reset -start messy -press main -view planMain
 WAIT=25 shot 23m-back -reset -view living -sun 15:00
 # one-tap fixes: the layout is saved, so the shots after this one show the fixed room
 WAIT=45 shot 24-fixed-sheet -fixall -view planMain -sheet fit
