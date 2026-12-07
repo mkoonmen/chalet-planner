@@ -49,6 +49,26 @@ enum Rearranger {
         return V(local.x.rounded(), local.y.rounded())
     }
 
+    /// Which side of each of Michael's own pieces is its back, as modeled (it doesn't change when the piece is moved).
+    static let ownBacks: [String: V] = [
+        "p_bar": V(0, -1), "p_corner": V(1, 0), "p_tent": V(-1, 0), "p_pantry": V(-1, 0), "p_greenwall": V(-1, 0),
+        "p_tv": V(1, 0), "p_shoe": V(1, 0), "p_sofa": V(-1, 0), "p_bed": V(0, -1), "p_desk": V(0, 1), "p_swivel": V(-1, 0)
+    ]
+
+    /// A piece's back side (local): known for the move-in pieces; for a sectional, the side all its parts line up on;
+    /// for catalog pieces, −z (they're all built facing +z).
+    static func backSide(_ p: Piece, rules: Rules) -> V {
+        if let b = ownBacks[p.model] { return b }
+        if let inf = rules.info(p), inf.fp.count > 1 {
+            let x0 = inf.fp.map(\.x0).min()!, x1 = inf.fp.map(\.x1).max()!, z0 = inf.fp.map(\.z0).min()!, z1 = inf.fp.map(\.z1).max()!
+            if inf.fp.allSatisfy({ abs($0.x0 - x0) < 0.5 }) { return V(-1, 0) }
+            if inf.fp.allSatisfy({ abs($0.x1 - x1) < 0.5 }) { return V(1, 0) }
+            if inf.fp.allSatisfy({ abs($0.z1 - z1) < 0.5 }) { return V(0, 1) }
+            if inf.fp.allSatisfy({ abs($0.z0 - z0) < 0.5 }) { return V(0, -1) }
+        }
+        return V(0, -1)
+    }
+
     // MARK: - choosing
 
     /// Builds every design for the floor, drops the ones that don't fit, and returns one that differs from `l`.
@@ -61,7 +81,8 @@ enum Rearranger {
             if Date().timeIntervalSince(start) > budget * 2 && !all.isEmpty { break }
             if displacement(l, cand, floor: floor) < 3 { continue }      // that's the layout you already have
             let rep = FitCheck.run(cand, rules: rules, floors: [floor])
-            let clashes = clashCount(cand, floor: floor, rules: rules)
+            // overlaps among the pieces this design moved (one that was already there and wasn't touched doesn't count)
+            let clashes = cand.pieces.filter { q in q.floor == floor && l.piece(q.id) != q && !rules.clashes(q, in: cand).isEmpty }.count
             let unsafe = rep.issues.filter { ["heat", "door", "landing", "head"].contains(Fixer.kind($0.id)) && $0.level == .problem }.count
             all.append(Scored(score: rep.cost + Double(clashes) * 2000 + Double(unsafe) * 400, layout: cand, report: rep, name: name,
                               clean: clashes == 0 && unsafe == 0))
@@ -115,13 +136,9 @@ enum Rearranger {
             for p in l.pieces where p.floor == floor && Rules.isTop(p) { for f in rules.followers(of: p, in: l) { fo[f] = p.id } }
             followerOf = fo
             var bk: [String: V] = [:], rm: [String: String] = [:]
-            let defaults = Layout(id: "d", name: "d", pieces: rules.catalog.defaultPieces(), outlets: [])
             for p in l.pieces where p.floor == floor {
                 rm[p.id] = rules.room(p)
-                if let b = Rearranger.back(of: p, in: l, rules: rules) { bk[p.id] = b; continue }
-                if let d = defaults.piece(p.id) ?? defaults.pieces.first(where: { $0.model == p.model }), let b = Rearranger.back(of: d, in: defaults, rules: rules) {
-                    bk[p.id] = b
-                }
+                bk[p.id] = Rearranger.backSide(p, rules: rules)
             }
             backs = bk
             rooms = rm
@@ -133,7 +150,7 @@ enum Rearranger {
 
         func piece(_ id: String) -> Piece? { start.piece(id) }
         func riders(_ lead: Piece) -> [Piece] { start.pieces.filter { followerOf[$0.id] == lead.id } }
-        func hasBack(_ p: Piece) -> Bool { backs[p.id] != nil }
+        func hasBack(_ p: Piece) -> Bool { p.kind != "plant" && !Rules.isSeat(p) && !Rules.isTop(p) && !p.name.lowercased().contains("coffee") }
 
         /// The turn that puts the piece's back toward side `d`.
         func turned(_ p: Piece, backToward d: Int) -> Double {
@@ -373,7 +390,8 @@ enum Rearranger {
         }
         // shoe cabinet and the like by the door (stairs side, nearest the door, else the front wall by the door)
         for e in entry {
-            if b.wall(e, side: 1, edge: LX1, along: 205.5 - rules.hull(e).d / 2, slide: 60, off: 2) == nil {
+            if b.wall(e, side: 1, edge: LX1, along: 205.5 - rules.hull(e).d / 2, slide: 50, off: 2) == nil,
+               b.wall(e, side: 3, edge: LZ1, along: 152, slide: 16, off: 2) == nil {
                 let h = rules.hull(e)
                 b.near(e, x: h.cx, z: h.cz, reach: 48)
             }

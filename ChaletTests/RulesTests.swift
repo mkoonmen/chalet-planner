@@ -454,7 +454,8 @@ final class RulesTests: XCTestCase {
                     XCTAssertFalse(got.design.isEmpty)
                     if floor == .main, name != "messy",
                        let tv = got.layout.pieces.first(where: { $0.floor == .main && FitCheck.isTV($0) && $0.kind != "wall" }),
-                       let sofa = got.layout.piece("sofa"), let bk = Rearranger.back(of: tv, in: got.layout, rules: rules) {
+                       let sofa = got.layout.piece("sofa") {
+                        let bk = Rearranger.backSide(tv, rules: rules)
                         // the TV faces the sofa, straight across
                         let front = -Rearranger.world(bk, rot: tv.rot), th = rules.hull(tv), sh = rules.hull(sofa)
                         let to = SIMD2(sh.cx - th.cx, sh.cz - th.cz)
