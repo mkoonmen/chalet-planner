@@ -137,6 +137,7 @@ enum Rearranger {
                 var p = lead
                 p.rot = newRot
                 // a random spot inside its own room
+                var penalty = 0.0
                 var spots = 0
                 repeat {
                     p.x = rng.range(B.x0, B.x1)
@@ -175,7 +176,7 @@ enum Rearranger {
                     let walls = Set(Plan.sideNames(floor) + Plan.fixed(floor).map(\.name))
                     if g.dist > 1.5 || !walls.contains(g.name) {
                         if !relaxed { continue }
-                        score += 40
+                        penalty += 40
                     }
                 } else {
                     _ = rules.snap(&p, in: cur)
@@ -198,9 +199,13 @@ enum Rearranger {
                 if !relaxed && placed.dropFirst().contains(where: { rules.room($0) != rooms[$0.id] }) { continue }
                 var trial = cur
                 trial.pieces.append(contentsOf: placed)
-                if !placed.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.clashes(q, in: trial).isEmpty }) { continue }
+                if !placed.allSatisfy({ q in rules.clashes(q, in: trial).isEmpty }) { continue }
+                if !placed.allSatisfy({ q in Fixer.baseOK(q, in: trial, rules: rules, zones: zones) }) {
+                    if !relaxed { continue }
+                    penalty += 150
+                }
                 // keep the walkway from the door and the chair room clear enough
-                var score = rng.range(0, 30)
+                var score = rng.range(0, 30) + penalty
                 let h = rules.hull(p)
                 switch r {
                 case .tv:
