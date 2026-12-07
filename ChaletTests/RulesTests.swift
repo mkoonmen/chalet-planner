@@ -456,6 +456,12 @@ final class RulesTests: XCTestCase {
                     log[log.count - 1] += ", overlaps \(was)→\(now)"
                     XCTAssertLessThanOrEqual(now, was, "\(name) \(floor) #\(press) made overlaps")
                     if name != "messy" { XCTAssertEqual(now, 0, "\(name) \(floor) #\(press) overlaps") }
+                    if name != "messy" {
+                        // everything stays in the room it was in (the dining set stays in the dining area, etc.)
+                        for p in got.layout.pieces where p.floor == floor {
+                            if let q = cur.piece(p.id) { XCTAssertEqual(rules.room(p), rules.room(q), "\(name) \(floor) #\(press) \(p.name) changed rooms") }
+                        }
+                    }
                     cur = got.layout
                 }
             }

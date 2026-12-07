@@ -46,7 +46,7 @@ enum Rearranger {
         return SIMD2(local.x.rounded(), local.y.rounded())
     }
 
-    private enum Role: Int { case sofa = 0, tv, coffee, wall, group, free, rug, plant }
+    private enum Role: Int { case sofa = 0, tv, coffee, group, wall, free, rug, plant }
 
     private static func role(_ p: Piece, back: SIMD2<Double>?, rules: Rules, l: Layout) -> Role {
         let n = p.name.lowercased()
@@ -252,7 +252,7 @@ enum Rearranger {
                         let moved = group.map { q -> Piece in var q = q; q.x += dx; q.z += dz; return q }
                         var trial = cur
                         trial.pieces.append(contentsOf: moved)
-                        if moved.allSatisfy({ q in rules.clashes(q, in: trial).isEmpty && (relaxed || Fixer.baseOK(q, in: trial, rules: rules, zones: zones)) }) {
+                        if moved.allSatisfy({ q in rules.clashes(q, in: trial).isEmpty && (relaxed || (Fixer.baseOK(q, in: trial, rules: rules, zones: zones) && rules.room(q) == rooms[q.id])) }) {
                             bestCand = (0, moved)
                             break search
                         }
