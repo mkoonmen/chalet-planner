@@ -66,7 +66,10 @@ function endWall(g,x0){ var s=new T.Shape(); s.moveTo(-239,0); s.lineTo(239,0); 
   var geo=new T.ExtrudeGeometry(s,{depth:5,bevelEnabled:false}); geo.rotateY(-Math.PI/2); var m=new T.Mesh(geo,M(SIDING)); m.position.x=x0+5; add(g,m);
   box(g,5,82,34,x0+(x0<0?-1:1),0,60,0xf4f4f0); }                       // white utility door on the end
 function pad(g,rx,rz,x,z,y,c){ var m=new T.Mesh(new T.CircleGeometry(1,40),M(c)); m.rotation.x=-Math.PI/2; m.scale.set(rx,rz,1); m.position.set(x,y,z); m.receiveShadow=true; g.add(m); return m; }
-function tree(g,x,z,h,kind){ var t=-3.5;
+/* Outside trees are drawn in the app from real scanned trees (Model/real), so here they're only recorded; set
+   DRAW_TREES=true to get the old geometric trees back in the model. */
+var TREES=[], DRAW_TREES=false;
+function tree(g,x,z,h,kind){ if(!DRAW_TREES){ TREES.push([+x.toFixed(1),+z.toFixed(1),+h.toFixed(0),kind==='pine'?0:1]); return; } var t=-3.5;
   if(kind==='pine'){ cyl(g,2.4,h*.25,x,t,z,0x3b2a1c,1.6,7); for(var k=0;k<3;k++){ cyl(g,h*(.24-k*.06),h*.36,x,t+h*(.18+k*.22),z,pick([0x0f2a12,0x143316,0x0c2410]),0,9); } return; }
   seg(g,[x,t,z],[x+rr(-6,6),t+h*.55,z+rr(-6,6)],h*.035,0x4a3726);
   var c=kind==='fall'?pick([0x7a3a12,0x8f5a14,0x6b4a1a,0x5c2a10]):pick([0x24451c,0x2c5222,0x1f3d18]);
@@ -189,7 +192,7 @@ function unit(root,ref,filter,unitName,tri){ root.updateMatrixWorld(true); var i
     return {m:S.m,s:S.s,vc:vc,ic:S.i.length,p:put(new Float32Array(S.p)),n:put(new Float32Array(S.n)),u:(S.tex||S.gen)?put(new Float32Array(S.u)):-1,i:put(new Uint32Array(S.i))}; });
   return {subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; }
 
-var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX};
+var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX,trees:TREES};
 /* The skylight's well, trim, sash and glass sit in the sloped ceiling, so they are exported with the roof and hide with it
    in the plan and cut-away views. The model merges same-coloured parts, so this is decided triangle by triangle. */
 var isRoof=function(o){ var p=o; while(p){ if(p.userData&&p.userData.roof){ return true; } p=p.parent; } return false; };

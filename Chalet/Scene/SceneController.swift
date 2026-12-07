@@ -135,6 +135,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     @Published var fixNote = ""
     @Published var fixMoved = false
     private var fixAfter: [Piece] = []
+    /// Real scanned plants and trees (Model/real).
+    private let real = RealModels()
     /// Issues a fix was already tried for and found no room, for the furniture as it stood then.
     @Published private var fixTried: Set<String> = []
     private var fixTriedFor: [Piece] = []
@@ -248,7 +250,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             // the real setting: neighbours, golf course, trees, parking lot, road
             siteBuild.addChild(lib.entity("site_build"))
             await Task.yield()
-            sitePivot.addChild(lib.entity("site_env"))
+            let env = lib.entity("site_env")
+            sitePivot.addChild(env)
+            if let real, let trees = lib.manifest.trees { env.addChild(real.trees(trees)) }
             await Task.yield()
             if let url = Bundle.main.url(forResource: "sky", withExtension: "png", subdirectory: "Model"),
                let cg = UIImage(contentsOfFile: url.path)?.cgImage {
@@ -299,6 +303,15 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 n.wrap.name = "piece:" + p.id
                 nodes[p.id] = n
                 node = n
+                // a real scanned plant in place of the built-in one, once it has loaded
+                if let real, RealModels.plantFor[p.model] != nil {
+                    let h = Float(store.rules.size(p).h), key = p.model
+                    Task { @MainActor in
+                        guard let e = await real.plant(for: key, height: h), n.modelKey == key else { return }
+                        n.model.components.set(OpacityComponent(opacity: 0))
+                        n.wrap.addChild(e)
+                    }
+                }
             }
             guard let n = node else { continue }
             let parent = p.floor == .loft ? loftLevel : mainLevel

@@ -43,7 +43,7 @@ open(os.path.join(a.out, 'models.bin'), 'wb').write(base64.b64decode(e['bin']))
 for n, url in enumerate(e['tex']):
     open(os.path.join(a.out, 'tex%d.png' % n), 'wb').write(base64.b64decode(url.split(',', 1)[1]))
 manifest = {'units': e['units'], 'pieces': e['pieces'], 'catalog': e['catalog'], 'mats': e['mats'],
-            'texCount': len(e['tex']), 'binBytes': e['binBytes']}
+            'texCount': len(e['tex']), 'binBytes': e['binBytes'], 'trees': e.get('trees', [])}
 json.dump(manifest, open(os.path.join(a.out, 'manifest.json'), 'w'), separators=(',', ':'))
 print('wrote', a.out, '-', e['binBytes'], 'bytes of geometry,', len(e['mats']), 'materials,', len(e['tex']), 'textures,',
       len(e['units']), 'units,', len(e['catalog']), 'catalog pieces')

@@ -12,6 +12,8 @@ struct Manifest: Decodable {
     let catalog: [CatInfo]
     let mats: [Mat]
     let texCount: Int
+    /// Trees outside, drawn as real photo cards: [x, z, height, kind (0 pine, 1 leafy)] in inches.
+    let trees: [[Double]]?
 }
 
 struct Rect: Equatable {
