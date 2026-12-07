@@ -94,7 +94,9 @@ enum Rearranger {
             seen.append(s.layout)
             return true
         }
-        let clean = ranked.filter(\.clean)
+        // never worse than what you have: no more problems than now (or than the best design manages)
+        let cap = max(FitCheck.run(l, rules: rules, floors: [floor]).problems, ranked.filter(\.clean).map(\.report.problems).min() ?? 0)
+        let clean = ranked.filter { $0.clean && $0.report.problems <= cap }
         let pool = clean.isEmpty ? Array(ranked.prefix(2)) : Array(clean.prefix(8))
         guard !pool.isEmpty else { return nil }
         let pick = pool[Int((seed / 7) % UInt64(pool.count))]
@@ -233,11 +235,18 @@ enum Rearranger {
         }
 
         /// Puts back anything the design didn't place: where it was if that's still free, else the nearest free spot.
-        mutating func settleRest(_ ids: [String]) {
+        /// Then anything else on the floor that bumps into something (say, a cabinet pushed against the heater) is eased
+        /// to the nearest free spot in its room.
+        mutating func settleRest(_ ids: [String], floor: Floor) {
             for id in ids where cur.piece(id) == nil {
                 guard let p = piece(id) else { continue }
                 let h = rules.hull(p)
                 if near(p, x: h.cx, z: h.cz, reach: 60) == nil { commit(carry(p, to: p)) }
+            }
+            for p in cur.pieces where p.floor == floor && p.blocksFloor && followerOf[p.id] == nil && !rules.clashes(p, in: cur).isEmpty {
+                guard let orig = piece(p.id), orig == p else { continue }
+                let h = rules.hull(p)
+                near(orig, x: h.cx, z: h.cz, reach: 30)
             }
         }
 
@@ -291,7 +300,7 @@ enum Rearranger {
                     }
                 }
                 guard livingRoom(&b, scheme: s, pieces: living) else { continue }
-                b.settleRest(Array(movers))
+                b.settleRest(Array(movers), floor: .main)
                 out.append(("\(s.name)\(tName.isEmpty ? "" : " · \(tName)")", b.cur.inOrder(of: l)))
             }
         }
@@ -499,7 +508,7 @@ enum Rearranger {
                     for c in corners where b.near(p, x: c.x, z: c.y, reach: 8) != nil { done = true; break }
                     if !done { let h = rules.hull(p); b.near(p, x: h.cx, z: h.cz, reach: 60) }
                 }
-                b.settleRest(Array(movers))
+                b.settleRest(Array(movers), floor: .loft)
                 out.append((name, b.cur.inOrder(of: l)))
             }
         }
