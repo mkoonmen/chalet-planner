@@ -239,7 +239,7 @@ enum Rearranger {
         // tidy the best few with the one-tap fixer: only what the design itself moved, only this floor, and never what you've accepted
         let skip = Set(l.accepted ?? [])
         for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
-            let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
+            let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && p.kind != "plant" && l.piece(p.id) != p }.map(\.id))
             let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
             let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced, turned: all[i].turned), fixed)
             if s.clean && s.faults <= all[i].faults && s.key < all[i].key { all[i] = s }
@@ -543,6 +543,44 @@ enum Rearranger {
                 name += " (\(FitCheck.isTV(out.pieces[i]) ? "wall TV" : Rules.niceName(out.pieces[i].name).dropFirst(4)) raised \(Int(by))″)"
             }
             return Design(name: name, layout: out, unplaced: unplaced, turned: turned)
+        }
+
+        /// Spots along the walls of the given rooms (every 10″, one footprint in from the wall), nearest first to `from`.
+        func wallSpots(rooms: Set<String>, from: V) -> [V] {
+            var out: [V] = []
+            for w in (floor == .main ? Zone.main : Zone.loft) where rooms.contains(w.room) {
+                var a = w.lo + 9
+                while a <= w.hi - 9 {
+                    switch w.side {
+                    case 0: out.append(V(w.edge + 9, a))
+                    case 1: out.append(V(w.edge - 9, a))
+                    case 2: out.append(V(a, w.edge + 9))
+                    default: out.append(V(a, w.edge - 9))
+                    }
+                    a += 10
+                }
+            }
+            return out.sorted { simd_length($0 - from) < simd_length($1 - from) }
+        }
+
+        /// Small standing things (plants, lamps, side tables): the given spots first, then along the walls. Never out in the
+        /// middle of the floor, never in the way in from the front door, and spread apart from each other.
+        func placeSmall(_ pieces: [Piece], preferred: [V], rooms: Set<String>, zone: Rect) {
+            var taken: [V] = cur.pieces.filter { $0.floor == floor && ($0.kind == "plant" || Rearranger.role($0) == .lamp) }.map { let h = rules.hull($0); return V(h.cx, h.cz) }
+            for p in pieces where !has(p.id) {
+                let h = rules.hull(p), here = V(h.cx, h.cz)
+                func open(_ sp: V) -> Bool { !taken.contains { simd_length($0 - sp) < 18 } && !(floor == .main && sp.x > 150 && sp.y > 178) }
+                var done = false
+                for sp in preferred + wallSpots(rooms: rooms, from: here) where open(sp) {
+                    if let q = near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: zone, view: true) {
+                        let qh = rules.hull(q)
+                        taken.append(V(qh.cx, qh.cz))
+                        done = true
+                        break
+                    }
+                }
+                if !done { settle(p) }
+            }
         }
 
         // MARK: chairs
@@ -953,15 +991,7 @@ enum Rearranger {
             }
         }
         spots += [V(18, 216), V(96, 216), V(18, 114), V(168, 114), V(140, 216)]
-        var taken: [V] = []
-        for p in c.sideTables + c.lamps + c.plants where !b.has(p.id) {
-            var done = false
-            // never in the way in from the front door
-            for sp in spots where !taken.contains(where: { simd_length($0 - sp) < 15 }) && !(sp.x > 128 && sp.y > 178) {
-                if b.near(p, x: sp.x, z: sp.y, reach: 7, step: 3.5, zone: Zone.living, view: true) != nil { taken.append(sp); done = true; break }
-            }
-            if !done { b.settle(p) }
-        }
+        b.placeSmall(c.sideTables + c.lamps + c.plants, preferred: spots, rooms: ["living"], zone: Zone.living)
         // chairs with no seat at the table: where they are if that's free, else along a wall, out of the way
         for ch in leftChairs + chairs where !b.has(ch.id) {
             if b.valid([ch]) { b.commit([ch]) } else if b.toWall(ch, rooms: ["dining", "living"]) == nil { b.settle(ch) }
@@ -1065,14 +1095,7 @@ enum Rearranger {
         for p in c.nightstands where !b.has(p.id) { b.settle(p, wall: true) }
         // lamps, side tables and plants in the corners
         let corners: [V] = [V(14, 12), V(116, 12), V(14, 122), V(124, 122), V(14, 66), V(140, 92)]
-        var taken: [V] = []
-        for p in c.sideTables + c.lamps + c.plants where !b.has(p.id) {
-            var done = false
-            for sp in corners where !taken.contains(where: { simd_length($0 - sp) < 15 }) {
-                if b.near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: Zone.bedroom) != nil { taken.append(sp); done = true; break }
-            }
-            if !done { b.settle(p) }
-        }
+        b.placeSmall(c.sideTables + c.lamps + c.plants, preferred: corners, rooms: ["bedroom"], zone: Zone.bedroom)
         let rest: [Piece] = c.accents + c.coffee + chairs + c.diningChairs + c.others
         for p in rest where !b.has(p.id) { b.settle(p) }
         if let r = c.rug, !b.has(r.id) { b.commit([r]) }
