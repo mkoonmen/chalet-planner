@@ -1,6 +1,9 @@
 {
-  "models": [],
+  "models": ["potted_plant_04"],
   "impostors": [],
-  "textures": [],
-  "hdris": []
+  "textures": ["fabric_pattern_07", "rough_linen", "wool_boucle", "velour_velvet", "leather_white", "dirty_carpet",
+               "oak_veneer_01", "wood_table_001", "kitchen_wood", "white_plaster_02", "painted_plaster_wall", "marble_01",
+               "floor_tiles_06", "asphalt_02", "leafy_grass", "sparse_grass", "grey_roof_01", "roof_09", "concrete_floor_02",
+               "wood_planks_grey"],
+  "hdris": ["kloofendal_48d_partly_cloudy_puresky", "lebombo", "photo_studio_loft_hall"]
 }
