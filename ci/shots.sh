@@ -34,7 +34,7 @@ xcrun simctl install "$SIM" "$APP"
 shot() { # name, then launch arguments
   name=$1; shift
   xcrun simctl terminate "$SIM" com.michaelkoonmen.chalet 2>/dev/null
-  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen5 YES -gesturesSeen ${HINTS:-YES} "$@" >/dev/null
+  xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen6 YES -gesturesSeen ${HINTS:-YES} "$@" >/dev/null
   sleep ${WAIT:-14}
   xcrun simctl io "$SIM" screenshot "results/shots/$name.png" >/dev/null 2>&1
   sips -Z ${SIZE:-1000} "results/shots/$name.png" >/dev/null 2>&1
