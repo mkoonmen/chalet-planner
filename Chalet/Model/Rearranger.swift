@@ -119,8 +119,10 @@ enum Rearranger {
         // never worse than what you have: designs with no more issues than now (or the fewest any design manages), fewest first
         let nowProblems = FitCheck.run(l, rules: rules, floors: [floor]).problems
         let candidates = polished.filter(\.clean).sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }
-        let cap = max(candidates.first?.report.problems ?? 0, nowProblems)
-        let clean = candidates.filter { $0.report.problems <= cap }
+        // the designs with the fewest issues; one with more issues than you have now only when there's nothing as good
+        let fewest = candidates.first?.report.problems ?? 0
+        let clean = candidates.filter { $0.report.problems == fewest || $0.report.problems <= min(fewest, nowProblems) }
+        _ = nowProblems
         // a real change each press: the big pieces move (not just the table turning), when there's a design like that
         let big = clean.filter { displacement(l, $0.layout, floor: floor) >= 12 }
         let fallback = candidates.isEmpty ? Array(polished.sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }.prefix(1)) : Array(candidates.prefix(1))

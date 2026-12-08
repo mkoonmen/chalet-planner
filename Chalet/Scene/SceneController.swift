@@ -117,7 +117,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 self.store.applyPieces(pieces)
                 let p = result.report.problems
                 appLog.info("rearrange: applied, moved \(result.moved, privacy: .public), problems \(p, privacy: .public), \(secs, privacy: .public)s")
-                let change = p == 0 ? "no issues" : (p < result.before ? "\(result.before - p) fewer issues" : "no new issues")
+                let change = p == 0 ? "no issues" : (p < result.before ? "\(result.before - p) fewer issues" : (p == result.before ? "no new issues" : "\(p - result.before) more to check, Undo goes back"))
                 self.rearrangeNote = "\(result.design.isEmpty ? "New layout" : result.design) · \(change)"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 self.sync()
