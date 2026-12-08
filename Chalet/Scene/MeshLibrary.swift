@@ -1,9 +1,16 @@
 import Foundation
 import RealityKit
-import UIKit
+import ImageIO
 import Metal
 import simd
 import os
+#if canImport(UIKit)
+import UIKit
+#else
+// (the Mac shading check, ci/fxmac, builds the real rooms with this same file)
+import AppKit
+typealias UIColor = NSColor
+#endif
 
 let appLog = Logger(subsystem: "com.michaelkoonmen.chalet", category: "app")
 
@@ -23,9 +30,10 @@ final class MeshLibrary {
     private static let bumpy: Set<String> = ["fabric", "velvet", "rug", "leather", "wood", "carpet", "tile",
                                              "siding", "shingle", "grass", "asphalt", "concrete", "leaf", "bark", "paint"]
 
-    init(manifest: Manifest) throws {
+    /// `folder`: where Model/ is, when it isn't inside the app (the Mac shading check).
+    init(manifest: Manifest, folder given: URL? = nil) throws {
         self.manifest = manifest
-        guard let folder = Bundle.main.url(forResource: "Model", withExtension: nil),
+        guard let folder = given ?? Bundle.main.url(forResource: "Model", withExtension: nil),
               let data = try? Data(contentsOf: folder.appendingPathComponent("models.bin")) else {
             throw NSError(domain: "Chalet", code: 2, userInfo: [NSLocalizedDescriptionKey: "Model/models.bin is missing from the app."])
         }
@@ -109,12 +117,22 @@ final class MeshLibrary {
         return root
     }
 
+    /// A picture file as stored (PNG or JPEG), or nil if it isn't there.
+    static func image(_ url: URL) -> CGImage? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
     /// three.js colors here are linear values; RealityKit takes them as linear sRGB.
     static func linear(_ c: [Double], alpha: Double = 1) -> UIColor {
         let r = c.count > 0 ? c[0] : 1, g = c.count > 1 ? c[1] : 1, b = c.count > 2 ? c[2] : 1
         if let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
            let cg = CGColor(colorSpace: space, components: [CGFloat(r), CGFloat(g), CGFloat(b), CGFloat(alpha)]) {
+            #if canImport(UIKit)
             return UIColor(cgColor: cg)
+            #else
+            if let c = NSColor(cgColor: cg) { return c }
+            #endif
         }
         func enc(_ x: Double) -> CGFloat { CGFloat(x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055) }
         return UIColor(red: enc(r), green: enc(g), blue: enc(b), alpha: CGFloat(alpha))
@@ -122,8 +140,7 @@ final class MeshLibrary {
 
     private func texture(_ i: Int) -> TextureResource? {
         if let t = textures[i] { return t }
-        let url = folder.appendingPathComponent("tex\(i).png")
-        guard let img = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+        guard let img = MeshLibrary.image(folder.appendingPathComponent("tex\(i).png")) else { return nil }
         var opts = TextureResource.CreateOptions(semantic: .color)
         opts.mipmapsMode = .allocateAndGenerateAll
         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
@@ -136,7 +153,7 @@ final class MeshLibrary {
         if let t = surfaces[name] { return t }
         // (scanned materials are JPEGs, the few made by hand are PNGs)
         let jpg = folder.appendingPathComponent(name + ".jpg"), png = folder.appendingPathComponent(name + ".png")
-        guard let img = (UIImage(contentsOfFile: jpg.path) ?? UIImage(contentsOfFile: png.path))?.cgImage else { return nil }
+        guard let img = MeshLibrary.image(jpg) ?? MeshLibrary.image(png) else { return nil }
         var opts = TextureResource.CreateOptions(semantic: semantic)
         opts.mipmapsMode = .allocateAndGenerateAll
         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
