@@ -274,7 +274,9 @@ enum Rearranger {
         var pool = all.filter(\.clean)
         if pool.isEmpty { pool = Array(all.prefix(1)) }
         // (an arrangement that's far worse than the best one, say with the way to the kitchen blocked, isn't offered at all)
-        if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 400 } }
+        // (500: the same room with the dining table turned comes within about 400 of the other way round whichever of the two
+        // is on screen, so both stay on offer from either one; a sofa set across the walkways is 600 or more behind)
+        if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 500 } }
         // one of each: two with the same name are the same idea a few inches apart, and the better one is the one to show
         var named = Set<String>()
         pool = pool.filter { named.insert($0.name).inserted }
