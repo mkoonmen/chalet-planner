@@ -14,7 +14,7 @@ final class PostFX: @unchecked Sendable {
         /// 0 = no occlusion, 1 = full.
         var occlusion: Float = 1
         /// How far occlusion reaches, in metres.
-        var radius: Float = 0.8
+        var radius: Float = 1.3
         /// 0 = no grade, 1 = full.
         var grade: Float = 1
         /// 0 = the picture, 1 = occlusion only, 2 = depth bands (for checking the shader).
@@ -168,7 +168,7 @@ final class PostFX: @unchecked Sendable {
         if (rPx < 2.5f) { outAO.write(float4(1.0f, dist, 0.0f, 0.0f), gid); return; }
         uint ix = (gid.x & 3u) + ((gid.y & 3u) << 2);
         float rot = float((ix * 7u) & 15u) * (6.2831853f / 16.0f);
-        const int N = 11;
+        const int N = 14;
         float R2 = R * R, sum = 0.0f, bias = u.b.y * (1.0f + dist * 0.15f);
         for (int i = 0; i < N; ++i) {
             float a = (float(i) + 0.5f) / float(N);
@@ -180,11 +180,13 @@ final class PostFX: @unchecked Sendable {
             if (dq < 1e-6f) { continue; }
             float3 v = viewPos(float2(q), inv, near / dq, sx, sy) - C;
             float vv = dot(v, v), vn = dot(v, n);
-            float f = max(R2 - vv, 0.0f);
-            sum += f * f * f * max((vn - bias) / (vv + 0.0006f), 0.0f);
+            // falls away gently with distance (to the power 1.5), so a corner fades out over a couple of feet instead of
+            // drawing a dark line along the crease
+            float f = max(R2 - vv, 0.0f) / R2;
+            sum += f * sqrt(f) * max((vn - bias) / (vv + 0.0006f), 0.0f);
         }
         // (times R: the estimator's units are 1/metre, so this keeps a corner equally dark whatever the reach)
-        float A = max(0.0f, 1.0f - sum * 5.0f * R / (R2 * R2 * R2 * float(N)));
+        float A = max(0.0f, 1.0f - sum * 1.5f * R / float(N));
         outAO.write(float4(A, dist, 0.0f, 0.0f), gid);
     }
 
@@ -255,7 +257,7 @@ final class PostFX: @unchecked Sendable {
                 g += (c01 * c01 * (3.0f - 2.0f * c01) - c01) * (0.20f * k);            // a little contrast
                 float luma = dot(g, float3(0.299f, 0.587f, 0.114f));
                 g = mix(float3(luma), g, 1.0f + 0.05f * k);                           // a little colour
-                g *= mix(float3(1.0f), float3(1.018f, 1.0f, 0.972f), k);              // a little warmth
+                g *= mix(float3(1.0f), float3(1.006f, 1.0f, 0.990f), k);              // a breath of warmth
                 float2 uv = (float2(gid) + 0.5f) / float2(inColor.get_width(), inColor.get_height()) - 0.5f;
                 g *= 1.0f - u.c.y * k * pow(saturate(length(uv) * 1.35f), 2.4f);      // faint vignette
                 col = pow(max(g, 0.0f), float3(2.2f));
