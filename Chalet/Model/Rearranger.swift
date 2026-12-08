@@ -360,6 +360,7 @@ enum Rearranger {
         var kept: [(rect: Rect, desk: String)] = []
         /// The whole front of each desk placed so far: no plants, lamps or side tables there.
         var aprons: [(rect: Rect, desk: String)] = []
+        private var fineSearches = 0
         static let offs: [Double] = [0, 1, 2, 3.5, 5, 6.5, 8.8, 9.5, 12]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
@@ -631,9 +632,11 @@ enum Rearranger {
                 // no wall spot anywhere: it stays where it is unless that's in the doorway or on top of something
                 if !Builder.inDoorway(here, floor: floor), valid([p]) { commit([p]); continue }
                 // every wall is taken: the closest clear spot to where it was, still out of the way in from the door
-                var placed = false, r = 2.0
-                search: while r <= 72 {
-                    let n = max(12, Int(r * 1.2))
+                // (a short search, and for two pieces at most: in a room this full it won't find much, and it mustn't hold the button up)
+                var placed = false, r = 3.0
+                fineSearches += 1
+                search: while r <= 45 && fineSearches <= 2 {
+                    let n = max(10, Int(r * 0.7))
                     for k in 0..<n {
                         let a = Double(k) / Double(n) * 2 * .pi
                         let sp = here + V(cos(a), sin(a)) * r
@@ -641,7 +644,7 @@ enum Rearranger {
                         let q = at(p, x: sp.x, z: sp.y)
                         if valid([q], view: true) { commit([q]); if take(q) { placed = true; break search } }
                     }
-                    r += 2
+                    r += 3
                 }
                 if placed { continue }
                 settle(p)
