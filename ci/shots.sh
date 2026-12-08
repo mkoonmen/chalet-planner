@@ -20,7 +20,6 @@ xcodebuild test -project Chalet.xcodeproj -scheme Chalet -destination "id=$SIM" 
   CODE_SIGNING_ALLOWED=NO > results/test.log 2>&1
 tstatus=$?
 grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log | sort -u | tail -80 > results/tests.txt
-if [ -f /tmp/chalet-rearrange2.txt ]; then cp /tmp/chalet-rearrange2.txt results/rearrange2.txt; fi
 if [ -f /tmp/chalet-rearrange.txt ]; then cp /tmp/chalet-rearrange.txt results/rearrange.txt; fi
 if [ -f /tmp/chalet-open.txt ]; then cp /tmp/chalet-open.txt results/open.txt; fi
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
@@ -41,11 +40,26 @@ shot() { # name, then launch arguments
   sips -Z 1000 "results/shots/$name.png" >/dev/null 2>&1
 }
 WAIT=25 shot 1-outside -reset -view outside -sun 15:30
+shot 6-living -view living -sun 16:00
+# Rearrange first (published early as stage "shots1"): the Dec 7 screenshot layout, pressed, then Next; then the move-in plan
+WAIT=25 shot 30a-mess-3d -reset -start screenshot -view living -sun 15:00
+shot 30b-mess-plan -view planMain
+WAIT=30 shot 30c-mess-pressed -press main -view planMain
+shot 30d-mess-pressed-3d -view living -sun 15:00
+WAIT=30 shot 30e-mess-next -press main -view planMain
+WAIT=30 shot 30f-mess-loft -press loft -view planLoft
+WAIT=30 shot 23n-pressed-main -reset -press main -view planMain
+WAIT=30 shot 23o-pressed-next -press main -view planMain
+shot 23o2-pressed-next-3d -view dining -sun 12:30
+WAIT=30 shot 23p-pressed-loft -reset -press loft -view planLoft
+shot 23p1-pressed-loft-3d -view loft -sun 14:00
+WAIT=30 shot 23p2-pressed-loft-again -press loft -view planLoft
+(ci/publish.sh shots1) >/dev/null 2>&1
+WAIT=20 shot 0-reset -reset -view planMain
 shot 2-plan-main -view planMain -sun 13:00
 shot 3-selected-table -view planMain -select table
 shot 4-plan-loft -view planLoft -sun 13:00
 shot 5-selected-desk -view planLoft -select desk
-shot 6-living -view living -sun 16:00
 shot 7-kitchen -view kitchen -sun 10:00
 shot 8-loft-room -view loft -sun 14:00
 shot 9-night -view outside -sun 19:30
@@ -82,9 +96,6 @@ shot 23f-idea-loft-3d -view loft -sun 14:00
 WAIT=25 shot 23g-reset -reset -view planMain
 WAIT=30 shot 23k-rearranged-main -rearrange main -view planMain
 WAIT=25 shot 23l-rearranged-loft -reset -rearrange loft -view planLoft
-WAIT=30 shot 23n-pressed-main -reset -press main -view planMain
-WAIT=30 shot 23o-pressed-again -press main -view planMain
-WAIT=30 shot 23p-pressed-loft -press loft -view planLoft
 WAIT=30 shot 23q-pressed-from-both -reset -start both -press main -view planMain
 WAIT=30 shot 23r-pressed-from-messy -reset -start messy -press main -view planMain
 WAIT=25 shot 23m-back -reset -view living -sun 15:00

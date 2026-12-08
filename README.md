@@ -18,7 +18,9 @@ Michael's planner for The Chalet (move-in Dec 15, 2026): the approved 3D model o
 - **Walk**: joystick walk-through at eye height (5′ 4″), no walking through walls or furniture, upstairs/downstairs.
 - **Fit check** (`Chalet/Model/FitCheck.swift`): front door swing, bottom of the stairs, baseboard heater and wall AC clearance, loft headroom, cords, outlet loads, room behind the chairs at tables and desks (30″ needed), standing room at both closets, whether each piece gets through the front door and up the stairs (widths are set in the fit check; "Comes apart" on a piece skips it), anything tall standing between the sofa and the TV, TV viewing distance, and the widest walking path between rooms with its narrowest point and what's on either side of it (36″ comfortable, 30″ snug, under 22″ too tight). Paths can be drawn in 3D.
 - **Neighborhood** traced from the satellite view: a 15-unit building with Apt 3 near the middle, one-story neighbors, the long lot north of the east end, Winding Path on the east, the angled building to the north-west, woods, and the golf green with two sand traps and the cart path to the south. The front is assumed to face the parking lot (Street View shows the skylights on that side); the Sun panel switches it.
-- **Rearrange** (toolbar, `Chalet/Model/Rearranger.swift`): a new layout for the floor in view at one press. Pieces stay in their rooms; pieces that stand against a wall go back against one; the TV goes first, the sofa faces it, the coffee table and rug go between; tables bring their chairs. Several attempts are fit-checked and the best is kept and tidied by the fixer. One undo step; the banner has Undo and Again.
+- **Rearrange** (toolbar, `Chalet/Model/Rearranger.swift`): sets up the floor in view as a proper room, working from what each piece is rather than where it's standing, so it also straightens out a floor that's been dragged into a mess. Dining table in the dining area with every dining chair seated around it; sofa on a wall (or as a divider that leaves a 30″ way through) with the TV straight across, coffee table in front and rug under it; shoe cabinet by the door on the stairs side; a desk on a wall with its chair tucked in and room to pull it out (a wall TV above it is raised to clear the monitor, and the name says so); bed headboard on a wall; plants, lamps and side tables along the walls, never mid-room or in the doorway. Cabinets from the move-in plan go back to their own spots; anything already against a wall and clear stays exactly there; wall-hung pieces and the other floor aren't touched. Every design is built with hard checks (no overlaps, a chair only under its own table, 6″ off heaters, clear of the door swing, stair landing and AC), then fit-checked, tidied by the fixer (only the pieces the design moved) and ranked; walkway problems count double and designs far behind the best aren't offered. Next steps through the arrangements in a fixed order; with one arrangement, or none left, the banner says so. With Michael's furniture the main floor has two (sofa on the end wall, with the table either way) and the loft one: the 9′ 4″ sectional only fits the end wall. `Result.unplaced` lists pieces with no room.
+- **Drop spots**: adding a piece, or moving one to the other floor, puts it on the nearest clear floor (`Rules.freeSpot`), never on top of something. A chair counts as tucked under a table or desk up to 16½″ (`Rules.tuckDepth`); pushed further through, it's a bump.
+- **Room light** (`Model/room-light.png`, `tools/make_room_light.py`): indoors the furniture is lit by a neutral daylight room instead of the blue sky image (which tinted everything blue); the sky still shows out the windows and lights the Neighborhood and Patio views.
 - **Realistic surfaces outside and on walls**: lap siding, asphalt shingles, grass, asphalt, concrete, leaves, bark and eggshell paint (`tools/make_site_textures.py`, classes in `export_native.js` SURF).
 - **Real scanned plants and trees** (`Model/real`, `Chalet/Scene/RealModels.swift`): CC0 models from Poly Haven (polyhaven.com; Powered by Poly Haven). `.github/workflows/assets.yml` (push to the `assets` branch) downloads them, trims the potted plants to ~45k triangles as USDZ with Blender, and renders the trees to transparent cut-outs; the app shows trees as merged crossed cards at the spots `export_native.js` records (`manifest.trees`).
 - **Layout ideas** (`Chalet/Model/Ideas.swift`): ready-made alternatives for what sliding can't fix (turn the dining table; desk on the loft end wall; both), each shown with its fit-check result. "Try it" makes a new layout so the current one is kept.
@@ -46,7 +48,8 @@ project.yml             XcodeGen spec (the .xcodeproj is generated, not committe
 Model/                  the 3D model: manifest.json + models.bin + texN.png, plus the surface maps
                         (n_fabric, n_leather, n_wood, n_carpet, n_tile, a_wood, shadow)
 tools/                  export_native.js + pieces.js + build_web_model.py: how Model/ was made from the web model
-                        (export_native.js also builds the surroundings: site_build + site_env; Model/sky.png is the sky)
+                        (export_native.js also builds the surroundings: site_build + site_env; Model/sky.png is the sky,
+                        Model/room-light.png the indoor light from make_room_light.py)
                         make_textures.py: regenerates the surface maps (run from the repo root; needs numpy + Pillow)
                         empty_approved_local.html + planner_ui.js: the approved web model that build_web_model.py starts from
                         export_model.py: runs export_native.js in headless Chrome and writes Model/
@@ -57,7 +60,9 @@ Chalet/Model            Layout.swift (data), Catalog.swift (parts and sizes), Ru
 Chalet/Scene            MeshLibrary.swift (builds RealityKit meshes), Camera.swift (views, sun),
                         SceneController.swift (3D view, touches, AR)
 Chalet/Views            SwiftUI screens
-ChaletTests             layout rule tests
+ChaletTests             RulesTests.swift (layout rules, fit check, fixer), ModelTests.swift (Rearrange on the move-in plan,
+                        Michael's Dec 7 screenshot layout, and random messy layouts: furniture dragged anywhere, pieces added,
+                        deleted, resized and moved between floors; every press has to come back valid and read as a room)
 ci/                     cloud build, tests and Simulator screenshots
 ```
 Measurements are inches: x runs from the sofa wall (0) to the stair side (210), z from the back wall (0) to the front wall (234). The loft floor is 96″ up.
@@ -66,10 +71,12 @@ Each material in `Model/manifest.json` can carry a surface class `cl` (fabric, l
 
 Layouts are saved to `Documents/chalet-layouts.json` (Files › On My iPhone › Chalet). A piece's `flat` field records "comes apart"; a layout's `doorWidth` and `stairWidth` hold the measured openings (defaults 33″ and 30″ until measured).
 
-Launch arguments used by the screenshot script (`ci/shots.sh`): `-view <id>`, `-cam ex,ey,ez,lx,ly,lz`, `-sun HH:MM`, `-select <piece id>`, `-sheet <add|outlets|shop|layouts|ar|fit|tips>`, `-fit 1`, `-walk main|loft`, `-reset` (default furniture), `-fixall` (run every fix).
+Launch arguments used by the screenshot script (`ci/shots.sh`): `-view <id>`, `-cam ex,ey,ez,lx,ly,lz`, `-sun HH:MM`, `-select <piece id>`, `-sheet <add|outlets|shop|layouts|ar|fit|tips>`, `-fit 1`, `-walk main|loft`, `-reset` (default furniture), `-start both|fixed|messy|screenshot` (a starting layout; `screenshot` is the Dec 7 mess), `-press main|loft` (the real Rearrange button), `-fixall` (run every fix).
 
 ## Building
 Every push to `main` runs `.github/workflows/build.yml` on GitHub's macOS runner: it compiles for iPhone, runs the tests, takes Simulator screenshots and pushes the results to the `ci-results` branch.
+
+`.github/workflows/model.yml` is the fast check (about four minutes, Linux): `ci/model.sh` builds `Chalet/Model` (minus the two files that need UIKit/SwiftUI) as a Swift package, runs `ChaletTests/ModelTests.swift` with `CHALET_FUZZ` random layouts in four parallel shards, and pushes `named.txt` (every design considered for the named layouts and how it scored), `fuzzN.txt` and `cases-*.json` (before/after pieces) to the `model-results` branch. It runs on pushes to `main` and to the `model` branch (which doesn't start the Mac build). `Chalet/Model/SimdShim.swift` stands in for Apple's simd there, and `CHALET_MODEL_DIR` tells `Catalog.load()` where `Model/` is.
 
 ## Shipping to TestFlight
 Push `main` to the `testflight` branch (`git push origin main:testflight`). `.github/workflows/testflight.yml` archives, signs with Apple's cloud signing and uploads to App Store Connect, then writes the result to the `testflight-results` branch.

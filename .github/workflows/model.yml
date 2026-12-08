@@ -7,6 +7,10 @@ on:
     branches: [main, model]
     paths: ['Chalet/Model/**', 'ChaletTests/**', 'Model/manifest.json', 'ci/model.sh', '.github/workflows/model.yml']
   workflow_dispatch:
+    inputs:
+      count:
+        description: How many random layouts to try
+        default: "120"
 
 permissions:
   contents: write
@@ -18,10 +22,11 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Build and test the model
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHALET_FUZZ: ${{ inputs.count || '120' }}
         run: ci/model.sh
