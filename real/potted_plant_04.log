@@ -1,0 +1,11 @@
+06:13:17 | INFO: Data are loaded, start creating Blender stuff
+06:13:17 | INFO: Blender create Mesh node HaworthiaScan_Model_2.001
+06:13:17 | INFO: Blender create Mesh node Plane.118
+06:13:17 | INFO: Blender create Mesh node Plane.116
+06:13:17 | INFO: Blender create Mesh node Mesh
+06:13:17 | INFO: glTF import finished in 0.01s
+done /home/runner/work/chalet-planner/chalet-planner/results/real/potted_plant_04.usdz {'size_m': [0.16788632422685623, 0.18475142866373062, 0.2674576655845158], 'variants': 1, 'up': 'Y', 'faces': 8929}
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+USD export of '/home/runner/work/chalet-planner/chalet-planner/results/real/potted_plant_04.usdz' took 40.89 ms
+
+Blender quit

@@ -1,0 +1,1001 @@
+kloofendal_48d_partly_cloudy_puresky	Kloofendal 48d Partly Cloudy (Pure Sky)	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light,pure skies	pure skies	dl=904728	dims=None	poly=None	evs=21
+brown_photostudio_02	Brown Photostudio 02	urban,studio,indoor,artificial light,natural light,medium contrast	bed,studio,fluorescent,window,couch,chair,photo,table,kitchen,fridge	dl=788774	dims=None	poly=None	evs=15
+moonless_golf	Moonless Golf	outdoor,skies,nature,night,clear,medium contrast,natural light,artificial light	grass,golf,stars,milky way,field	dl=787003	dims=None	poly=None	evs=23
+lilienstein	Lilienstein	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	sun,grass,field,forest,meadow	dl=772624	dims=None	poly=None	evs=22
+studio_small_09	Studio Small 09	medium contrast,indoor,urban,artificial light,studio	umbrella,softbox,infinity,lamp,studio,photo	dl=717465	dims=None	poly=None	evs=18
+dikhololo_night	Dikhololo Night	outdoor,nature,night,clear,low contrast,natural light	bush,grass,road,safari,tree,veld,milky way,stars,astronomy	dl=666427	dims=None	poly=None	evs=12
+satara_night	Satara Night	outdoor,skies,nature,clear,night,high contrast,artificial light	stars,tree,lamp,milky way,galaxy,hut	dl=620697	dims=None	poly=None	evs=20
+the_sky_is_on_fire	The Sky Is On Fire	outdoor,skies,urban,sunrise-sunset,partly cloudy,medium contrast,natural light	twilight,rail,promenade,path,ocean,wave,backplates	dl=610299	dims=None	poly=None	evs=9
+studio_small_08	Studio Small 08	low contrast,indoor,urban,artificial light,studio	umbrella,softbox,infinity,lamp,studio,photo	dl=602037	dims=None	poly=None	evs=17
+kloppenheim_02	Kloppenheim 02	outdoor,skies,nature,night,clear,high contrast,natural light	dark,stars,moon,galaxy	dl=591176	dims=None	poly=None	evs=19
+studio_small_03	Studio Small 03	indoor,urban,studio,high contrast,artificial light	lamp,studio,photo,umbrella	dl=589834	dims=None	poly=None	evs=12
+spruit_sunrise	Spruit Sunrise	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	tree,sun,grass,path,field,park,mist,power line	dl=554137	dims=None	poly=None	evs=21
+satara_night_no_lamps	Satara Night (No Lamps)	outdoor,skies,nature,clear,night,low contrast,natural light	stars,tree,milky way,galaxy	dl=526517	dims=None	poly=None	evs=8
+meadow_2	Meadow 2	outdoor,natural light,nature,partly cloudy,clear,high contrast,morning-afternoon	grass,tree,sun,clearing,path,park,backplates	dl=511828	dims=None	poly=None	evs=27
+canary_wharf	Canary Wharf	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	europe,london,architecture,city,building,railing,concrete,street	dl=511810	dims=None	poly=None	evs=12
+kloppenheim_06_puresky	Kloppenheim 06 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light,pure skies	pure skies	dl=508735	dims=None	poly=None	evs=12
+wide_street_01	Wide Street 01	outdoor,urban,midday,clear,high contrast,natural light	sun,road,street,asphalt,city,backplates	dl=495909	dims=None	poly=None	evs=27
+shanghai_bund	Shanghai Bund	outdoor,urban,night,partly cloudy,high contrast,artificial light	skyscraper,skyline,china,neon,promenade,building,architecture,street,city,square	dl=482027	dims=None	poly=None	evs=17
+kiara_1_dawn	Kiara 1 Dawn	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	mountain,valley,rock,backplates	dl=453904	dims=None	poly=None	evs=10
+je_gray_02	J&E Gray 02	outdoor,nature,morning-afternoon,natural light,high contrast	forest,grass,pine,sun	dl=443772	dims=None	poly=None	evs=20
+belfast_sunset_puresky	Belfast Sunset (Pure Sky)	natural light,outdoor,nature,low contrast,partly cloudy,sunrise-sunset,skies,pure skies	pure skies	dl=418292	dims=None	poly=None	evs=12
+autumn_field_puresky	Autumn Field (Pure Sky)	outdoor,natural light,nature,skies,high contrast,clear,morning-afternoon,pure skies	pure skies	dl=377862	dims=None	poly=None	evs=27
+venice_sunset	Venice Sunset	outdoor,skies,nature,urban,sunrise-sunset,clear,medium contrast,natural light	sun,europe,architecture,building,street,town,ocean,river,cobblestone	dl=369813	dims=None	poly=None	evs=19
+overcast_soil_puresky	Overcast Soil (Pure Sky)	outdoor,skies,natural light,nature,low contrast,overcast,morning-afternoon,pure skies	pure skies	dl=367622	dims=None	poly=None	evs=12
+golden_gate_hills	Golden Gate Hills	outdoor,natural light,nature,skies,partly cloudy,high contrast,midday,morning-afternoon	sun,grass,hilltop,mountain,view,rock	dl=367221	dims=None	poly=None	evs=22
+noon_grass	Noon Grass	outdoor,skies,nature,midday,clear,high contrast,natural light	tree,sun,grass	dl=365087	dims=None	poly=None	evs=24
+citrus_orchard_road_puresky	Citrus Orchard Road (Pure Sky)	outdoor,natural light,nature,partly cloudy,sunrise-sunset,skies,low contrast,pure skies	pure skies	dl=361028	dims=None	poly=None	evs=12
+photo_studio_01	Photo Studio 01	indoor,studio,urban,medium contrast,artificial light	lamp,photo,fluorescent,bed,white,infinity,chair,backplates	dl=359424	dims=None	poly=None	evs=15
+kloppenheim_06	Kloppenheim 06	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	sun,rays,hill,rock,view	dl=356756	dims=None	poly=None	evs=12
+rural_asphalt_road	Rural Asphalt Road	outdoor,natural light,nature,skies,partly cloudy,high contrast,midday	sun,grass,field,tree,asphalt,road	dl=354629	dims=None	poly=None	evs=23
+rooitou_park	Rooitou Park	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	sun,grass,field,park	dl=354132	dims=None	poly=None	evs=23
+rogland_clear_night	Rogland Clear Night	outdoor,natural light,nature,skies,clear,low contrast,night,collection: namaqualand	stars,milky way,galaxy,astronomy,dark,rocky,arid,desert	dl=346251	dims=None	poly=None	evs=12
+spiaggia_di_mondello	Spiaggia di Mondello	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light,collection: smugglers_cove	tree,sun,beach,sand	dl=333045	dims=None	poly=None	evs=25
+sunflowers_puresky	Sunflowers (Pure Sky)	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light,pure skies	pure skies	dl=330157	dims=None	poly=None	evs=23
+sunflowers	Sunflowers	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	sun,field,road,flower,asphalt,backplates	dl=329453	dims=None	poly=None	evs=23
+autumn_park	Autumn Park	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	tree,sun,grass,field,backplates	dl=317642	dims=None	poly=None	evs=26
+limpopo_golf_course	Limpopo Golf Course	natural light,outdoor,nature,partly cloudy,high contrast,morning-afternoon,skies	tree,sun,grass,dam,pond,golf	dl=311280	dims=None	poly=None	evs=22
+symmetrical_garden_02	Symmetrical Garden 02	natural light,nature,outdoor,high contrast,partly cloudy,midday	grass,garden,sun,plants,hedge,park	dl=310064	dims=None	poly=None	evs=22
+moonlit_golf	Moonlit Golf	outdoor,skies,nature,night,clear,high contrast,natural light	moon,field,stars,grass,tree	dl=308695	dims=None	poly=None	evs=21
+scythian_tombs_2	Scythian Tombs 2	natural light,outdoor,nature,partly cloudy,sunrise-sunset,medium contrast,skies	grass,field,sun,backplates	dl=308632	dims=None	poly=None	evs=27
+je_gray_park	J&E Gray Park	outdoor,nature,morning-afternoon,partly cloudy,natural light,high contrast,skies	grass,field,sun	dl=300914	dims=None	poly=None	evs=20
+industrial_sunset_puresky	Industrial Sunset (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light,pure skies	pure skies	dl=296405	dims=None	poly=None	evs=13
+preller_drive	Preller Drive	outdoor,urban,nature,partly cloudy,night,high contrast,artificial light	tree,long grass,house,street light,power line,stars	dl=294505	dims=None	poly=None	evs=18
+buikslotermeerplein	Buikslotermeerplein	outdoor,urban,partly cloudy,natural light,low contrast,morning-afternoon	grass,park,skate,graffiti,field,building,architecture,city,europe,amsterdam	dl=288984	dims=None	poly=None	evs=12
+cannon	Cannon	outdoor,skies,nature,midday,overcast,low contrast,natural light	rock,hill,view,cannon,ocean,mountain	dl=286294	dims=None	poly=None	evs=12
+umhlanga_sunrise	Umhlanga Sunrise	outdoor,skies,nature,sunrise-sunset,partly cloudy,natural light,low contrast,collection: smugglers_cove	sun,beach,ocean,wave,sand,backplates	dl=280644	dims=None	poly=None	evs=23
+resting_place	Resting Place	outdoor,natural light,nature,partly cloudy,skies,high contrast,morning-afternoon	sun,grass,field,tree,dam,lake,park,hut,cabin	dl=279893	dims=None	poly=None	evs=27
+alps_field	Alps Field	natural light,outdoor,nature,high contrast,partly cloudy,morning-afternoon	sun,grass,field,mountain,forest,alps,valley	dl=279102	dims=None	poly=None	evs=22
+sunset_jhbcentral	Joburg Central Sunset	outdoor,sunrise-sunset,urban,low contrast,partly cloudy	city,roof,skyline,building,architecture,industrial,pink,twilight	dl=278118	dims=None	poly=None	evs=12
+meadow	Meadow	outdoor,natural light,nature,partly cloudy,low contrast,midday	grass,tree,clearing,green,peaceful,backplates	dl=277845	dims=None	poly=None	evs=15
+immenstadter_horn	Immenstädter Horn	outdoor,nature,midday,partly cloudy,medium contrast,natural light	sun,tree,grass,hilltop,hill,fence	dl=263937	dims=None	poly=None	evs=22
+fireplace	Fireplace	indoor,urban,night,high contrast,artificial light	fire,couch,room,lounge	dl=259047	dims=None	poly=None	evs=10
+pretoria_gardens	Pretoria Gardens	high contrast,midday,natural light,outdoor,nature,partly cloudy	sun,grass,field,tree,park	dl=257675	dims=None	poly=None	evs=22
+oberer_kuhberg	Oberer Kuhberg	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,grass,field,fort,tower	dl=257438	dims=None	poly=None	evs=22
+cayley_interior	Cayley Interior	indoor,urban,sunrise-sunset,artificial light,natural light,high contrast	lamp,table,window,glass,balcony,view,log	dl=255142	dims=None	poly=None	evs=14
+mud_road_puresky	Mud Road (Pure Sky)	outdoor,skies,nature,midday,overcast,low contrast,natural light,pure skies	pure skies	dl=253410	dims=None	poly=None	evs=6
+drackenstein_quarry	Drackenstein Quarry	outdoor,skies,partly cloudy,nature,natural light,low contrast,sunrise-sunset	hill,hilltop,grass,field,sun	dl=250385	dims=None	poly=None	evs=22
+belfast_farmhouse	Belfast Farmhouse	natural light,outdoor,nature,high contrast,partly cloudy,morning-afternoon	tree,sun,grass,hill	dl=250029	dims=None	poly=None	evs=22
+goegap	Goegap	outdoor,nature,midday,clear,high contrast,natural light,collection: namaqualand	sand,dirt,rock,desert,desolate,sun	dl=243772	dims=None	poly=None	evs=20
+clarens_midday	Clarens Midday	natural light,nature,outdoor,low contrast,midday,partly cloudy,skies	mountain,hilltop,grass,shrub,valley,lookout	dl=240081	dims=None	poly=None	evs=23
+dreifaltigkeitsberg	Dreifaltigkeitsberg	outdoor,skies,nature,natural light,midday,clear	field,tree,grass,sun	dl=239639	dims=None	poly=None	evs=24
+wide_street_02	Wide Street 02	outdoor,urban,morning-afternoon,clear,high contrast,natural light	asphalt,city,road,street,sun,backplates	dl=238603	dims=None	poly=None	evs=27
+studio_garden	Studio Garden	outdoor,nature,midday,clear,natural light,high contrast,urban	tree,warehouse,garden,grass,bench,path,chair,arch,backplates	dl=237155	dims=None	poly=None	evs=26
+spaichingen_hill	Spaichingen Hill	outdoor,nature,natural light,sunrise-sunset,morning-afternoon,partly cloudy,high contrast	sun,grass,field,tree,hilltop	dl=235003	dims=None	poly=None	evs=24
+hilly_terrain_01	Hilly Terrain 01	outdoor,nature,partly cloudy,sunrise-sunset,medium contrast,natural light,skies	grass,hill,field,view,hilltop	dl=231012	dims=None	poly=None	evs=22
+evening_road_01_puresky	Evening Road 01 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light,pure skies	pure skies	dl=228953	dims=None	poly=None	evs=12
+brown_photostudio_01	Brown Photostudio 01	indoor,urban,natural light,artificial light,medium contrast,studio,low contrast	studio,lamp,photo,chair,window,wood,fluorescent,couch,victorian,backplates	dl=223992	dims=None	poly=None	evs=19
+cape_hill	Cape Hill	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light	rock,shrub,view,ocean,hill,hilltop,sun,backplates	dl=222389	dims=None	poly=None	evs=22
+sunset_in_the_chalk_quarry	Sunset in the Chalk Quarry	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	sun,hill,sand	dl=220119	dims=None	poly=None	evs=18
+green_point_park	Green Point Park	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,grass,buildings,mountain,field,backplates	dl=220077	dims=None	poly=None	evs=21
+christmas_photo_studio_01	Christmas Photo Studio 01	indoor,urban,night,high contrast,artificial light,studio	couch,sofa,wood,book,blanket,tree,christmas,step,ladder,studio	dl=215408	dims=None	poly=None	evs=25
+hansaplatz	Hansaplatz	outdoor,urban,night,clear,high contrast,artificial light	tree,shop,building,city,police,district	dl=214889	dims=None	poly=None	evs=19
+kloofendal_43d_clear_puresky	Kloofendal 43d Clear (Pure Sky)	outdoor,natural light,nature,partly cloudy,clear,skies,high contrast,midday,pure skies	pure skies	dl=213735	dims=None	poly=None	evs=22
+photo_studio_loft_hall	Photo Studio Loft Hall	indoor,medium contrast,urban,studio,morning-afternoon,natural light	couch,wood,sunny,apartment,backplates	dl=208378	dims=None	poly=None	evs=16
+kloofendal_48d_partly_cloudy	Kloofendal 48d Partly Cloudy	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light,collection: verdant_trail	sun,grass,rock,view	dl=207659	dims=None	poly=None	evs=21
+delta_2	Delta 2	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	grass,tree,bench,park,fence,hill,lake,dam,sun	dl=206674	dims=None	poly=None	evs=20
+studio_small_02	Studio Small 02	indoor,urban,studio,high contrast,artificial light	lamp,studio,photo	dl=205928	dims=None	poly=None	evs=12
+rosendal_plains_2	Rosendal Plains 2	outdoor,natural light,nature,partly cloudy,skies,high contrast,midday	sun,grass,view,landscape,rock,farm	dl=205657	dims=None	poly=None	evs=22
+sunset_fairway	Sunset Fairway	outdoor,skies,nature,sunrise-sunset,clear,medium contrast,natural light	golf,grass,tree,pond,path,tee,mountain	dl=204207	dims=None	poly=None	evs=6
+autumn_field	Autumn Field	outdoor,natural light,nature,skies,high contrast,clear,morning-afternoon	sun,grass,field,green,farm,long grass,backplates	dl=201994	dims=None	poly=None	evs=27
+belfast_sunset	Belfast Sunset	natural light,outdoor,nature,low contrast,partly cloudy,sunrise-sunset,skies	grass,hill,hilltop,field,view,dry,dry grass	dl=201203	dims=None	poly=None	evs=12
+evening_meadow	Evening Meadow	outdoor,nature,morning-afternoon,partly cloudy,natural light,medium contrast	grass,field,tree,meadow	dl=200742	dims=None	poly=None	evs=27
+abandoned_tank_farm_04	Abandoned Tank Farm 04	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,grass,field,hill,backplates	dl=200261	dims=None	poly=None	evs=24
+lebombo	Lebombo	indoor,urban,morning-afternoon,low contrast,natural light,artificial light	house,lamp,window,wood floor,empty	dl=199606	dims=None	poly=None	evs=9
+snowy_park_01	Snowy Park 01	outdoor,nature,midday,overcast,low contrast,natural light	snow,tree,winter	dl=191559	dims=None	poly=None	evs=8
+urban_street_04	Urban Street 04	outdoor,urban,morning-afternoon,high contrast,natural light,partly cloudy	road,street,london,europe,asphalt	dl=190942	dims=None	poly=None	evs=15
+rooftop_night	Rooftop Night	outdoor,skies,urban,sunrise-sunset,partly cloudy,high contrast,artificial light,night	parking,moon,twilight,roof,concrete	dl=190294	dims=None	poly=None	evs=16
+little_paris_eiffel_tower	Little Paris Eiffel Tower	outdoor,nature,natural light,high contrast,sunrise-sunset	bridge,cobblestone,bicycle,fountain,restaurant,padlock,cafe	dl=189839	dims=None	poly=None	evs=26
+studio_small_05	Studio Small 05	indoor,urban,studio,high contrast,artificial light	lamp,studio,photo,reflector,dish	dl=189427	dims=None	poly=None	evs=12
+solitude_night	Solitude Night	outdoor,urban,night,partly cloudy,high contrast,artificial light,natural light	field,moon,grass,architecture	dl=187309	dims=None	poly=None	evs=12
+cloud_layers	Cloud Layers	outdoor,skies,nature,midday,partly cloudy,natural light,high contrast	sun,grass,path	dl=186471	dims=None	poly=None	evs=21
+industrial_sunset_02_puresky	Industrial Sunset 02 (Pure Sky)	outdoor,skies,nature,natural light,partly cloudy,medium contrast,sunrise-sunset,pure skies	pure skies	dl=186307	dims=None	poly=None	evs=12
+sunny_vondelpark	Sunny Vondelpark	outdoor,nature,partly cloudy,sunrise-sunset,high contrast,natural light	tree,grass,sun,leaves,autumn,path,sunrise	dl=185842	dims=None	poly=None	evs=24
+tiergarten	Tiergarten	outdoor,nature,midday,overcast,low contrast,natural light	tree,grass,autumn,leaves,field,park	dl=183472	dims=None	poly=None	evs=6
+goegap_road	Goegap Road	natural light,outdoor,nature,skies,partly cloudy,high contrast,sunrise-sunset,collection: namaqualand	sun,grass,field,road,asphalt,mountain,flower,straight,desert,desolate	dl=181239	dims=None	poly=None	evs=22
+studio_small_04	Studio Small 04	indoor,studio,urban,high contrast,artificial light	lamp,studio,photo	dl=178155	dims=None	poly=None	evs=12
+studio_small_01	Studio Small 01	indoor,urban,studio,high contrast,artificial light	lamp,studio,photo	dl=177999	dims=None	poly=None	evs=12
+chinese_garden	Chinese Garden	outdoor,nature,morning-afternoon,clear,high contrast,natural light	sun,tree,pond,garden,asia,architecture,china,cobblestone	dl=177579	dims=None	poly=None	evs=22
+urban_street_01	Urban Street 01	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	europe,london,tree,road,asphalt,car,street,building,city	dl=177035	dims=None	poly=None	evs=12
+driving_school	Driving School	outdoor,skies,urban,morning-afternoon,partly cloudy,high contrast,natural light	parking,road,asphalt,tire,backplates	dl=173683	dims=None	poly=None	evs=26
+lakeside	Lakeside	outdoor,nature,morning-afternoon,clear,high contrast,natural light	sun,tree,lake,shore,water,rock	dl=169993	dims=None	poly=None	evs=20
+horn-koppe_spring	Horn-koppe Spring	outdoor,natural light,nature,skies,partly cloudy,midday,high contrast	grass,sun,field,summer	dl=168764	dims=None	poly=None	evs=27
+autoshop_01	Autoshop 01	indoor,urban,low contrast,artificial light	garage,warehouse,industrial,car,workshop	dl=168046	dims=None	poly=None	evs=8
+pink_sunrise	Pink Sunrise	outdoor,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	road,hill,bush,view,ocean,backplates	dl=167948	dims=None	poly=None	evs=12
+neuer_zollhof	Neuer Zollhof	outdoor,urban,night,partly cloudy,high contrast,artificial light	lamp,architecture,europe,building,street,city,square	dl=167085	dims=None	poly=None	evs=16
+clarens_night_02	Clarens Night 02	natural light,outdoor,nature,partly cloudy,high contrast,skies,night	mountain,hilltop,grass,shrub,valley,lookout,stars,milky way,moon	dl=165020	dims=None	poly=None	evs=12
+artist_workshop	Artist Workshop	indoor,urban,midday,low contrast,natural light	painting,canvas,window,art,atelier	dl=164624	dims=None	poly=None	evs=8
+blue_photo_studio	Blue Photo Studio	studio,indoor,artificial light,natural light,urban,medium contrast,midday	couch,wooden floor,lamp,window,seat,dark,backplates	dl=163919	dims=None	poly=None	evs=16
+qwantani_dusk_2_puresky	Qwantani Dusk 2 (Pure Sky)	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset,partly cloudy,pure skies	pure skies	dl=163068	dims=None	poly=None	evs=12
+park_parking	Park Parking	outdoor,nature,midday,natural light,clear,high contrast	sun,tree,road,asphalt,parking,park,forest	dl=162562	dims=None	poly=None	evs=23
+pond_bridge_night	Pond Bridge Night	outdoor,nature,urban,partly cloudy,night,low contrast,natural light,artificial light	tree,forest,pond,statue,bridge,street light,path	dl=162161	dims=None	poly=None	evs=14
+cobblestone_street_night	Cobblestone Street Night	outdoor,night,urban,artificial light,high contrast,clear	city,street,cobblestone,dark,lamp,germany,europe,alley,narrow,road	dl=161648	dims=None	poly=None	evs=18
+vignaioli_night	Vignaioli Night	outdoor,urban,night,partly cloudy,high contrast,artificial light	europe,building,architecture,lamp,city,street,town,square,rain,backplates	dl=161465	dims=None	poly=None	evs=21
+table_mountain_1	Table Mountain 1	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light	sun,mountain,view,city,rock,backplates	dl=161023	dims=None	poly=None	evs=21
+grasslands_sunset	Grasslands Sunset	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset	grass,field,sun	dl=160366	dims=None	poly=None	evs=24
+studio_country_hall	Studio Country Hall	indoor,medium contrast,urban,studio,morning-afternoon,natural light	studio,wood,rustic,kitchen,chair,ladder,carpet,backplates	dl=158486	dims=None	poly=None	evs=15
+shanghai_riverside	Shanghai Riverside	outdoor,urban,medium contrast,sunrise-sunset,clear,natural light,skies	city,china,shanghai,concrete,promenade,sun	dl=158179	dims=None	poly=None	evs=25
+approaching_storm	Approaching Storm	outdoor,skies,nature,morning-afternoon,partly cloudy,low contrast,natural light	tree,sun,grass,path,park	dl=153831	dims=None	poly=None	evs=13
+quattro_canti	Quattro Canti	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	europe,architecture,square,road,street,statue	dl=153716	dims=None	poly=None	evs=12
+studio_small_07	Studio Small 07	indoor,studio,urban,high contrast,artificial light	lamp,photo,studio,single	dl=152829	dims=None	poly=None	evs=12
+paul_lobe_haus	Paul Lobe Haus	outdoor,indoor,urban,midday,overcast,medium contrast,natural light	architecture,berlin,germany,autumn,glass,skylight	dl=152568	dims=None	poly=None	evs=6
+ulmer_muenster	Ulmer Muenster	outdoor,urban,morning-afternoon,clear,high contrast,natural light	sun,europe,architecture,church,square,building	dl=151344	dims=None	poly=None	evs=22
+kloppenheim_02_puresky	Kloppenheim 02 (Pure Sky)	outdoor,skies,nature,night,clear,high contrast,natural light,pure skies	pure skies	dl=151108	dims=None	poly=None	evs=19
+citrus_orchard_puresky	Citrus Orchard (Pure Sky)	outdoor,natural light,nature,skies,partly cloudy,sunrise-sunset,low contrast,pure skies	pure skies	dl=150612	dims=None	poly=None	evs=12
+minedump_flats	Minedump Flats	outdoor,natural light,nature,skies,partly cloudy,medium contrast,sunrise-sunset	sun,quarry,dirt,tree,pond,sand	dl=150326	dims=None	poly=None	evs=23
+rainforest_trail	Rainforest Trail	natural light,outdoor,nature,low contrast,midday	tree,forest,planks,path,bush,rock,walkway	dl=149807	dims=None	poly=None	evs=12
+empty_warehouse_01	Empty Warehouse 01	indoor,urban,morning-afternoon,medium contrast,artificial light	warehouse,derelict,fluorescent,concrete,industrial,backplates	dl=148440	dims=None	poly=None	evs=16
+potsdamer_platz	Potsdamer Platz	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	europe,architecture,road,building,bench,street,city,skyscraper,pavement,intersection	dl=146297	dims=None	poly=None	evs=6
+suburban_garden	Suburban Garden	outdoor,natural light,nature,high contrast,clear,midday,urban	grass,sun,garden,bush,lapa,gazebo,pool,suburb	dl=145972	dims=None	poly=None	evs=26
+snowy_field	Snowy Field	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,snow,field,tracks	dl=145769	dims=None	poly=None	evs=22
+flower_road	Flower Road	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	sun,road,flower,path,dirt,gravel,mountain,field,farm,backplates	dl=145383	dims=None	poly=None	evs=20
+christmas_photo_studio_04	Christmas Photo Studio 04	indoor,studio,urban,night,low contrast,artificial light	couch,christmas,photo,shoot,curtain,presents,fluorescent,backplates	dl=143943	dims=None	poly=None	evs=21
+rustig_koppie_puresky	Rustig Koppie (Pure Sky)	outdoor,skies,nature,partly cloudy,morning-afternoon,high contrast,natural light,pure skies	pure skies	dl=143846	dims=None	poly=None	evs=22
+docklands_02	Docklands 02	high contrast,clear,urban,outdoor,natural light,morning-afternoon	city,building,street,road,cobblestone,asphalt,river,boat,car,water	dl=141569	dims=None	poly=None	evs=20
+tears_of_steel_bridge	Tears of Steel Bridge	outdoor,urban,sunrise-sunset,partly cloudy,high contrast,natural light	sun,tree,canal,europe,amsterdam,brick,street,autumn	dl=141496	dims=None	poly=None	evs=22
+dry_orchard_meadow	Dry Orchard Meadow	outdoor,natural light,nature,partly cloudy,high contrast,morning-afternoon	sun,grass,tree,meadow,rural	dl=140997	dims=None	poly=None	evs=27
+gamrig	Gamrig	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,hill,mountain,rock,forest	dl=139601	dims=None	poly=None	evs=22
+modern_buildings_2	Modern Buildings 2	outdoor,natural light,urban,high contrast,morning-afternoon,partly cloudy	river,building,city,urban,concrete,modern,glass,water	dl=136258	dims=None	poly=None	evs=27
+syferfontein_1d_clear	Syferfontein 1d Clear	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	hill,view,backplates	dl=135217	dims=None	poly=None	evs=24
+kloppenheim_07_puresky	Kloppenheim 07 (Pure Sky)	outdoor,skies,nature,night,overcast,low contrast,natural light,artificial light,pure skies	pure skies	dl=135143	dims=None	poly=None	evs=22
+air_museum_playground	Air Museum Playground	outdoor,nature,morning-afternoon,partly cloudy,natural light,high contrast	tree,swing,playground,grass,plane,hangar,backplates,sun	dl=134858	dims=None	poly=None	evs=27
+sunny_rose_garden	Sunny Rose Garden	high contrast,natural light,nature,outdoor,skies,partly cloudy,midday	grass,flower,path,palm tree,rose bushes,scattered clouds,rural	dl=134203	dims=None	poly=None	evs=24
+derelict_overpass	Derelict Overpass	outdoor,skies,urban,morning-afternoon,partly cloudy,high contrast,natural light	asphalt,sun,highway,bridge,overpass,road,backplates,backplates	dl=130655	dims=None	poly=None	evs=21
+kloppenheim_07	Kloppenheim 07	outdoor,skies,nature,night,overcast,low contrast,natural light,artificial light	dark,moon,field,grass	dl=130514	dims=None	poly=None	evs=22
+adams_place_bridge	Adams Place Bridge	indoor,urban,high contrast,artificial light	building,architecture,europe,bridge,tunnel,path	dl=126491	dims=None	poly=None	evs=12
+schadowplatz	Schadowplatz	outdoor,urban,midday,overcast,low contrast,natural light	architecture,building,street	dl=126285	dims=None	poly=None	evs=6
+royal_esplanade	Royal Esplanade	indoor,urban,high contrast,artificial light	mall,cruise,screen,balcony,stair,tile	dl=126146	dims=None	poly=None	evs=15
+neon_photostudio	Neon Photostudio	urban,indoor,medium contrast,artificial light,natural light,studio	fluorescent,window,wood,lamp,studio,chair,plant,backplates	dl=125898	dims=None	poly=None	evs=15
+museumplein	Museumplein	outdoor,skies,nature,urban,morning-afternoon,partly cloudy,medium contrast,natural light	grass,building,tree,autumn,amsterdam,museum,park,path,field	dl=125411	dims=None	poly=None	evs=8
+misty_pines	Misty Pines	outdoor,nature,overcast,morning-afternoon,low contrast,natural light	tree,forest,bush,pine,mist	dl=123469	dims=None	poly=None	evs=6
+metro_noord	Metro: Noord	indoor,urban,artificial light,night,medium contrast	train,metro,station,modern,bench,glass,architecture,empty,platform,europe	dl=123140	dims=None	poly=None	evs=12
+urban_courtyard_02	Urban Courtyard 02	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	city,street,building,asphalt,fence,apartments,backplates	dl=122907	dims=None	poly=None	evs=23
+venice_dawn_1	Venice Dawn 1	outdoor,skies,nature,urban,sunrise-sunset,partly cloudy,low contrast,natural light	europe,venice,architecture,road,river,street,backplates	dl=122665	dims=None	poly=None	evs=6
+bambanani_sunset	Bambanani Sunset	outdoor,natural light,nature,skies,partly cloudy,medium contrast,sunrise-sunset	sun,field,power line,grass,tower	dl=122654	dims=None	poly=None	evs=23
+simons_town_rocks	Simon's Town Rocks	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	ocean,rock,hill,backplates	dl=122506	dims=None	poly=None	evs=24
+qwantani_dusk_2	Qwantani Dusk 2	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset,partly cloudy	mountain,view,dam,lake,hilltop,grass	dl=122019	dims=None	poly=None	evs=12
+suburban_parking_area	Suburban Parking Area	outdoor,urban,sunrise-sunset,clear,low contrast,natural light	road,parking,house,bush,hedge,suburb,curve,europe	dl=120056	dims=None	poly=None	evs=6
+construction_yard	Construction Yard	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	sun,concrete,building,city,apartments,foundation,construction,development,backplates	dl=119007	dims=None	poly=None	evs=23
+studio_small_06	Studio Small 06	indoor,urban,studio,high contrast,artificial light	lamp,studio,photo	dl=118016	dims=None	poly=None	evs=12
+blocky_photo_studio	Blocky Photo Studio	urban,indoor,studio,artificial light,natural light,low contrast	studio,stair,ramp,stand,modern,concrete	dl=117816	dims=None	poly=None	evs=22
+qwantani	Qwantani	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	sun,mountain,view,dam,lake,hilltop,grass	dl=117288	dims=None	poly=None	evs=20
+rural_landscape	Rural Landscape	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	dirt,road,track,lake,backplates	dl=117170	dims=None	poly=None	evs=23
+kiara_8_sunset	Kiara 8 Sunset	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=116977	dims=None	poly=None	evs=21
+kloppenheim_05	Kloppenheim 05	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	cloud,field,grass,sun	dl=116623	dims=None	poly=None	evs=22
+abandoned_tank_farm_03	Abandoned Tank Farm 03	outdoor,skies,urban,midday,partly cloudy,high contrast,natural light	sun,parking,abandoned,asphalt,backplates	dl=115543	dims=None	poly=None	evs=24
+abandoned_slipway	Abandoned Slipway	outdoor,urban,midday,overcast,low contrast,natural light	ocean,bay,lake,industrial,abandoned	dl=115509	dims=None	poly=None	evs=12
+portland_landing_pad	Portland Landing pad	outdoor,urban,midday,partly cloudy,medium contrast,natural light	sun,building,helipad,construction,crane,city,backplates	dl=112620	dims=None	poly=None	evs=24
+winter_lake_01	Winter Lake 01	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	field,lake,snow,winter,frozen	dl=111354	dims=None	poly=None	evs=9
+table_mountain_2_puresky	Table Mountain 2 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light,pure skies	pure skies	dl=111036	dims=None	poly=None	evs=21
+veranda	Veranda	indoor,outdoor,urban,morning-afternoon,medium contrast,natural light	table,tile,brick,patio,veranda,porch	dl=109845	dims=None	poly=None	evs=12
+kloppenheim_04	Kloppenheim 04	outdoor,skies,nature,night,overcast,low contrast,artificial light	field,grass,mist,fog	dl=109818	dims=None	poly=None	evs=12
+german_town_street	German Town Street	outdoor,natural light,urban,high contrast,morning-afternoon,partly cloudy	road,street,city,asphalt,sidewalk,tree,sun,industrial,warehouse,europe	dl=109810	dims=None	poly=None	evs=27
+champagne_castle_1	Champagne Castle 1	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	grass,mountain,path,hill	dl=109642	dims=None	poly=None	evs=9
+flamingo_pan	Flamingo Pan	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset	sun,tree,hilltop,dam,lake,grass,dirt,view	dl=109536	dims=None	poly=None	evs=22
+ballroom	Ballroom	indoor,urban,medium contrast,artificial light,natural light	tile,victorian,window,piano,chandelier	dl=109188	dims=None	poly=None	evs=12
+peppermint_powerplant	Peppermint Powerplant	indoor,urban,morning-afternoon,medium contrast,natural light	abandoned,industrial,factory,workshop	dl=108504	dims=None	poly=None	evs=12
+hotel_room	Hotel Room	indoor,urban,high contrast,natural light,artificial light	bed,tv,table,chair,mirror,window,curtain,lamp,hotel	dl=107027	dims=None	poly=None	evs=23
+kloofendal_overcast_puresky	Kloofendal Overcast (Pure Sky)	outdoor,skies,nature,natural light,overcast,low contrast,morning-afternoon,pure skies	pure skies	dl=106900	dims=None	poly=None	evs=6
+charolettenbrunn_park	Charolettenbrunn Park	outdoor,natural light,nature,partly cloudy,high contrast,midday	grass,field,sun,tree,park,path,sculpture,bench,lawn	dl=106883	dims=None	poly=None	evs=24
+round_platform	Round Platform	outdoor,skies,urban,morning-afternoon,overcast,low contrast,natural light	brick,street,square,backplates	dl=106790	dims=None	poly=None	evs=12
+monochrome_studio_02	Monochrome Studio 02	studio,indoor,artificial light,urban,medium contrast	lamp,white,photo,dark ceiling,infinity,umbrella,rectangle,softbox	dl=106752	dims=None	poly=None	evs=12
+christmas_photo_studio_05	Christmas Photo Studio 05	indoor,studio,morning-afternoon,natural light,artificial light,low contrast,urban	table,couch,christmas,fireplace,victorian,apartment,backplates	dl=105958	dims=None	poly=None	evs=16
+syferfontein_0d_clear	Syferfontein 0d Clear	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light	hill,view,backplates	dl=105921	dims=None	poly=None	evs=10
+symmetrical_garden	Symmetrical Garden	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	tree,sun,grass,garden,bush,symmetrical,fountain	dl=105331	dims=None	poly=None	evs=24
+industrial_sunset_02	Industrial Sunset 02	outdoor,skies,nature,natural light,partly cloudy,medium contrast,sunrise-sunset	sun,grass,field,farm,factory	dl=104872	dims=None	poly=None	evs=12
+lauter_waterfall	Lauter Waterfall	outdoor,nature,low contrast,natural light	forest,river,dirt,root	dl=104795	dims=None	poly=None	evs=12
+poly_haven_studio	Poly Haven Studio	low contrast,indoor,urban,artificial light,natural light,midday	chair,office,table,heater,cat,wooden ceiling,computer,window,lamp,curtain	dl=104740	dims=None	poly=None	evs=12
+lythwood_field	Lythwood Field	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,grass,field,backplates	dl=104721	dims=None	poly=None	evs=6
+ehingen_hillside	Ehingen Hillside	natural light,outdoor,nature,high contrast,skies,sunrise-sunset,partly cloudy	sun,tree,grass,path,hill	dl=104615	dims=None	poly=None	evs=22
+lakeside_sunrise	Lakeside Sunrise	outdoor,natural light,nature,sunrise-sunset,clear,high contrast	tree,lake,shore,water,rock,sun	dl=104452	dims=None	poly=None	evs=22
+golden_bay	Golden Bay	outdoor,night,urban,artificial light,high contrast,clear	lamp,pier,river,bridge,city,street,street light,restaurant,europe,germany	dl=103250	dims=None	poly=None	evs=18
+empty_play_room	Empty Play Room	indoor,urban,natural light,artificial light,medium contrast,morning-afternoon	carpet,table tennis,curtain,fluorescent,brick,wood	dl=102961	dims=None	poly=None	evs=12
+cyclorama_hard_light	Cyclorama Hard Light	studio,indoor,high contrast,urban,artificial light	studio,lamp,umbrella,white,infinity,clean	dl=102943	dims=None	poly=None	evs=26
+stuttgart_suburbs	Stuttgart Suburbs	outdoor,urban,natural light,partly cloudy,sunrise-sunset,low contrast	car,road,street,asphalt,pink,house,suburb,grass	dl=101737	dims=None	poly=None	evs=9
+autumn_forest_04	Autumn Forest 04	natural light,outdoor,nature,high contrast,clear,sunrise-sunset	tree,sun,autumn,forest	dl=101688	dims=None	poly=None	evs=27
+quarry_cloudy	Quarry Cloudy	outdoor,natural light,nature,skies,partly cloudy,low contrast,morning-afternoon,midday	rocky,lake,dam,quarry,storm,weather,gloomy,dark	dl=101218	dims=None	poly=None	evs=12
+lake_pier	Lake Pier	outdoor,urban,natural light,medium contrast,low contrast,sunrise-sunset,skies,partly cloudy	pier,lake,water,ocean,concrete,harbour,harbor,dock	dl=101057	dims=None	poly=None	evs=11
+abandoned_parking	Abandoned Parking	outdoor,skies,urban,midday,partly cloudy,high contrast,natural light	parking,asphalt,road,tree,bush,derelict,abandoned,industrial,backplates	dl=100744	dims=None	poly=None	evs=23
+wasteland_clouds_puresky	Wasteland Clouds (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light,pure skies	pure skies	dl=100504	dims=None	poly=None	evs=16
+lonely_road_afternoon_puresky	Lonely Road Afternoon (Pure Sky)	outdoor,natural light,nature,skies,clear,sunrise-sunset,high contrast,pure skies	pure skies	dl=100199	dims=None	poly=None	evs=22
+fouriesburg_mountain_midday	Fouriesburg Mountain Midday	natural light,outdoor,nature,partly cloudy,midday,high contrast,skies	hilltop,hill,view,rock,valley,mountain	dl=99525	dims=None	poly=None	evs=22
+colorful_studio	Colorful Studio	indoor,urban,high contrast,artificial light	couch,bar,bottle,incandescent,set,lounge,backplates	dl=99208	dims=None	poly=None	evs=15
+signal_hill_sunrise	Signal Hill Sunrise	outdoor,nature,urban,sunrise-sunset,partly cloudy,high contrast,natural light	cape town,road,mountain,sun,barrier,car,backplates	dl=99140	dims=None	poly=None	evs=22
+bloem_field_sunrise	Bloem Field Sunrise	outdoor,natural light,nature,skies,clear,medium contrast,sunrise-sunset	grass,field,sun	dl=99101	dims=None	poly=None	evs=12
+christmas_photo_studio_07	Christmas Photo Studio 07	artificial light,studio,urban,indoor,medium contrast,high contrast	kitchen,chair,umbrella,wood,wooden floor,table,window,plant,christmas,backplates	dl=98844	dims=None	poly=None	evs=22
+forgotten_miniland	Forgotten Miniland	natural light,outdoor,nature,partly cloudy,high contrast,sunrise-sunset	sun,grass,concrete,hut,bush,garden,tree,playground	dl=98643	dims=None	poly=None	evs=26
+modern_evening_street	Modern Evening Street	outdoor,urban,natural light,low contrast,partly cloudy,morning-afternoon	building,city,street,street light,europe,architecture,facade,evening,dusk,sidewalk	dl=98375	dims=None	poly=None	evs=15
+rostock_laage_airport	Rostock-Laage Airport	indoor,low contrast,natural light,artificial light,urban	airport,hall,warehouse,high ceiling,tiles,europe,building,aviation,museum,modern	dl=98040	dims=None	poly=None	evs=16
+wooden_lounge	Wooden Lounge	indoor,urban,high contrast,artificial light	couch,wood,lamp,table	dl=97741	dims=None	poly=None	evs=15
+drackenstein_quarry_puresky	Drackenstein Quarry (Pure Sky)	outdoor,skies,partly cloudy,nature,natural light,low contrast,sunrise-sunset,pure skies	pure skies	dl=97429	dims=None	poly=None	evs=22
+dancing_hall	Dancing Hall	urban,medium contrast,indoor,artificial light	lamp,hall,architecture,empty,curtain,stage,backplates	dl=96510	dims=None	poly=None	evs=19
+evening_field	Evening Field	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset	grass,path,birch,field,farm,rural,countryside	dl=95712	dims=None	poly=None	evs=12
+thatch_chapel	Thatch Chapel	artificial light,indoor,urban,high contrast,morning-afternoon	room,thatch,windows,door,basket,table,chapel	dl=95573	dims=None	poly=None	evs=12
+forest_slope	Forest Slope	outdoor,nature,morning-afternoon,low contrast,natural light	tree,forest,summer,rock,hill	dl=95458	dims=None	poly=None	evs=12
+blue_lagoon_night	Blue Lagoon Night	outdoor,urban,night,partly cloudy,high contrast,artificial light	lamp,stars,ocean,city,promenade,backplates	dl=95415	dims=None	poly=None	evs=18
+farm_field_puresky	Farm Field (Pure Sky)	natural light,outdoor,nature,partly cloudy,low contrast,midday,skies,pure skies	pure skies	dl=94626	dims=None	poly=None	evs=12
+sandsloot	Sandsloot	artificial light,night,outdoor,nature,high contrast,partly cloudy,skies	sand,beach,dam,tree	dl=94483	dims=None	poly=None	evs=21
+large_corridor	Large Corridor	indoor,urban,morning-afternoon,medium contrast,natural light	entrance,hall,arch,empty,victorian,backplates	dl=94305	dims=None	poly=None	evs=12
+leadenhall_market	Leadenhall Market	indoor,urban,morning-afternoon,medium contrast,natural light,artificial light	hall,mall,europe,architecture,london,cobblestone,street,road	dl=93043	dims=None	poly=None	evs=12
+brown_photostudio_06	Brown Photostudio 06	indoor,studio,urban,natural light,medium contrast	studio,couch,curtain,wood,mirror,backplates	dl=92674	dims=None	poly=None	evs=15
+quarry_01	Quarry 01	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	sun,sand,tracks	dl=92162	dims=None	poly=None	evs=24
+abandoned_hopper_terminal_04	Abandoned Hopper Terminal 04	outdoor,nature,midday,clear,high contrast,natural light	field,industrial,sun,tree,summer,backplates	dl=92145	dims=None	poly=None	evs=27
+fouriesburg_mountain_cloudy	Fouriesburg Mountain Cloudy	natural light,outdoor,nature,low contrast,morning-afternoon,overcast,skies	hilltop,hill,view,rock,valley,mountain	dl=92098	dims=None	poly=None	evs=12
+syferfontein_1d_clear_puresky	Syferfontein 1d Clear (Pure Sky)	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light,pure skies	pure skies	dl=91859	dims=None	poly=None	evs=24
+urban_street_03	Urban Street 03	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	road,london,europe,street,apartment,asphalt	dl=91115	dims=None	poly=None	evs=12
+rosendal_plains_1	Rosendal Plains 1	outdoor,natural light,nature,partly cloudy,skies,high contrast,midday	sun,grass,view,landscape,autumn	dl=90846	dims=None	poly=None	evs=22
+table_mountain_2	Table Mountain 2	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light	sun,mountain,view,city,rock,backplates	dl=90246	dims=None	poly=None	evs=21
+yellow_field	Yellow Field	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,grass,field,path,sun	dl=89855	dims=None	poly=None	evs=21
+kloofendal_38d_partly_cloudy	Kloofendal 38d Partly Cloudy	outdoor,nature,partly cloudy,natural light,midday,high contrast,skies,collection: verdant_trail	sun,grass,rock,view	dl=89790	dims=None	poly=None	evs=22
+bell_park_pier	Bell Park Pier	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	water,dam,lake,pier,boat,hill,mountain	dl=89391	dims=None	poly=None	evs=9
+san_giuseppe_bridge	San Giuseppe Bridge	outdoor,urban,morning-afternoon,clear,high contrast,natural light	sun,europe,building,architecture,street,bridge,river,canal,church,venice	dl=89142	dims=None	poly=None	evs=22
+wasteland_clouds	Wasteland Clouds	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	sun,grass,field	dl=89072	dims=None	poly=None	evs=16
+blaubeuren_night	Blaubeuren Night	outdoor,urban,night,partly cloudy,high contrast,artificial light	tree,grass,path,park,bench	dl=88945	dims=None	poly=None	evs=18
+shudu_lake	Shudu Lake	outdoor,nature,overcast,natural light,low contrast,midday	lake,platform,wood floor,hill,mountain,park,backplates	dl=88795	dims=None	poly=None	evs=12
+quarry_03	Quarry 03	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,hill,sand,backplates	dl=88079	dims=None	poly=None	evs=23
+qwantani_night_puresky	Qwantani Night (Pure Sky)	outdoor,natural light,nature,skies,clear,low contrast,night,pure skies	pure skies	dl=87871	dims=None	poly=None	evs=23
+quarry_04	Quarry 04	outdoor,skies,sunrise-sunset,low contrast,partly cloudy,natural light,nature	sand	dl=87716	dims=None	poly=None	evs=12
+fish_hoek_beach	Fish Hoek Beach	outdoor,skies,nature,sunrise-sunset,overcast,low contrast,natural light	beach,hill,ocean,water,backplates	dl=86927	dims=None	poly=None	evs=9
+phalzer_forest_01	Pfälzer Forest 01	outdoor,nature,morning-afternoon,low contrast,natural light	tree,forest,rock,formation,pine	dl=86418	dims=None	poly=None	evs=12
+neurathen_rock_castle	Neurathen Rock Castle	outdoor,nature,sunrise-sunset,partly cloudy,high contrast,natural light	sun,tree,cliff,valley,forest,vista,rock,rail	dl=86240	dims=None	poly=None	evs=22
+mossy_forest	Mossy Forest	outdoor,nature,morning-afternoon,low contrast,natural light	path,rock,river,forest,tree,moss	dl=86124	dims=None	poly=None	evs=12
+table_mountain_1_puresky	Table Mountain 1 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light,pure skies	pure skies	dl=85841	dims=None	poly=None	evs=21
+small_harbor_01	Small Harbor 01	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	lake,water,dam,dock,harbour,harbor,jetty,boat	dl=85782	dims=None	poly=None	evs=12
+kloppenheim_01	Kloppenheim 01	outdoor,skies,nature,sunrise-sunset,overcast,low contrast,natural light	field,mist,cloud,grass	dl=85630	dims=None	poly=None	evs=8
+machine_shop_02	Machine Shop 02	indoor,urban,medium contrast,natural light	workshop,hall,warehouse,industrial,machine,metal	dl=85469	dims=None	poly=None	evs=14
+pine_picnic	Pine Picnic	outdoor,natural light,nature,low contrast,midday,overcast	grass,tree,pine,braai,gazebo	dl=85365	dims=None	poly=None	evs=12
+golf_course_sunrise	Golf Course Sunrise	natural light,outdoor,nature,clear,low contrast,sunrise-sunset	lake,dam,grass,tree,power line,mist	dl=85360	dims=None	poly=None	evs=12
+kloofendal_38d_partly_cloudy_puresky	Kloofendal 38d Partly Cloudy (Pure Sky)	outdoor,nature,partly cloudy,natural light,midday,high contrast,skies,pure skies	pure skies	dl=85167	dims=None	poly=None	evs=22
+kloofendal_misty_morning_puresky	Kloofendal Misty Morning (Pure Sky)	outdoor,skies,natural light,nature,overcast,low contrast,morning-afternoon,pure skies	pure skies	dl=84364	dims=None	poly=None	evs=12
+small_empty_room_3	Small Empty Room 3	indoor,urban,artificial light,medium contrast,morning-afternoon	room,empty,office,door,curtain,wooden floor,led panel	dl=84308	dims=None	poly=None	evs=15
+spree_bank	Spree Bank	outdoor,natural light,urban,clear,low contrast,sunrise-sunset	walkway,railing,bench,tree,europe,architecture,building,canal,water,asphalt	dl=84103	dims=None	poly=None	evs=11
+kloofendal_43d_clear	Kloofendal 43d Clear	outdoor,natural light,nature,partly cloudy,clear,skies,high contrast,midday,collection: verdant_trail	sun,grass,rock,hilltop,view	dl=83986	dims=None	poly=None	evs=22
+st_peters_square_night	St. Peters Square Night	outdoor,artificial light,urban,high contrast,partly cloudy,night	europe,architecture,italy,cobblestone,street,pillar,lamp,square,city,rome	dl=83634	dims=None	poly=None	evs=12
+soliltude	Soliltude	natural light,outdoor,nature,urban,low contrast,overcast,morning-afternoon	grass,field,europe,architecture,building	dl=83618	dims=None	poly=None	evs=22
+tief_etz	Tief Etz	outdoor,natural light,nature,clear,low contrast,morning-afternoon	road,asphalt,street,curve,bush,barrier	dl=83097	dims=None	poly=None	evs=0
+drakensberg_solitary_mountain	Drakensberg Solitary Mountain	natural light,outdoor,nature,skies,clear,morning-afternoon,high contrast	sun,grass,field,hill,mountain,hilltop,valley,vista,view,dry	dl=82858	dims=None	poly=None	evs=22
+furry_clouds	Furry Clouds	outdoor,skies,nature,urban,morning-afternoon,partly cloudy,high contrast,natural light	path,promenade,sun,field,building,ocean,railing,backplates	dl=82840	dims=None	poly=None	evs=21
+mealie_road	Mealie Road	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	road,sun,corn,field,backplates	dl=82307	dims=None	poly=None	evs=24
+circus_arena	Circus Arena	indoor,urban,medium contrast,artificial light	seat,theater,arena,show	dl=82104	dims=None	poly=None	evs=8
+skylit_garage	Skylit Garage	indoor,urban,medium contrast,natural light	road,parking,pillar,backplates	dl=82087	dims=None	poly=None	evs=9
+eilenriede_park	Eilenriede Park	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	park,field,tree,grass,bench,autumn	dl=82081	dims=None	poly=None	evs=6
+qwantani_moon_noon_puresky	Qwantani Moon Noon (Pure Sky)	outdoor,natural light,nature,skies,high contrast,clear,night,pure skies	pure skies	dl=81803	dims=None	poly=None	evs=19
+autumn_hockey	Autumn Hockey	outdoor,nature,overcast,midday,low contrast,natural light	tree,leaves,autumn,park,hockey	dl=81650	dims=None	poly=None	evs=6
+blue_grotto	Blue Grotto	outdoor,nature,morning-afternoon,clear,low contrast,natural light	tree,waterfall,river,rock,cave,forest	dl=81406	dims=None	poly=None	evs=12
+evening_road_01	Evening Road 01	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	road,asphalt,field,grass,backplates	dl=81363	dims=None	poly=None	evs=12
+graveyard_pathways	Graveyard Pathways	outdoor,natural light,nature,partly cloudy,high contrast,midday	sun,grass,tree,field,path,grave	dl=80419	dims=None	poly=None	evs=25
+learner_park	Learner Park	outdoor,skies,urban,sunrise-sunset,partly cloudy,low contrast,natural light	parking,road,roof	dl=80288	dims=None	poly=None	evs=12
+lythwood_room	Lythwood Room	indoor,urban,midday,overcast,low contrast,natural light,artificial light	couch,bed,lamp,window,mantel,carpet,backplates	dl=80261	dims=None	poly=None	evs=10
+crosswalk	Crosswalk	outdoor,urban,morning-afternoon,clear,high contrast,natural light	road,sun,pedetrian,asphalt,backplates	dl=80252	dims=None	poly=None	evs=27
+syferfontein_18d_clear	Syferfontein 18d Clear	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	sun,smoke,hill,view,backplates	dl=80033	dims=None	poly=None	evs=22
+kiara_9_dusk	Kiara 9 Dusk	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light	sun,mountain,valley,rock,backplates	dl=79017	dims=None	poly=None	evs=8
+modern_buildings	Modern Buildings	outdoor,urban,sunrise-sunset,partly cloudy,medium contrast,natural light	river,building,city,urban,concrete,modern,glass,water	dl=78926	dims=None	poly=None	evs=8
+comfy_cafe	Comfy Café	indoor,urban,low contrast,artificial light	shop,coffee,cafe,couch,table,store,backplates	dl=78886	dims=None	poly=None	evs=30
+modern_buildings_night	Modern Buildings Night	outdoor,urban,night,partly cloudy,high contrast,artificial light	building,europe,river,architecture,lamp	dl=78803	dims=None	poly=None	evs=21
+qwantani_puresky	Qwantani (Pure Sky)	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light,pure skies	pure skies	dl=78103	dims=None	poly=None	evs=20
+aerodynamics_workshop	Aerodynamics Workshop	indoor,urban,morning-afternoon,medium contrast,natural light,artificial light	machine,industrial,workshop,wind tunnel,window	dl=78099	dims=None	poly=None	evs=8
+quarry_02	Quarry 02	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	sun,hill,sand,tracks,dirt road,backplates	dl=78054	dims=None	poly=None	evs=23
+blouberg_sunrise_2	Blouberg Sunrise 2	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	beach,ocean,cape town,building,backplates	dl=77912	dims=None	poly=None	evs=9
+docklands_01	Docklands 01	low contrast,partly cloudy,urban,natural light,outdoor,morning-afternoon	city,building,street,road,cobblestone,asphalt,river,boat,car,water	dl=77701	dims=None	poly=None	evs=8
+parched_canal	Parched Canal	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,grass,canal,concrete,bridge,planks,dry,backplates	dl=77603	dims=None	poly=None	evs=27
+photo_studio_london_hall	Photo Studio London Hall	indoor,natural light,urban,low contrast,midday,studio	table,couch,victorian,apartment,backplates	dl=77557	dims=None	poly=None	evs=17
+rathaus	Rathaus	outdoor,urban,night,overcast,medium contrast,natural light	building,architecture,europe,square,lamp	dl=76949	dims=None	poly=None	evs=15
+dam_wall	Dam Wall	natural light,outdoor,nature,partly cloudy,high contrast,midday	sun,concrete,river,water,bush,bridge,dam,wall	dl=76802	dims=None	poly=None	evs=22
+lenong_2	Lenong 2	outdoor,skies,nature,clear,sunrise-sunset,high contrast,natural light	grass,mountain,tree,bush,rock,sun,sunrise	dl=76705	dims=None	poly=None	evs=24
+secluded_beach	Secluded Beach	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light,collection: smugglers_cove	tree,rock,beach,ocean,backplates	dl=76465	dims=None	poly=None	evs=24
+winter_evening	Winter Evening	outdoor,urban,night,overcast,medium contrast,artificial light	building,architecture,europe,pillar,snow,winter,lamp	dl=76378	dims=None	poly=None	evs=15
+scythian_tombs	Scythian Tombs	natural light,outdoor,nature,partly cloudy,low contrast,skies,sunrise-sunset	field,grass,backplates	dl=76290	dims=None	poly=None	evs=23
+snow_field	Snow Field	natural light,outdoor,skies,overcast,low contrast,nature,morning-afternoon	snow,winter,field	dl=76199	dims=None	poly=None	evs=12
+syferfontein_18d_clear_puresky	Syferfontein 18d Clear (Pure Sky)	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light,pure skies	pure skies	dl=75831	dims=None	poly=None	evs=22
+pine_attic	Pine Attic	indoor,artificial light,natural light,urban,medium contrast	wood,carpet,pallet,skylight,wooden ceiling,cozy,warm,backplates	dl=75698	dims=None	poly=None	evs=12
+viale_giuseppe_garibaldi	Viale Giuseppe Garibaldi	outdoor,urban,night,clear,high contrast,artificial light	tree,europe,lamp,stone,gravel,statue,fence,path,park,backplates	dl=75317	dims=None	poly=None	evs=18
+whipple_creek_regional_park_04	Whipple Creek Regional Park 04	outdoor,nature,midday,overcast,medium contrast,natural light	tree,path,park,forest	dl=74815	dims=None	poly=None	evs=12
+kloetzle_blei	Kloetzle Blei	outdoor,skies,nature,morning-afternoon,overcast,low contrast,natural light	tree,view,town,park,rock,hill	dl=74776	dims=None	poly=None	evs=9
+syferfontein_0d_clear_puresky	Syferfontein 0d Clear (Pure Sky)	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light,pure skies	pure skies	dl=74384	dims=None	poly=None	evs=10
+snowy_forest_path_01	Snowy Forest Path 01	outdoor,nature,morning-afternoon,clear,low contrast,natural light	tree,forest,snow,winter,path	dl=73404	dims=None	poly=None	evs=8
+plains_sunset	Plains Sunset	natural light,nature,outdoor,skies,clear,low contrast,sunrise-sunset	dry grass,yellow,safari,veld,field,plain,grassland	dl=73187	dims=None	poly=None	evs=12
+venetian_crossroads	Venetian Crossroads	outdoor,urban,midday,clear,high contrast,natural light	sun,europe,building,architecture,street,town,brick,intersection,backplates	dl=73020	dims=None	poly=None	evs=22
+reading_room	Reading Room	indoor,urban,morning-afternoon,medium contrast,natural light	chair,couch,window,door,tile	dl=72414	dims=None	poly=None	evs=10
+waterbuck_trail	Waterbuck Trail	outdoor,skies,nature,midday,overcast,low contrast,natural light	rock,tree,mountain,hill,valley	dl=72367	dims=None	poly=None	evs=6
+resting_place_2	Resting Place 2	outdoor,natural light,nature,clear,high contrast,morning-afternoon	sun,grass,field,tree,dam,lake,park,hut,cabin,backplates	dl=72255	dims=None	poly=None	evs=27
+cedar_bridge	Cedar Bridge	outdoor,skies,urban,partly cloudy,morning-afternoon,low contrast,natural light	road,storm,path,rail,overpass,bridge	dl=72082	dims=None	poly=None	evs=9
+pool	Pool	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	tree,water,pool,garden	dl=71998	dims=None	poly=None	evs=9
+klippad_sunrise_2	Klippad Sunrise 2	outdoor,natural light,nature,skies,partly cloudy,sunrise-sunset,medium contrast,collection: namaqualand	sun,arid,hilltop,rocky,desolate,desert,mountain,valley	dl=71719	dims=None	poly=None	evs=22
+brown_photostudio_04	Brown Photostudio 04	studio,natural light,indoor,urban,midday,low contrast	studio,couch,bed,window,table,kitchen,plant,curtain,backplates	dl=71548	dims=None	poly=None	evs=12
+bathroom	Bathroom	indoor,urban,medium contrast,artificial light	bath,basin,tiles,sink	dl=71278	dims=None	poly=None	evs=12
+overcast_soil	Overcast Soil	outdoor,skies,natural light,nature,low contrast,overcast,morning-afternoon	soil,dirt,farm,field,rural,earth	dl=71260	dims=None	poly=None	evs=12
+autumn_ground	Autumn Ground	outdoor,nature,morning-afternoon,partly cloudy,medium contrast,natural light	leaves,autumn,tree,log,bush,shrub,earth,ground,trail,path	dl=71135	dims=None	poly=None	evs=8
+rustig_koppie	Rustig Koppie	outdoor,skies,nature,partly cloudy,morning-afternoon,high contrast,natural light	hill,rock,sun,dry grass,bush	dl=70664	dims=None	poly=None	evs=22
+piazza_martin_lutero	Piazza Martin Lutero	outdoor,nature,urban,morning-afternoon,clear,high contrast,natural light	tree,sun,road,europe,fountain,rome,park,walkway,street,backplates	dl=70647	dims=None	poly=None	evs=24
+zwartkops_straight_afternoon	Zwartkops Straight Afternoon	outdoor,urban,skies,natural light,clear,high contrast,midday	sun,road,track,asphalt,race,straight,barrier,circuit,backplates	dl=69759	dims=None	poly=None	evs=22
+rosendal_park_sunset	Rosendal Park Sunset	outdoor,natural light,nature,clear,skies,low contrast,sunrise-sunset	field,dry grass,park	dl=69412	dims=None	poly=None	evs=12
+river_walk_1	River Walk 1	outdoor,nature,sunrise-sunset,medium contrast,natural light	forest,tree,path,bush,leaves,canopy	dl=68591	dims=None	poly=None	evs=10
+white_cliff_top	White Cliff Top	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	rock,ocean,sun,view,cliff,backplates	dl=68406	dims=None	poly=None	evs=23
+abandoned_hall_01	Abandoned Hall 01	indoor,urban,low contrast,natural light	hall,window,abandoned,empty,bare	dl=68113	dims=None	poly=None	evs=3
+ninomaru_teien	Ninomaru Teien	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	tree,garden,stair,path,japan,asia,gravel	dl=68060	dims=None	poly=None	evs=8
+blaubeuren_church_square	Blaubeuren Church Square	outdoor,urban,night,overcast,medium contrast,artificial light	snow,winter,town,europe,christmas,road,path	dl=67820	dims=None	poly=None	evs=17
+kiara_interior	Kiara Interior	indoor,urban,sunrise-sunset,medium contrast,natural light,artificial light	tile,table,fridge,window,door,glass,kitchen,lounge	dl=67737	dims=None	poly=None	evs=12
+kloppenheim_05_puresky	Kloppenheim 05 (Pure Sky)	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light,pure skies	pure skies	dl=67634	dims=None	poly=None	evs=22
+reichstag_1	Reichstag 1	outdoor,skies,nature,urban,midday,overcast,low contrast,natural light	grass,field,architecture,europe	dl=67597	dims=None	poly=None	evs=6
+kloppenheim_01_puresky	Kloppenheim 01 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,overcast,low contrast,natural light,pure skies	pure skies	dl=67501	dims=None	poly=None	evs=8
+snowy_hillside	Snowy Hillside	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,snow,forest,bench,hill,field	dl=67278	dims=None	poly=None	evs=22
+street_lamp	Street Lamp	outdoor,urban,night,partly cloudy,high contrast,artificial light	lamp,suburb,road,tree	dl=67011	dims=None	poly=None	evs=18
+venice_sunrise	Venice Sunrise	outdoor,urban,sunrise-sunset,clear,medium contrast,natural light	sun,europe,venice,architecture,building,river,boat,lamp,square,street	dl=66997	dims=None	poly=None	evs=10
+autumn_hill_view	Autumn Hill View	outdoor,natural light,nature,skies,partly cloudy,morning-afternoon,high contrast	sun,hilltop,autumn,field,vista,mountain,valley,view	dl=66762	dims=None	poly=None	evs=24
+palermo_park	Palermo Park	outdoor,nature,urban,morning-afternoon,low contrast,natural light	tree,park,path,autumn	dl=66675	dims=None	poly=None	evs=9
+lakes	Lakes	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light	water,lake,dam,road,sun	dl=66359	dims=None	poly=None	evs=21
+freight_station	Freight Station	outdoor,skies,urban,sunrise-sunset,partly cloudy,medium contrast,natural light	sun,industrial,crane,backplates	dl=66304	dims=None	poly=None	evs=23
+wildflower_field	Wildflower Field	outdoor,natural light,nature,clear,sunrise-sunset,skies,low contrast	field,flower,path,tree,grass,farm,rural	dl=66220	dims=None	poly=None	evs=12
+kloppenheim_03	Kloppenheim 03	outdoor,skies,nature,midday,partly cloudy,medium contrast,natural light	sun,cloud,field,grass	dl=65891	dims=None	poly=None	evs=22
+small_empty_room_1	Small Empty Room 1	indoor,urban,natural light,medium contrast,midday	room,empty,office,door,window,curtain,wooden floor	dl=65526	dims=None	poly=None	evs=15
+bismarckturm	Bismarckturm	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	tree,grass,path,view,park	dl=65459	dims=None	poly=None	evs=8
+pizzo_pernice_puresky	Pizzo Pernice (Pure Sky)	natural light,outdoor,nature,high contrast,skies,clear,midday,pure skies	pure skies	dl=65336	dims=None	poly=None	evs=22
+the_lost_city	The Lost City	outdoor,nature,sunrise-sunset,partly cloudy,high contrast,natural light	sun,rock,formation,path	dl=65241	dims=None	poly=None	evs=26
+rotes_rathaus	Rotes Rathaus	natural light,sunrise-sunset,outdoor,urban,low contrast,clear	europe,building,architecture,street,square,brick,tree,city	dl=65203	dims=None	poly=None	evs=11
+qwantani_sunset_puresky	Qwantani Sunset (Pure Sky)	outdoor,natural light,nature,skies,medium contrast,sunrise-sunset,partly cloudy,pure skies	pure skies	dl=64931	dims=None	poly=None	evs=22
+small_rural_road	Small Rural Road	outdoor,skies,nature,midday,partly cloudy,low contrast,natural light	field,road,path,asphalt,gravel,dirt	dl=64907	dims=None	poly=None	evs=8
+photo_studio_broadway_hall	Photo Studio Broadway Hall	indoor,low contrast,natural light,overcast,urban,studio,morning-afternoon	wood,wall,chair,flash,umbrella,studio,photo,backplates	dl=64452	dims=None	poly=None	evs=16
+rolling_hills	Rolling Hills	natural light,outdoor,nature,high contrast,clear,sunrise-sunset,skies	sun,grass,dry grass,hilltop,mountain,hill,path	dl=64373	dims=None	poly=None	evs=26
+small_hangar_01	Small Hangar 01	indoor,urban,morning-afternoon,low contrast,natural light	hangar,plane,industrial,warehouse	dl=64344	dims=None	poly=None	evs=12
+snowy_forest_path_02	Snowy Forest Path 02	outdoor,nature,morning-afternoon,clear,low contrast,natural light	tree,forest,snow,winter,path	dl=64173	dims=None	poly=None	evs=4
+rosendal_park_sunset_puresky	Rosendal Park Sunset (Pure Sky)	outdoor,natural light,nature,clear,skies,low contrast,sunrise-sunset,pure skies	pure skies	dl=63717	dims=None	poly=None	evs=12
+qwantani_sunset	Qwantani Sunset	outdoor,natural light,nature,skies,medium contrast,sunrise-sunset,partly cloudy	mountain,view,dam,lake,hilltop,grass,sun	dl=63454	dims=None	poly=None	evs=22
+greenwich_park	Greenwich Park	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,grass,path,park,london	dl=63437	dims=None	poly=None	evs=14
+syferfontein_6d_clear	Syferfontein 6d Clear	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light	hill,view,backplates	dl=63275	dims=None	poly=None	evs=21
+kiara_6_afternoon	Kiara 6 Afternoon	outdoor,skies,morning-afternoon,nature,clear,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=62753	dims=None	poly=None	evs=24
+stuttgart_hillside	Stuttgart Hillside	outdoor,nature,natural light,low contrast,overcast,midday	grass,hill,view,autumn,tree	dl=62642	dims=None	poly=None	evs=12
+urban_street_02	Urban Street 02	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	street,alley,city,asphalt,building,europe,london,road,fence	dl=62423	dims=None	poly=None	evs=9
+quarry_04_puresky	Quarry 04 (Pure Sky)	outdoor,skies,sunrise-sunset,low contrast,partly cloudy,natural light,nature,pure skies	pure skies	dl=62305	dims=None	poly=None	evs=12
+dresden_station_night	Dresden Station Night	indoor,urban,night,medium contrast,artificial light	train,station,bench,hall,tracks,fluorescent	dl=62234	dims=None	poly=None	evs=10
+urban_alley_01	Urban Alley 01	outdoor,urban,morning-afternoon,clear,medium contrast,natural light	alley,city,narrow,europe,asphalt	dl=62174	dims=None	poly=None	evs=12
+red_hill_curve	Red Hill Curve	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,road,hill,rock,ocean,town,backplates	dl=62066	dims=None	poly=None	evs=21
+aristea_wreck_puresky	Aristea Wreck (Pure Sky)	outdoor,skies,nature,midday,partly cloudy,medium contrast,natural light,pure skies	pure skies	dl=61913	dims=None	poly=None	evs=8
+victoria_sunset	Victoria Sunset	outdoor,natural light,nature,partly cloudy,medium contrast,sunrise-sunset	sun,road,asphalt,street,straight,ocean,mountain,stairs,barrier,coastal	dl=61702	dims=None	poly=None	evs=22
+gothic_manor_01	Gothic Manor 01	natural light,outdoor,nature,clear,sunrise-sunset,low contrast	tree,grass,bridge,abandoned,lake,willow,mansion,europe,backplates	dl=61471	dims=None	poly=None	evs=12
+cave_wall	Cave Wall	outdoor,indoor,nature,morning-afternoon,medium contrast,natural light	rock,tree,wall,river,vine,ledge,cave	dl=61428	dims=None	poly=None	evs=12
+aft_lounge	Aft Lounge	indoor,urban,sunrise-sunset,clear,high contrast,natural light,artificial light	lounge,chair,ship,stage,carpet,window,ocean,sun,lamp,table	dl=61066	dims=None	poly=None	evs=24
+shady_patch	Shady Patch	outdoor,nature,midday,low contrast,natural light	tree,grass,forest	dl=60518	dims=None	poly=None	evs=12
+industrial_pipe_and_valve_01	Industrial Pipe & Valve 01	indoor,urban,high contrast,artificial light	workshop,lamp,industrial,warehouse	dl=60156	dims=None	poly=None	evs=24
+hochsal_field	Hochsal Field	outdoor,natural light,nature,skies,high contrast,clear,morning-afternoon	sun,grass,field,tree,road,asphalt	dl=60064	dims=None	poly=None	evs=0
+mud_road	Mud Road	outdoor,skies,nature,midday,overcast,low contrast,natural light	road,path,field,farm	dl=59923	dims=None	poly=None	evs=6
+sunny_country_road	Sunny Country Road	outdoor,natural light,nature,partly cloudy,high contrast,midday	grass,sun,field,road,tree,hillside,asphalt,backplates	dl=59834	dims=None	poly=None	evs=27
+christmas_photo_studio_02	Christmas Photo Studio 02	indoor,studio,urban,medium contrast,artificial light	blanket,cloth,christmas,ladder,wood,studio,backplates	dl=59477	dims=None	poly=None	evs=16
+geislingen_an_der_steige	Geislingen An Der Steige	natural light,outdoor,nature,high contrast,clear,morning-afternoon	tree,sun,grass,field	dl=59053	dims=None	poly=None	evs=22
+blouberg_sunrise_1	Blouberg Sunrise 1	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light,collection: smugglers_cove	beach,ocean,cape town,building,backplates	dl=58805	dims=None	poly=None	evs=9
+palermo_square	Palermo Square	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	city,town,europe,square,street,cobblestone	dl=58600	dims=None	poly=None	evs=12
+bismarckturm_hillside	Bismarckturm Hillside	outdoor,low contrast,nature,natural light,partly cloudy,sunrise-sunset	grass,path,asphalt,park,tree	dl=58296	dims=None	poly=None	evs=9
+pizzo_pernice	Pizzo Pernice	natural light,outdoor,nature,high contrast,skies,clear,midday	sun,view,mountain,hilltop,alps,dry grass,flag,path	dl=58228	dims=None	poly=None	evs=22
+vatican_road	Vatican Road	outdoor,urban,sunrise-sunset,clear,medium contrast,natural light	road,building,architecture,europe,rome,church,car,street,city,backplates	dl=58042	dims=None	poly=None	evs=6
+courtyard_night	Courtyard Night	outdoor,urban,night,clear,high contrast,artificial light	brick,house,moon,lamp	dl=57906	dims=None	poly=None	evs=12
+dusseldorf_bridge	Dusseldorf Bridge	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	bridge,path,building,city,river,tower	dl=57832	dims=None	poly=None	evs=12
+zwartkops_straight_sunset	Zwartkops Straight Sunset	outdoor,urban,skies,natural light,clear,sunrise-sunset,low contrast	sun,road,track,asphalt,race,straight,barrier,circuit,backplates	dl=57318	dims=None	poly=None	evs=22
+aristea_wreck	Aristea Wreck	outdoor,skies,nature,midday,partly cloudy,medium contrast,natural light	sun,rock,ocean,shipwreck	dl=57236	dims=None	poly=None	evs=8
+railway_bridge_02	Railway Bridge 02	outdoor,nature,sunrise-sunset,clear,high contrast,natural light	sun,grass,field,tree,backplates	dl=57170	dims=None	poly=None	evs=26
+birchwood	Birchwood	outdoor,nature,sunrise-sunset,clear,low contrast,natural light	tree,snow,winter,river,frozen	dl=56861	dims=None	poly=None	evs=15
+illovo_beach_balcony	Illovo Beach Balcony	outdoor,urban,natural light,morning-afternoon,high contrast,clear	sun,balcony,view,ocean,railing,wave,table,beach	dl=56820	dims=None	poly=None	evs=22
+ferndale_studio_12	Ferndale Studio 12	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,rectangle,tube,blue,colors,white	dl=56784	dims=None	poly=None	evs=12
+parking_garage	Parking Garage	indoor,urban,natural light,high contrast	lamp,car,parking,road,garage,underground,backplates	dl=56765	dims=None	poly=None	evs=12
+bryanston_park_sunrise	Bryanston Park Sunrise	outdoor,natural light,nature,partly cloudy,low contrast,sunrise-sunset	grass,field,tree,park,early morning,pink	dl=56753	dims=None	poly=None	evs=12
+bell_park_dawn	Bell Park Dawn	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	dam,lake,grass,hill	dl=56258	dims=None	poly=None	evs=6
+circus_maximus_2	Circus Maximus 2	outdoor,skies,nature,midday,clear,high contrast,natural light	tree,sun,europe,field,rome,pebble,backplates	dl=56186	dims=None	poly=None	evs=22
+georgentor	Georgentor	indoor,urban,medium contrast,natural light	brick,architecture,tunnel,passage	dl=56146	dims=None	poly=None	evs=9
+autumn_meadow	Autumn Meadow	outdoor,nature,morning-afternoon,clear,high contrast,natural light	tree,sun,grass,autumn,field,power line,forest,backplates	dl=56058	dims=None	poly=None	evs=26
+greenwich_park_03	Greenwich Park 03	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,grass,field,park,bench	dl=55849	dims=None	poly=None	evs=9
+beach_parking	Beach Parking	outdoor,skies,urban,sunrise-sunset,overcast,low contrast,natural light	road,parking,fog,backplates	dl=55672	dims=None	poly=None	evs=12
+industrial_sunset	Industrial Sunset	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	factory,fume,field	dl=55406	dims=None	poly=None	evs=13
+konigsallee	Konigsallee	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	bridge,river,building,road,street,symmetrical,europe	dl=55295	dims=None	poly=None	evs=8
+straw_rolls_field_01	Straw Rolls Field 01	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	road,asphalt,field,farm,backplates	dl=55254	dims=None	poly=None	evs=20
+monks_forest	Monk's forest	outdoor,nature,morning-afternoon,medium contrast,natural light	tree,forest,path	dl=55077	dims=None	poly=None	evs=12
+qwantani_noon_puresky	Qwantani Noon (Pure Sky)	outdoor,natural light,nature,skies,high contrast,midday,clear,pure skies	pure skies	dl=54806	dims=None	poly=None	evs=22
+epping_forest_02	Epping Forest 02	outdoor,nature,midday,partly cloudy,medium contrast,natural light	tree,park,path,bush	dl=54663	dims=None	poly=None	evs=12
+old_bus_depot	Old Bus Depot	indoor,urban,midday,medium contrast,natural light	warehouse,industrial,concrete,abandoned,backplates	dl=54148	dims=None	poly=None	evs=15
+sundowner_overlook	Sundowner Overlook	outdoor,natural light,nature,clear,high contrast,morning-afternoon	sun,grass,hilltop,ocean,terrace,coastal,sea view,cafe	dl=53911	dims=None	poly=None	evs=22
+citrus_orchard_road	Citrus Orchard Road	outdoor,natural light,nature,partly cloudy,sunrise-sunset,skies,low contrast	grass,rows,farm,field,dirt road,path	dl=53647	dims=None	poly=None	evs=12
+zwinger_night	Zwinger Night	outdoor,urban,night,overcast,high contrast,artificial light	lamp,europe,architecture,building,square	dl=53614	dims=None	poly=None	evs=18
+brown_photostudio_07	Brown Photostudio 07	natural light,studio,indoor,medium contrast,urban	studio,bed,fabric,wood,wooden floor,white,windows,chair	dl=53572	dims=None	poly=None	evs=16
+night_bridge	Night Bridge	outdoor,urban,night,overcast,medium contrast,artificial light	snow,winter,tree,building,apartments,bridge,path	dl=53365	dims=None	poly=None	evs=16
+small_cathedral_02	Small Cathedral 02	outdoor,urban,sunrise-sunset,partly cloudy,medium contrast,natural light,indoor	sun,europe,architecture,arch,church,tree,cobblestone,brick,backplates	dl=53344	dims=None	poly=None	evs=26
+hilly_terrain_01_puresky	Hilly Terrain 01 (Pure Sky)	outdoor,nature,partly cloudy,sunrise-sunset,medium contrast,natural light,skies,pure skies	pure skies	dl=52547	dims=None	poly=None	evs=22
+palermo_sidewalk	Palermo Sidewalk	outdoor,urban,morning-afternoon,clear,low contrast,natural light	street,europe,alley,plant,stair,couch,cobblestone	dl=52350	dims=None	poly=None	evs=12
+steinbach_field	Steinbach Field	natural light,nature,sunrise-sunset,clear,outdoor,low contrast	grass,field,tree,forest,countryside,rural	dl=52074	dims=None	poly=None	evs=0
+modern_bathroom	Modern Bathroom	indoor,midday,low contrast,natural light	contemporary,clean,white,bath,shower,toilet,basin,sink,bathroom,spacious	dl=51865	dims=None	poly=None	evs=0
+old_hall	Old Hall	indoor,urban,morning-afternoon,medium contrast,natural light	victorian,abandoned,empty,hall,europe,building,arch,backplates	dl=51582	dims=None	poly=None	evs=17
+dresden_square	Dresden Square	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	architecture,building,statue,cobblestone,europe	dl=51549	dims=None	poly=None	evs=8
+decor_shop	Decor Shop	indoor,urban,morning-afternoon,medium contrast,artificial light	tile,couch,decor,chandelier,store,shop,backplates	dl=51297	dims=None	poly=None	evs=17
+autumn_forest_01	Autumn Forest 01	outdoor,nature,morning-afternoon,low contrast,natural light	tree,forest,leaves,autumn,rock	dl=51293	dims=None	poly=None	evs=9
+kiara_2_sunrise	Kiara 2 Sunrise	outdoor,skies,nature,sunrise-sunset,partly cloudy,high contrast,natural light	sun,mountain,hill,backplates	dl=51229	dims=None	poly=None	evs=24
+skidpan	Skidpan	natural light,outdoor,partly cloudy,low contrast,morning-afternoon,urban,skies	asphalt,road,street,race,barrier,track	dl=51214	dims=None	poly=None	evs=12
+castel_st_angelo_roof	Castel St. Angelo Roof	outdoor,low contrast,natural light,urban,overcast,morning-afternoon	europe,statue,roof,city,rome,rain,wet	dl=51137	dims=None	poly=None	evs=9
+hamburg_hbf	Hamburg Hbf	indoor,urban,morning-afternoon,medium contrast,natural light	hall,windows,sun,train,station	dl=51130	dims=None	poly=None	evs=12
+kiara_5_noon	Kiara 5 Noon	outdoor,skies,nature,midday,clear,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=51003	dims=None	poly=None	evs=22
+rocky_ridge	Rocky Ridge	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	sun,view,hilltop,suburb,rock,grass	dl=50942	dims=None	poly=None	evs=21
+gym_entrance	Gym Entrance	indoor,urban,medium contrast,artificial light	shop,couch,gym,red,fluorescent	dl=50916	dims=None	poly=None	evs=14
+provence_studio	Provence Studio	studio,indoor,urban,artificial light,low contrast	couch,stair,door,studio,umbrella,chair,curtain,bicycle	dl=50695	dims=None	poly=None	evs=16
+versveldpas	Versveldpas	outdoor,skies,nature,midday,clear,high contrast,natural light	road,sun,view,vista,mountain,valley,cliff,backplates	dl=50644	dims=None	poly=None	evs=20
+pretville_street	Pretville Street	natural light,outdoor,urban,high contrast,partly cloudy,morning-afternoon	sun,street,road,asphalt,car,film set,flag,50s	dl=50551	dims=None	poly=None	evs=26
+qwantani_moonrise_puresky	Qwantani Moonrise (Pure Sky)	outdoor,natural light,nature,skies,high contrast,clear,night,pure skies	pure skies	dl=50170	dims=None	poly=None	evs=20
+zwartkops_straight_morning	Zwartkops Straight Morning	outdoor,urban,skies,natural light,clear,morning-afternoon,high contrast	sun,road,track,asphalt,race,straight,barrier,circuit,backplates	dl=50065	dims=None	poly=None	evs=23
+piazza_san_marco	Piazza San Marco	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	europe,square,architecture,building,tower,church,venice,backplates	dl=50001	dims=None	poly=None	evs=8
+mall_parking_lot	Mall Parking Lot	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	asphalt,sun,parking	dl=49999	dims=None	poly=None	evs=21
+brown_photostudio_05	Brown Photostudio 05	indoor,natural light,urban,morning-afternoon,low contrast,studio	wood,couch,decor,studio,windows,door,curtain,backplates	dl=49953	dims=None	poly=None	evs=12
+circus_maximus_1	Circus Maximus 1	outdoor,skies,nature,morning-afternoon,partly cloudy,low contrast,natural light	tree,stone,gravel,pebble,field,rome,backplates	dl=49737	dims=None	poly=None	evs=10
+peppermint_powerplant_2	Peppermint Powerplant 2	urban,natural light,sunrise-sunset,indoor,medium contrast	abandoned,industrial,window,workshop,tiles,machine,factory	dl=49669	dims=None	poly=None	evs=6
+cloudy_vondelpark	Cloudy Vondelpark	outdoor,nature,midday,overcast,low contrast,natural light	tree,leaves,path,road,grass,autumn,amsterdam,river,pond	dl=49536	dims=None	poly=None	evs=8
+glass_passage	Glass Passage	indoor,nature,urban,low contrast,natural light,artificial light	tunnel,plant,tree,lamp,enclosure	dl=49310	dims=None	poly=None	evs=12
+anniversary_lounge	Anniversary Lounge	indoor,urban,medium contrast,natural light,artificial light	window,room,couch,lamp,carpet,table	dl=49276	dims=None	poly=None	evs=10
+ludwikowice_farmland	Ludwikowice Farmland	outdoor,natural light,nature,skies,partly cloudy,medium contrast,morning-afternoon	sun,field,hill,autumn,winter,dry grass,rural,countryside	dl=49194	dims=None	poly=None	evs=24
+turning_area	Turning Area	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	dirt road,path,tree,sun,park	dl=48956	dims=None	poly=None	evs=27
+bethnal_green_entrance	Bethnal Green Entrance	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	tree,europe,street,brick,fence,london	dl=48685	dims=None	poly=None	evs=12
+dry_field	Dry Field	outdoor,skies,nature,partly cloudy,morning-afternoon,high contrast,natural light	dry grass,yellow,winter,sun	dl=48376	dims=None	poly=None	evs=21
+rocky_ridge_puresky	Rocky Ridge (Pure Sky)	outdoor,skies,nature,sunrise-sunset,partly cloudy,medium contrast,natural light,pure skies	pure skies	dl=48346	dims=None	poly=None	evs=21
+lenong_1	Lenong 1	outdoor,skies,nature,morning-afternoon,overcast,low contrast,natural light	mountain,hill,pilanesberg	dl=48293	dims=None	poly=None	evs=12
+stadium_01	Stadium 01	outdoor,urban,sunrise-sunset,clear,low contrast,natural light	stadium,field,grass,football,soccer	dl=47965	dims=None	poly=None	evs=11
+garden_nook	Garden Nook	outdoor,natural light,nature,partly cloudy,high contrast,morning-afternoon	tree,sun,plant,garden,tire,house,dappled	dl=47796	dims=None	poly=None	evs=26
+furstenstein	Furstenstein	outdoor,natural light,urban,high contrast,morning-afternoon,partly cloudy	europe,hedge,garden,grass,cobblestone,old town,mansion,sun	dl=47656	dims=None	poly=None	evs=24
+sculpture_exhibition	Sculpture Exhibition	indoor,urban,medium contrast,artificial light	horse,art,exhibition,museum	dl=47320	dims=None	poly=None	evs=8
+derelict_airfield_02	Derelict Airfield 02	outdoor,natural light,nature,urban,partly cloudy,morning-afternoon,high contrast	sun,tree,warehouse,abandoned,hangar,concrete,overgrown	dl=47269	dims=None	poly=None	evs=23
+ostrich_road	Ostrich Road	outdoor,skies,nature,morning-afternoon,partly cloudy,low contrast,natural light	road,shrub,hill,bush,backplates	dl=47138	dims=None	poly=None	evs=9
+mirrored_hall	Mirrored Hall	indoor,urban,medium contrast,natural light,midday	hall,mirror,window,victorian,high ceiling,abandoned	dl=47083	dims=None	poly=None	evs=12
+old_outdoor_theater	Old Outdoor Theater	outdoor,skies,urban,midday,partly cloudy,high contrast,natural light	sun,arena,europe	dl=47075	dims=None	poly=None	evs=23
+rogland_moonlit_night	Rogland Moonlit Night	outdoor,natural light,nature,skies,partly cloudy,high contrast,night,collection: namaqualand	rocky,arid,desert,astronomy,galaxy,stars,moon	dl=47040	dims=None	poly=None	evs=20
+altanka	Altanka	outdoor,urban,sunrise-sunset,partly cloudy,medium contrast,natural light	tree,park,path,europe,bench,brick	dl=47039	dims=None	poly=None	evs=26
+cloudy_cliffside_road	Cloudy Cliffside Road	outdoor,nature,urban,midday,overcast,low contrast,natural light	hill,road,autumn,europe,view,ocean,parking,fence,railing,backplates	dl=46883	dims=None	poly=None	evs=6
+kiara_4_mid-morning	Kiara 4 Mid-Morning	outdoor,skies,nature,midday,clear,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=46715	dims=None	poly=None	evs=22
+suburban_field_02	Suburban Field 02	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,grass,field,sun	dl=46656	dims=None	poly=None	evs=19
+belvedere	Belvedere	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	tree,path,road,pillar,statue,sun,city,view,building,architecture	dl=46495	dims=None	poly=None	evs=20
+blinds	Blinds	indoor,urban,morning-afternoon,medium contrast,natural light	kitchen,window,counter,table	dl=46423	dims=None	poly=None	evs=12
+burnt_warehouse	Burnt Warehouse	natural light,indoor,urban,medium contrast	abandoned,warehouse,industrial,concrete,burnt,trash,brick,rubble,ruin,backplates	dl=46358	dims=None	poly=None	evs=16
+drachenfels_cellar	Drachenfels Cellar	indoor,nature,urban,medium contrast,natural light	tunnel,brick,dirt,cave,castle,arch,shelter,doorway	dl=45239	dims=None	poly=None	evs=9
+bush_restaurant	Bush Restaurant	indoor,urban,medium contrast,natural light	table,chair,restaurant,window,door	dl=45182	dims=None	poly=None	evs=9
+lythwood_lounge	Lythwood Lounge	indoor,urban,midday,overcast,medium contrast,natural light,artificial light	couch,warm,lounge,lamp,room	dl=45128	dims=None	poly=None	evs=13
+river_alcove	River Alcove	outdoor,natural light,nature,clear,high contrast,midday	sun,grass,bare trees,natural arch,wooden structure	dl=45065	dims=None	poly=None	evs=25
+winter_river	Winter River	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,snow,field,bridge,tree,ice,frozen	dl=44975	dims=None	poly=None	evs=15
+future_parking	Future Parking	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	lot,building,dirt,construction,rubble,brick,backplates	dl=44873	dims=None	poly=None	evs=27
+snowy_hillside_02	Snowy Hillside 02	outdoor,nature,midday,low contrast,natural light,overcast	snow,mud,winter,path,forest,hilltop	dl=44856	dims=None	poly=None	evs=9
+subway_entrance	Subway Entrance	indoor,urban,midday,medium contrast,artificial light	tile,fluorescent,stair,map,tunnel,station,escalator	dl=44841	dims=None	poly=None	evs=8
+tree_lined_driveway	Tree Lined Driveway	outdoor,natural light,nature,partly cloudy,high contrast,midday	road,asphalt,rural,countryside,cracked,summer	dl=44825	dims=None	poly=None	evs=25
+christmas_photo_studio_03	Christmas Photo Studio 03	indoor,studio,urban,artificial light,medium contrast,night	couch,christmas,photo,shoot,backplates	dl=44629	dims=None	poly=None	evs=17
+mpumalanga_veld	Mpumalanga Veld	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	grass,view,sun,wind	dl=44493	dims=None	poly=None	evs=21
+phone_shop	Phone Shop	indoor,urban,medium contrast,artificial light	lamp,shop,store,display,counter	dl=44318	dims=None	poly=None	evs=12
+abandoned_tank_farm_01	Abandoned Tank Farm 01	outdoor,urban,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,tree,parking,abandoned,backplates	dl=44218	dims=None	poly=None	evs=23
+qwantani_dusk_1	Qwantani Dusk 1	outdoor,natural light,nature,low contrast,partly cloudy,clear,skies,sunrise-sunset	mountain,view,dam,lake,hilltop,grass	dl=44126	dims=None	poly=None	evs=12
+small_rural_road_02	Small Rural Road 02	outdoor,nature,sunrise-sunset,clear,low contrast,natural light	road,tree,farm,straight,backplates	dl=44068	dims=None	poly=None	evs=17
+country_club	Country Club	indoor,urban,natural light,high contrast,morning-afternoon	victorian,room,window,ballroom,wood floor,backplates	dl=44042	dims=None	poly=None	evs=21
+monbachtal_riverbank	Monbachtal Riverbank	outdoor,nature,natural light,medium contrast,midday	rock,tree,forest,river,water,waterfall,stream	dl=44038	dims=None	poly=None	evs=13
+epping_forest_01	Epping Forest 01	outdoor,nature,midday,partly cloudy,medium contrast,natural light	tree,canopy,park,lake,dam,dirt	dl=43934	dims=None	poly=None	evs=12
+relax_inn_seaview_suite	Relax Inn Seaview Suite	indoor,urban,natural light,artificial light,medium contrast,midday,morning-afternoon	hotel,bed,bedroom,window,clock,table,balcony,sliding glass door,wicker ottoman,chaise	dl=43887	dims=None	poly=None	evs=12
+sunset_forest	Sunset Forest	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	tree,forest,path,summer	dl=43873	dims=None	poly=None	evs=12
+forest_cave	Forest Cave	outdoor,nature,morning-afternoon,low contrast,natural light	tree,forest,autumn,leaves,rock,cave	dl=43645	dims=None	poly=None	evs=12
+cedar_bridge_sunset_1	Cedar Bridge Sunset 1	outdoor,natural light,skies,partly cloudy,sunrise-sunset,medium contrast,urban	road,overpass,bridge,railing,sun,dramatic clouds	dl=43566	dims=None	poly=None	evs=22
+ouchy_pier	Ouchy Pier	outdoor,natural light,nature,partly cloudy,overcast,skies,low contrast,morning-afternoon	pier,rock,boat,lake,dam,sign,water	dl=43522	dims=None	poly=None	evs=11
+kiara_7_late-afternoon	Kiara 7 Late-Afternoon	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=43371	dims=None	poly=None	evs=22
+lenong_3	Lenong 3	outdoor,skies,nature,midday,overcast,low contrast,natural light	tree,sun,hill,mountain,pilanesberg,rock,bush	dl=43190	dims=None	poly=None	evs=9
+teatro_massimo	Teatro Massimo	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	europe,square,architecture	dl=43146	dims=None	poly=None	evs=12
+cinema_lobby	Cinema Lobby	indoor,urban,medium contrast,artificial light	couch,seat,bench,fluorescent	dl=42899	dims=None	poly=None	evs=14
+st_fagans_interior	St. Fagans Interior	indoor,urban,low contrast,artificial light	bench,couch,lobby,modern,museum,stairs,wooden floor	dl=42786	dims=None	poly=None	evs=12
+kloofendal_overcast	Kloofendal Overcast	outdoor,skies,nature,natural light,overcast,low contrast,morning-afternoon,collection: verdant_trail	grass,rock,view,hilltop	dl=42691	dims=None	poly=None	evs=6
+stone_pines	Stone Pines	outdoor,nature,midday,partly cloudy,low contrast,natural light	tree,sun,grass,path,building,europe,park,rome,backplates	dl=42673	dims=None	poly=None	evs=10
+passendorf_snow	Passendorf Snow	outdoor,natural light,nature,high contrast,skies,clear,morning-afternoon	snow,sun,winter,forest,field	dl=42658	dims=None	poly=None	evs=24
+laufenurg_church	Laufenurg Church	outdoor,urban,night,artificial light,high contrast,partly cloudy	city,church,town,europe,bench,view,architecture,pavement	dl=42598	dims=None	poly=None	evs=0
+qwantani_dusk_1_puresky	Qwantani Dusk 1 (Pure Sky)	outdoor,natural light,nature,low contrast,partly cloudy,clear,skies,sunrise-sunset,pure skies	pure skies	dl=42493	dims=None	poly=None	evs=12
+kiara_3_morning	Kiara 3 Morning	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,mountain,valley,rock,backplates	dl=42370	dims=None	poly=None	evs=22
+park_bench	Park Bench	outdoor,nature,sunrise-sunset,clear,high contrast,natural light	tree,sun,path,grass,dam,pond,bench,park	dl=42054	dims=None	poly=None	evs=21
+kloppenheim_03_puresky	Kloppenheim 03 (Pure Sky)	outdoor,skies,nature,midday,partly cloudy,medium contrast,natural light,pure skies	pure skies	dl=42015	dims=None	poly=None	evs=22
+dresden_moat	Dresden Moat	outdoor,nature,overcast,low contrast,natural light	tree,pond,lake,grass,river,moat,building,autumn,leaves	dl=41888	dims=None	poly=None	evs=6
+tiber_island	Tiber Island	outdoor,skies,urban,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,river,architecture,europe,bridge,rome,backplates	dl=41755	dims=None	poly=None	evs=21
+klippad_dawn_2	Klippad Dawn 2	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset,collection: namaqualand	arid,hilltop,rocky,desolate,desert,mountain,valley	dl=41725	dims=None	poly=None	evs=12
+lythwood_terrace	Lythwood Terrace	outdoor,nature,midday,overcast,low contrast,natural light	tree,brick,terrace,grass,field,table,backplates	dl=41643	dims=None	poly=None	evs=10
+herkulessaulen	Herkulessäulen	outdoor,nature,midday,partly cloudy,medium contrast,natural light	rock,formation,forest,canyon	dl=41633	dims=None	poly=None	evs=12
+warm_restaurant_night	Warm Restaurant Night	indoor,urban,artificial light,night,medium contrast	restaurant,seat,chair,bench,animal skin,dining,rafters,window,table,tiles	dl=41591	dims=None	poly=None	evs=15
+hangar_interior	Hangar Interior	indoor,urban,natural light,medium contrast,midday	hangar,plane,airport,concrete,aviation,warehouse	dl=41579	dims=None	poly=None	evs=22
+empty_workshop	Empty Workshop	medium contrast,indoor,urban,midday,natural light	bare,empty,clean,spacious,brick,concrete,wood	dl=41578	dims=None	poly=None	evs=17
+quadrangle_sunny	Quadrangle Sunny	outdoor,high contrast,urban,natural light,midday,partly cloudy	hedge,courtyard,grass,pavement,path,university,autumn,lawn,sun	dl=41325	dims=None	poly=None	evs=20
+qwantani_night	Qwantani Night	outdoor,natural light,nature,skies,clear,low contrast,night	mountain,view,dam,lake,hilltop,grass,stars,milky way,light pollution,astronomy	dl=41184	dims=None	poly=None	evs=23
+quarry_01_puresky	Quarry 01 (Pure Sky)	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light,pure skies	pure skies	dl=41048	dims=None	poly=None	evs=24
+rural_evening_road	Rural Evening Road	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset	farm,grass,dirt road,wheat,field,countryside,rural	dl=40981	dims=None	poly=None	evs=12
+signal_hill_dawn	Signal Hill Dawn	outdoor,skies,urban,sunrise-sunset,clear,low contrast,natural light	road,view,city,cape town,backplates	dl=40901	dims=None	poly=None	evs=9
+lakeside_night	Lakeside Night	outdoor,natural light,night,low contrast,nature,clear	tree,lake,shore,water,rock,stars,milky way,astronomy	dl=40799	dims=None	poly=None	evs=12
+leibstadt	Leibstadt	outdoor,nature,sunrise-sunset,natural light,partly cloudy,low contrast	road,autumn,asphalt,highway,curve	dl=40738	dims=None	poly=None	evs=0
+lago_disola	Lago d'Isola	natural light,outdoor,nature,high contrast,partly cloudy,midday	sun,tree,forest,ice,snow,frozen,lake,river,winter,alps	dl=40622	dims=None	poly=None	evs=22
+dry_hay_field	Dry Hay Field	outdoor,nature,partly cloudy,natural light,midday,low contrast	grass,field,hay,path,rural,tree	dl=40495	dims=None	poly=None	evs=27
+lonely_road_afternoon	Lonely Road Afternoon	outdoor,natural light,nature,skies,clear,sunrise-sunset,high contrast	dirt road,gravel,farm,field,countryside,rural	dl=40494	dims=None	poly=None	evs=22
+qwantani_noon	Qwantani Noon	outdoor,natural light,nature,skies,high contrast,midday,clear	sun,grass,hilltop,view,mountain,dam,lake	dl=40482	dims=None	poly=None	evs=22
+winter_sky	Winter Sky	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	sun,tree,dam,lake,grass,path,reeds	dl=40451	dims=None	poly=None	evs=21
+old_room	Old Room	indoor,urban,morning-afternoon,low contrast,natural light	window,arch,fireplace,backplates	dl=40367	dims=None	poly=None	evs=12
+en_suite	En Suite	indoor,urban,artificial light,high contrast	bathroom,sink,basin,shower,toilet	dl=40335	dims=None	poly=None	evs=18
+hilltop_construction	Hilltop Construction	outdoor,skies,nature,midday,clear,high contrast,natural light	sun,grass,truck,view,vista,valley,hill	dl=40278	dims=None	poly=None	evs=24
+studio_kontrast_04	Studio Kontrast 04	studio,urban,artificial light,indoor,low contrast	infinity,lamp,white,rectangle,softbox,photo	dl=40222	dims=None	poly=None	evs=12
+acoustical_shell	Acoustical Shell	indoor,outdoor,natural light,urban,morning-afternoon,partly cloudy,medium contrast	stage,promenade,tree,garden,bay	dl=40189	dims=None	poly=None	evs=11
+crystal_falls	Crystal Falls	outdoor,nature,clear,midday,high contrast,natural light	tree,rock,waterfall,river,pond,sun,forest	dl=39999	dims=None	poly=None	evs=26
+hay_bales	Hay Bales	outdoor,natural light,nature,skies,partly cloudy,high contrast,midday	field,farm,sun,hay,tree,crop,dry grass,agriculture,harvest,rural	dl=39999	dims=None	poly=None	evs=24
+xanderklinge	Xanderklinge	outdoor,nature,midday,overcast,low contrast,natural light	tree,rock,river,log,forest,waterfall,stream	dl=39992	dims=None	poly=None	evs=12
+rural_winter_roadside	Rural Winter Roadside	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	road,grass,field,snow,winter	dl=39974	dims=None	poly=None	evs=11
+dry_cracked_lake	Dry Cracked Lake	natural light,outdoor,nature,high contrast,skies,partly cloudy,morning-afternoon	sun,tree,dirt,field,mud,dry	dl=39970	dims=None	poly=None	evs=26
+carpentry_shop_02	Carpentry Shop 02	indoor,urban,high contrast,artificial light	lamp,fluorescent,workshop,machine,tools,wood,carpentry,workbench	dl=39943	dims=None	poly=None	evs=12
+snowy_forest	Snowy Forest	outdoor,low contrast,overcast,natural light,nature,morning-afternoon	snow,winter,moss,forest,tree,woods	dl=39664	dims=None	poly=None	evs=0
+solitude_interior	Solitude Interior	indoor,medium contrast,urban,natural light,morning-afternoon	architecture,europe,building,column,pillar,arch,victorian,backplates	dl=39641	dims=None	poly=None	evs=9
+billiard_hall	Billiard Hall	indoor,urban,natural light,artificial light,medium contrast,morning-afternoon	brick,pool,snooker,ball game,carpet,window,lamp,billiards,table	dl=39565	dims=None	poly=None	evs=12
+scythian_tombs_puresky	Scythian Tombs (Pure Sky)	natural light,outdoor,nature,partly cloudy,low contrast,skies,sunrise-sunset,pure skies	pure skies	dl=39524	dims=None	poly=None	evs=23
+rogland_sunset	Rogland Sunset	outdoor,natural light,nature,skies,clear,high contrast,sunrise-sunset,collection: namaqualand	rocky,arid,desert,sun	dl=39359	dims=None	poly=None	evs=22
+whipple_creek_gazebo	Whipple Creek Gazebo	outdoor,nature,midday,clear,high contrast,natural light	tree,sun,thatch,leaves,camp	dl=39221	dims=None	poly=None	evs=24
+pretville_cinema	Pretville Cinema	indoor,artificial light,medium contrast,urban	chair,seat,stage,cinema,theater,movie,red,piano,chandelier,projector	dl=39105	dims=None	poly=None	evs=12
+snowy_cemetery	Snowy Cemetery	outdoor,urban,morning-afternoon,high contrast,clear,natural light	snow,cemetary,grave,tree,park,city	dl=38905	dims=None	poly=None	evs=22
+spruit_dawn	Spruit Dawn	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light	tree,river,grass,path,field,park,mist,power line	dl=38871	dims=None	poly=None	evs=8
+piazza_bologni	Piazza Bologni	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	europe,square,bench,architecture,cafe	dl=38755	dims=None	poly=None	evs=12
+green_sanctuary	Green Sanctuary	outdoor,nature,morning-afternoon,low contrast,natural light	tree,shade,dappled,canopy,leaves	dl=38744	dims=None	poly=None	evs=12
+glasshouse_interior	Glasshouse Interior	indoor,urban,natural light,nature,low contrast,morning-afternoon,partly cloudy	large windows,bed,kitchen,dining table,fireplace,vintage carpet,cozy,panoramic,vista	dl=38649	dims=None	poly=None	evs=12
+noga	Noga	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	sun,bush,veld,pilanesberg,hill	dl=38625	dims=None	poly=None	evs=24
+drakensberg_solitary_mountain_puresky	Drakensberg Solitary Mountain (Pure Sky)	natural light,outdoor,nature,skies,clear,morning-afternoon,high contrast,pure skies	pure skies	dl=38584	dims=None	poly=None	evs=22
+small_cave	Small Cave	indoor,nature,morning-afternoon,medium contrast,natural light	cave,forest,rock	dl=38477	dims=None	poly=None	evs=12
+qwantani_afternoon_puresky	Qwantani Afternoon (Pure Sky)	outdoor,natural light,nature,skies,clear,high contrast,morning-afternoon,pure skies	pure skies	dl=38373	dims=None	poly=None	evs=22
+abandoned_tiled_room	Abandoned Tiled Room	indoor,urban,natural light,medium contrast,sunrise-sunset	abandoned,industrial,rubble,ruin,trash,weathered,broken,neglected,decay,debris	dl=38343	dims=None	poly=None	evs=15
+derelict_highway_midday	Derelict Highway Midday	midday,natural light,outdoor,nature,clear,high contrast	abandoned,highway,road,crack,asphalt	dl=38255	dims=None	poly=None	evs=22
+vestibule	Vestibule	indoor,natural light,medium contrast,urban	wooden floor,victorian,high ceiling,arch,architecture,europe,building,pillar,backplates	dl=38024	dims=None	poly=None	evs=17
+machine_shop_01	Machine Shop 01	indoor,urban,medium contrast,natural light	workshop,hall,warehouse,industrial,machine,metal	dl=37898	dims=None	poly=None	evs=14
+fouriesburg_mountain_lookout	Fouriesburg Mountain Lookout	outdoor,nature,natural light,partly cloudy,sunrise-sunset,high contrast,skies	sun,brick,wall,rock,mountain,view,valley,hilltop	dl=37862	dims=None	poly=None	evs=24
+reinforced_concrete_01	Reinforced Concrete 01	outdoor,indoor,urban,sunrise-sunset,clear,medium contrast,natural light	tree,sun,grass,concrete,rubble,ruin,warehouse,industrial,slab,abandoned	dl=37824	dims=None	poly=None	evs=27
+graffiti_shelter	Graffiti Shelter	indoor,urban,midday,overcast,medium contrast,natural light	tree,shelter,bench,road,path,graffiti,hut,autumn	dl=37820	dims=None	poly=None	evs=10
+moon_lab	Moon Lab	indoor,urban,artificial light,high contrast,studio,collection: moon	lamp,lunar,sand,simulation,science,museum,laboratory	dl=37667	dims=None	poly=None	evs=21
+brick_factory_01	Brick Factory 01	outdoor,nature,morning-afternoon,clear,high contrast,natural light	tree,dirt,road,abandoned,sun,backplates	dl=37654	dims=None	poly=None	evs=27
+simons_town_harbour	Simon's Town Harbour	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	ocean,sun,marina,harbour,dock,hill,statue,backplates	dl=37649	dims=None	poly=None	evs=21
+autumn_road	Autumn Road	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,road,asphalt,highway,autumn,backplates	dl=37579	dims=None	poly=None	evs=20
+zwartkops_curve_afternoon	Zwartkops Curve Afternoon	outdoor,urban,natural light,high contrast,clear,midday	sun,road,track,asphalt,race,curve,barrier,circuit,sand,grass	dl=37464	dims=None	poly=None	evs=22
+wooden_motel	Wooden Motel	outdoor,urban,morning-afternoon,clear,high contrast,natural light	tree,sun,building,cabin,path,backplates	dl=37323	dims=None	poly=None	evs=27
+cayley_lookout	Cayley Lookout	outdoor,skies,nature,morning-afternoon,partly cloudy,medium contrast,natural light	balcony,dam,lake,mountain	dl=37303	dims=None	poly=None	evs=14
+ballawley_park	Ballawley Park	outdoor,natural light,nature,partly cloudy,high contrast,morning-afternoon	sun,tree,path,park,grass,trunk	dl=37262	dims=None	poly=None	evs=20
+bergen	Bergen	outdoor,nature,morning-afternoon,clear,high contrast,natural light	tree,winter,grass,rock,snow,sun	dl=37252	dims=None	poly=None	evs=0
+teufelsberg_lookout	Teufelsberg Lookout	indoor,urban,morning-afternoon,partly cloudy,medium contrast,natural light	graffiti,abandoned,art,pallet,industrial,forest,view	dl=37182	dims=None	poly=None	evs=8
+mutianyu	Mutianyu	indoor,urban,morning-afternoon,clear,low contrast,natural light	arch,brick,window,mountain,great wall	dl=37181	dims=None	poly=None	evs=8
+ferndale_studio_04	Ferndale Studio 04	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,spotlight,yellow,green,teal	dl=37154	dims=None	poly=None	evs=18
+clarens_night_01	Clarens Night 01	natural light,nature,outdoor,partly cloudy,high contrast,skies,night	mountain,hilltop,grass,shrub,valley,lookout,stars,milky way,moon	dl=37054	dims=None	poly=None	evs=12
+hanger_exterior_cloudy	Hanger Exterior Cloudy	outdoor,natural light,overcast,midday,urban,low contrast	road,asphalt,plane,hangar,curve	dl=37031	dims=None	poly=None	evs=12
+killesberg_park	Killesberg Park	outdoor,nature,urban,morning-afternoon,overcast,low contrast,natural light	bush,garden,flower,park,botanical,stairs,concrete,bench	dl=36952	dims=None	poly=None	evs=12
+tv_studio	TV Studio	indoor,urban,high contrast,artificial light	camera,studio,set,news,show	dl=36852	dims=None	poly=None	evs=14
+roof_garden	Roof Garden	outdoor,nature,urban,morning-afternoon,partly cloudy,low contrast,natural light	tree,path,garden,london,europe,architecture	dl=36811	dims=None	poly=None	evs=9
+urban_courtyard	Urban Courtyard	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	building,path,bank,statue,backplates	dl=36748	dims=None	poly=None	evs=24
+abandoned_greenhouse	Abandoned Greenhouse	low contrast,natural light,indoor,urban,overcast,midday	warehouse,concrete,greenhouse,abandoned,industrial,graffiti	dl=36681	dims=None	poly=None	evs=12
+small_harbour_sunset	Small Harbour Sunset	outdoor,skies,natural light,sunrise-sunset,nature,clear,medium contrast	sun,lake,water,dam,dock,harbour,harbor,jetty,boat	dl=36582	dims=None	poly=None	evs=18
+surgery	Surgery	indoor,urban,medium contrast,artificial light	bed,table,hospital,lamp,medical,operation	dl=36444	dims=None	poly=None	evs=8
+christmas_photo_studio_06	Christmas Photo Studio 06	medium contrast,urban,indoor,artificial light,studio	couch,christmas,photo,shoot,clock,painting,chair	dl=36384	dims=None	poly=None	evs=20
+blue_lagoon	Blue Lagoon	outdoor,skies,urban,morning-afternoon,partly cloudy,high contrast,natural light	sun,ocean,post,pier,backplates	dl=36297	dims=None	poly=None	evs=17
+workshop	Workshop	indoor,high contrast,artificial light,urban	fluorescent,lamp,table,workshop,machine,tools,concrete,mess	dl=36213	dims=None	poly=None	evs=26
+derelict_airfield_01	Derelict Airfield 01	outdoor,natural light,nature,partly cloudy,high contrast,morning-afternoon	sun,grass,road,asphalt,runway,street,abandoned	dl=36167	dims=None	poly=None	evs=23
+museum_of_ethnography	Museum of Ethnography	indoor,urban,medium contrast,artificial light	museum,antique,display	dl=35904	dims=None	poly=None	evs=8
+rosendal_mountain_midmorning	Rosendal Mountain Midmorning	outdoor,natural light,nature,clear,skies,high contrast,midday	sun,dry grass,hill,bare,dry,yellow	dl=35900	dims=None	poly=None	evs=21
+gray_pier	Gray Pier	outdoor,nature,midday,overcast,low contrast,natural light	pier,lake,winter,tree,grass	dl=35889	dims=None	poly=None	evs=6
+vignaioli	Vignaioli	outdoor,urban,midday,overcast,low contrast,natural light	europe,building,view,ocean,art,roof,balcony,marina,town,hill	dl=35813	dims=None	poly=None	evs=8
+mpumalanga_veld_puresky	Mpumalanga Veld (Pure Sky)	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light,pure skies	pure skies	dl=35787	dims=None	poly=None	evs=21
+small_empty_house	Small Empty House	indoor,urban,morning-afternoon,medium contrast,natural light	house,tile,lamp,door	dl=35787	dims=None	poly=None	evs=15
+monte_scherbelino	Monte Scherbelino	outdoor,nature,morning-afternoon,partly cloudy,low contrast,natural light	tree,hill,rock,cross,view,step,grass	dl=35694	dims=None	poly=None	evs=11
+borghese_gardens	Borghese Gardens	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,tree,rome,europe,park	dl=35661	dims=None	poly=None	evs=23
+farm_sunset	Farm Sunset	outdoor,natural light,nature,clear,sunrise-sunset,skies,low contrast	veld,tree,winter,dry,grass,field,countryside,agriculture	dl=35522	dims=None	poly=None	evs=12
+cliffside	Cliffside	outdoor,nature,midday,clear,high contrast,natural light	grass,tree,forest,path,hike,sun	dl=35346	dims=None	poly=None	evs=27
+outdoor_umbrellas	Outdoor Umbrellas	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	city,town,europe,square,street,brick	dl=35215	dims=None	poly=None	evs=28
+rooftop_day	Rooftop Day	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	parking,roof,car,backplates	dl=35058	dims=None	poly=None	evs=19
+little_paris_under_tower	Little Paris Under Tower	outdoor,natural light,nature,clear,high contrast,sunrise-sunset,urban	sun,bridge,pond,lake,water,padlock,tower,iron,symmetrical,willow	dl=35029	dims=None	poly=None	evs=26
+greenwich_park_02	Greenwich Park 02	outdoor,nature,morning-afternoon,low contrast,natural light	tree,path,park,grass,canopy	dl=35026	dims=None	poly=None	evs=12
+teufelsberg_inner	Teufelsberg Inner	indoor,urban,midday,overcast,medium contrast,natural light	abandoned,graffiti,art,industrial	dl=34913	dims=None	poly=None	evs=10
+snow_field_puresky	Snow Field (Pure Sky)	natural light,outdoor,skies,overcast,low contrast,nature,morning-afternoon,pure skies	pure skies	dl=34879	dims=None	poly=None	evs=12
+unfinished_office	Unfinished Office	natural light,indoor,urban,morning-afternoon,low contrast	room,empty,construction,office,door,white	dl=34725	dims=None	poly=None	evs=12
+twilight_sunset	Twilight Sunset	low contrast,outdoor,natural light,sunrise-sunset,urban,partly cloudy	brick,evening,road,garage,hedge,house,apartments,driveway	dl=34611	dims=None	poly=None	evs=12
+venice_dawn_2	Venice Dawn 2	outdoor,urban,sunrise-sunset,clear,low contrast,natural light	europe,venice,architecture,building,river,boat,lamp,square,street,backplates	dl=34529	dims=None	poly=None	evs=8
+pillars	Pillars	indoor,urban,morning-afternoon,low contrast,natural light	column,architecture,monument	dl=34516	dims=None	poly=None	evs=9
+etzwihl	Etzwihl	outdoor,sunrise-sunset,skies,natural light,nature,partly cloudy,low contrast	field,road,asphalt,countryside	dl=34509	dims=None	poly=None	evs=0
+boiler_room	Boiler Room	indoor,urban,low contrast,natural light,artificial light	machine,industrial,pipes,factory	dl=34507	dims=None	poly=None	evs=8
+felsenlabyrinth	Felsenlabyrinth	outdoor,nature,morning-afternoon,clear,low contrast,natural light	rock,tree,forest	dl=34496	dims=None	poly=None	evs=9
+hospital_room	Hospital Room	indoor,urban,medium contrast,artificial light	bed,table,hospital,lamp,medical,operation	dl=34236	dims=None	poly=None	evs=8
+brown_photostudio_03	Brown Photostudio 03	indoor,studio,natural light,urban,low contrast,morning-afternoon	couch,studio,window,fireplace,plant,modern,backplates	dl=34223	dims=None	poly=None	evs=12
+belfast_open_field	Belfast Open Field	natural light,outdoor,nature,low contrast,overcast,morning-afternoon	tree,grass,field,hill	dl=34147	dims=None	poly=None	evs=22
+aircraft_workshop_01	Aircraft Workshop 01	indoor,urban,morning-afternoon,medium contrast,natural light,artificial light	workshop,industrial,warehouse,scaffold	dl=34085	dims=None	poly=None	evs=8
+ferndale_studio_11	Ferndale Studio 11	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,rectangle,tube,white,warm	dl=34045	dims=None	poly=None	evs=12
+medieval_cafe	Medieval Cafe	outdoor,urban,natural light,low contrast,nature,partly cloudy,morning-afternoon	chair,table,bench,grass,brick,stairs,lawn,restaurant,courtyard,terrace	dl=33954	dims=None	poly=None	evs=12
+narrow_moonlit_road	Narrow Moonlit Road	outdoor,natural light,nature,clear,night,high contrast	moon,road,asphalt,tree,backplates,stars	dl=33928	dims=None	poly=None	evs=23
+suburban_soccer_park	Suburban Soccer Park	outdoor,natural light,nature,overcast,low contrast,morning-afternoon	grass,field,park,suburb,football,soccer,lawn	dl=33850	dims=None	poly=None	evs=22
+orlando_stadium	Orlando Stadium	natural light,outdoor,urban,midday,clear,high contrast	stadium,field,grass,football,soccer	dl=33813	dims=None	poly=None	evs=22
+ahornsteig	Ahornsteig	outdoor,nature,midday,overcast,low contrast,natural light	tree,bench,leaves,autumn,path,road,berlin,cobblestone,forest	dl=33801	dims=None	poly=None	evs=8
+sepulchral_chapel_rotunda	Sepulchral Chapel Rotunda	indoor,urban,medium contrast,natural light	tiles,architecture,roman,hall,dome,pantheon,circular	dl=33501	dims=None	poly=None	evs=9
+farmland_overcast	Farmland Overcast	outdoor,low contrast,natural light,nature,skies,overcast,morning-afternoon	field,farm,crop,path,agriculture	dl=33330	dims=None	poly=None	evs=12
+harties	Harties	outdoor,skies,nature,midday,partly cloudy,high contrast,natural light	sun,view,hilltop,smoke,path,table	dl=33303	dims=None	poly=None	evs=24
+ferndale_studio_01	Ferndale Studio 01	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,white	dl=33187	dims=None	poly=None	evs=12
+abandoned_tank_farm_05	Abandoned Tank Farm 05	outdoor,nature,partly cloudy,natural light,skies,medium contrast,sunrise-sunset	sun,sand,dirt,building,mounds,winter,backplates	dl=32963	dims=None	poly=None	evs=27
+university_workshop	University Workshop	indoor,urban,natural light,medium contrast,midday	machine,workshop,tools,carpentry,workbench,spacious,industrial,concrete floor,high ceiling	dl=32909	dims=None	poly=None	evs=8
+near_the_river_02	Near The River 02	outdoor,natural light,nature,partly cloudy,medium contrast,sunrise-sunset	path,tree,field,long grass,dry,backplates	dl=32689	dims=None	poly=None	evs=27
+abandoned_waterworks	Abandoned Waterworks	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,concrete,overgrown,abandoned,backplates	dl=32554	dims=None	poly=None	evs=14
+orbita	Orbita	outdoor,nature,natural light,sunrise-sunset,low contrast,clear	road,barrier,narrow,curved,hill,mountain,backplates	dl=32520	dims=None	poly=None	evs=12
+ehingen_hillside_02	Ehingen Hillside 02	natural light,outdoor,nature,high contrast,partly cloudy,morning-afternoon,skies	sun,grass,field,tree,dry,dry grass,view,hill	dl=32474	dims=None	poly=None	evs=22
+entrance_hall	Entrance Hall	indoor,urban,midday,medium contrast,natural light,artificial light	victorian,window,tile	dl=32430	dims=None	poly=None	evs=15
+lapa	Lapa	indoor,urban,medium contrast,natural light,artificial light	thatch,couch,garden,plant,gazebo	dl=32150	dims=None	poly=None	evs=12
+small_cathedral	Small Cathedral	indoor,urban,low contrast,natural light	church,chapel,carpet,painting,religion,backplates	dl=32122	dims=None	poly=None	evs=15
+mosaic_tunnel	Mosaic Tunnel	indoor,urban,medium contrast,artificial light	path,tunnel,tiles,concrete,pipe,art,fluorescent,lamp,backplates	dl=32094	dims=None	poly=None	evs=10
+railway_bridges	Railway Bridges	outdoor,skies,nature,sunrise-sunset,clear,high contrast,natural light	train,rail,sun,grass,bridge,steel,backplates	dl=31977	dims=None	poly=None	evs=26
+kloofendal_misty_morning	Kloofendal Misty Morning	outdoor,skies,natural light,nature,overcast,low contrast,morning-afternoon,collection: verdant_trail	grass,rock,hilltop,mist,fog	dl=31833	dims=None	poly=None	evs=12
+marry_hall	Marry Hall	studio,indoor,urban,natural light,morning-afternoon,artificial light,low contrast	curtain,couch,studio,text,window,chair,backplates	dl=31767	dims=None	poly=None	evs=7
+kloofendal_28d_misty_puresky	Kloofendal 28d Misty (Pure Sky)	outdoor,skies,natural light,nature,partly cloudy,medium contrast,morning-afternoon,pure skies	pure skies	dl=31549	dims=None	poly=None	evs=22
+factory_yard	Factory Yard	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	construction,brick,suburb,backplates	dl=31493	dims=None	poly=None	evs=12
+hayloft	Hayloft	indoor,urban,natural light,medium contrast,midday	barn,farm,hay,timber,rafters,pallet,rural,rustic	dl=31491	dims=None	poly=None	evs=0
+garage	Garage	indoor,urban,high contrast,natural light,artificial light	garage,fluorescent,concrete,parking,shelves,orange,mess,tools,junk	dl=31245	dims=None	poly=None	evs=12
+unfinished_office_night	Unfinished Office Night	artificial light,urban,night,indoor,medium contrast	room,empty,construction,office,door,white	dl=31233	dims=None	poly=None	evs=12
+ruckenkreuz	Ruckenkreuz	outdoor,skies,nature,midday,overcast,low contrast,natural light	tree,monument,cross,park,grass	dl=30900	dims=None	poly=None	evs=9
+stone_alley_03	Stone Alley 03	outdoor,urban,morning-afternoon,medium contrast,natural light	alley,cobblestone,narrow,europe	dl=30881	dims=None	poly=None	evs=13
+dirt_bike_track_01	Dirt Bike Track 01	outdoor,skies,nature,morning-afternoon,partly cloudy,high contrast,natural light	track,road,offroad,dirt,race,course,tire,backplates	dl=30476	dims=None	poly=None	evs=23
+arboretum	Arboretum	outdoor,nature,sunrise-sunset,partly cloudy,medium contrast,natural light	lake,water,path,dam,bridge,tree,dirt,road	dl=30408	dims=None	poly=None	evs=16
+music_hall_02	Music Hall 02	indoor,urban,medium contrast,artificial light,natural light	hall,empty,victorian,window,couch	dl=30377	dims=None	poly=None	evs=15
+dikhololo_sunset	Dikhololo Sunset	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	tree,bush,safari,veld,grass,road,backplates	dl=30302	dims=None	poly=None	evs=12
+industrial_pipe_and_valve_02	Industrial Pipe & Valve 02	artificial light,high contrast,indoor,urban	industrial,lamp,warehouse,workshop	dl=30203	dims=None	poly=None	evs=24
+kloofendal_28d_misty	Kloofendal 28d Misty	outdoor,skies,natural light,nature,partly cloudy,medium contrast,morning-afternoon,collection: verdant_trail	sun,grass,rock,hilltop,mist,fog	dl=30112	dims=None	poly=None	evs=22
+cambridge	Cambridge	outdoor,urban,midday,overcast,low contrast,natural light	architecture,europe,london,university,grass,path,cobblestone	dl=30028	dims=None	poly=None	evs=12
+reinforced_concrete_02	Reinforced Concrete 02	outdoor,urban,sunrise-sunset,clear,medium contrast,natural light	abandoned,concrete,grass,industrial,rubble,ruin,slab,sun,tree,warehouse	dl=29619	dims=None	poly=None	evs=18
+nagoya_wall_path	Nagoya Wall Path	outdoor,nature,morning-afternoon,low contrast,natural light	tree,path,park,railing	dl=29549	dims=None	poly=None	evs=20
+rhodes_memorial	Rhodes Memorial	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	sun,view,architecture,statue,backplates	dl=29441	dims=None	poly=None	evs=24
+vintage_measuring_lab	Vintage Measuring Lab	indoor,urban,medium contrast,natural light,artificial light	machine,industrial,workshop,laboratory	dl=29386	dims=None	poly=None	evs=8
+warm_restaurant	Warm Restaurant	indoor,medium contrast,natural light,urban,morning-afternoon	window,table,restaurant,chair,tiles,bench,animal skin,rafters,dining,cozy	dl=29161	dims=None	poly=None	evs=12
+tucker_wreck	Tucker Wreck	outdoor,nature,midday,overcast,low contrast,natural light	ocean,rock,ship,wreck,iron,seaweed,rust,backplates	dl=29052	dims=None	poly=None	evs=9
+old_depot	Old Depot	indoor,urban,morning-afternoon,clear,low contrast,natural light	warehouse,abandoned,industrial	dl=28949	dims=None	poly=None	evs=13
+floral_tent	Floral Tent	indoor,nature,urban,midday,medium contrast,natural light	bush,plant,sun,tiles,tent,canopy	dl=28764	dims=None	poly=None	evs=21
+derelict_highway_noon	Derelict Highway Noon	outdoor,nature,midday,clear,high contrast,natural light	abandoned,highway,road,crack,asphalt,backplates	dl=28753	dims=None	poly=None	evs=19
+industrial_workshop_foundry	Industrial Workshop Foundry	indoor,medium contrast,artificial light,natural light,urban	industrial,warehouse,workshop,machine,tools	dl=28464	dims=None	poly=None	evs=12
+art_studio	Art Studio	indoor,urban,medium contrast,natural light,artificial light	painting,art,workshop,window,atelier	dl=28434	dims=None	poly=None	evs=8
+lush_dirt_path	Lush Dirt Path	outdoor,nature,medium contrast,natural light,midday,partly cloudy	dense,forest,bush,dirt road,path	dl=28387	dims=None	poly=None	evs=27
+small_harbor_02	Small Harbor 02	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	boat,dam,dock,harbor,harbour,jetty,lake,water	dl=28156	dims=None	poly=None	evs=9
+cabin	Cabin	indoor,urban,high contrast,artificial light	bed,tv,hotel,cabin,boat,ship,cruise	dl=28075	dims=None	poly=None	evs=12
+abandoned_pathway	Abandoned Pathway	outdoor,skies,nature,morning-afternoon,clear,high contrast,natural light	sun,tree,road,path,field,backplates	dl=27911	dims=None	poly=None	evs=24
+montorfano	Montorfano	outdoor,natural light,nature,partly cloudy,morning-afternoon,low contrast	mountain,hill,valley,rock,lake,view,hilltop	dl=27896	dims=None	poly=None	evs=9
+colosseum	Colosseum	outdoor,urban,morning-afternoon,clear,high contrast,natural light	rome,sun,ruin,architecture,europe,stone,cobblestone,fence,backplates	dl=27894	dims=None	poly=None	evs=22
+poolbeg	Poolbeg	outdoor,natural light,nature,skies,partly cloudy,high contrast,midday	sun,industrial,grass,ocean,chimney,smoke stack,backplates	dl=27758	dims=None	poly=None	evs=20
+pond	Pond	outdoor,nature,midday,medium contrast,natural light	tree,pond,stone,garden,leaf	dl=27736	dims=None	poly=None	evs=12
+red_hill_straight	Red Hill Straight	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,road,hill,rock,ocean,town,backplates	dl=27711	dims=None	poly=None	evs=21
+concrete_tunnel_02	Concrete Tunnel 02	indoor,urban,midday,medium contrast,natural light	asphalt,concrete,tunnel,road,underpass	dl=27709	dims=None	poly=None	evs=12
+zawiszy_czarnego	Zawiszy Czarnego	outdoor,natural light,partly cloudy,morning-afternoon,low contrast,urban	street,city,facade,street light,asphalt,cobblestone,sidewalk,trees,hedge,windows	dl=27709	dims=None	poly=None	evs=12
+zwartkops_curve_sunset	Zwartkops Curve Sunset	outdoor,urban,natural light,sunrise-sunset,clear,high contrast	sun,road,track,asphalt,race,curve,barrier,circuit,sand,grass	dl=27702	dims=None	poly=None	evs=24
+dark_autumn_forest	Dark Autumn Forest	natural light,outdoor,nature,medium contrast,sunrise-sunset	tree,forest,path,autumn,dirt	dl=27683	dims=None	poly=None	evs=12
+amphitheatre_zanzibar_fort	Amphitheatre Zanzibar Fort	natural light,outdoor,urban,low contrast,morning-afternoon,partly cloudy	fort,seat,stage,cobblestone,concrete	dl=27677	dims=None	poly=None	evs=12
+harvest	Harvest	outdoor,natural light,nature,skies,clear,high contrast,morning-afternoon	field,dry grass,farm,rural,countryside,mud,backplates	dl=27619	dims=None	poly=None	evs=27
+snow_field_2	Snow Field 2	natural light,outdoor,nature,overcast,low contrast,morning-afternoon,skies	field,snow,winter,footprint	dl=27429	dims=None	poly=None	evs=12
+niederwihl_forest	Niederwihl Forest	low contrast,outdoor,natural light,nature,midday,overcast	forest,tree,log,moss,woods,clearing	dl=27382	dims=None	poly=None	evs=0
+music_hall_01	Music Hall 01	indoor,urban,medium contrast,artificial light	theater,organ,chair,victorian,hall	dl=27315	dims=None	poly=None	evs=14
+konzerthaus	Konzerthaus	outdoor,urban,overcast,low contrast,natural light	architecture,red carpet,statue,square,symmetry	dl=27229	dims=None	poly=None	evs=6
+suburban_field_01	Suburban Field 01	outdoor,nature,midday,overcast,low contrast,natural light	tree,grass,field	dl=27177	dims=None	poly=None	evs=6
+abandoned_factory_canteen_02	Abandoned Factory Canteen 02	indoor,urban,natural light,medium contrast	hall,abandoned,industrial,boxes,backplates	dl=26991	dims=None	poly=None	evs=13
+abandoned_workshop	Abandoned workshop	indoor,urban,medium contrast,natural light	abandoned,warehouse,rubble,brick,pillar,bare,empty,backplates	dl=26968	dims=None	poly=None	evs=16
+sisulu	Sisulu	outdoor,nature,sunrise-sunset,clear,high contrast,natural light	tree,sun,grass,hill,bench,park	dl=26932	dims=None	poly=None	evs=24
+lot_01	Lot 01	outdoor,skies,nature,sunrise-sunset,partly cloudy,low contrast,natural light	tree,road,sun,hill	dl=26920	dims=None	poly=None	evs=12
+bloem_hill_01	Bloem Hill 01	outdoor,natural light,nature,skies,low contrast,overcast,midday	city,radio,tower,view,hilltop,bush	dl=26862	dims=None	poly=None	evs=12
+syferfontein_6d_clear_puresky	Syferfontein 6d Clear (Pure Sky)	outdoor,skies,nature,sunrise-sunset,clear,low contrast,natural light,pure skies	pure skies	dl=26823	dims=None	poly=None	evs=21
+misty_farm_road	Misty Farm Road	natural light,outdoor,nature,overcast,low contrast,morning-afternoon,skies	farm,field,path,road,dirt road,gravel,mist,fog	dl=26644	dims=None	poly=None	evs=11
+aviation_museum	Aviation Museum	outdoor,nature,sunrise-sunset,clear,medium contrast,natural light,urban	grass,plane,path,sun,park,museum,backplates	dl=26537	dims=None	poly=None	evs=27
+balcony	Balcony	outdoor,nature,urban,partly cloudy,morning-afternoon,medium contrast,natural light	house,tree,car,solar,balcony	dl=26491	dims=None	poly=None	evs=12
+de_balie	De Balie	indoor,urban,medium contrast,artificial light	stair,banister,people,bcon,door,meeting,pink	dl=26464	dims=None	poly=None	evs=14
+citrus_orchard	Citrus Orchard	outdoor,natural light,nature,skies,partly cloudy,sunrise-sunset,low contrast	farm,field,rows,grass	dl=26390	dims=None	poly=None	evs=12
+chapmans_drive	Chapman's Drive	outdoor,nature,morning-afternoon,clear,high contrast,natural light	road,sun,cliff,backplates	dl=26309	dims=None	poly=None	evs=21
+hospital_room_2	Hospital Room 2	indoor,urban,artificial light,medium contrast	medical,healthcare,hospital,ward,bed,clean,clinical,recovery	dl=26201	dims=None	poly=None	evs=12
+machine_shop_03	Machine Shop 03	indoor,urban,morning-afternoon,medium contrast,natural light	hall,industrial,machine,warehouse,workshop	dl=26138	dims=None	poly=None	evs=8
+gym_01	Gym 01	indoor,urban,medium contrast,artificial light	fluorescent,gym,weights,fitness,exercise	dl=26082	dims=None	poly=None	evs=14
+auto_service	Auto Service	indoor,urban,medium contrast,artificial light	workshop,warehouse,industrial,concrete,backplates	dl=25917	dims=None	poly=None	evs=14
+abandoned_factory_canteen_01	Abandoned Factory Canteen 01	indoor,urban,low contrast,natural light	hall,abandoned,fluorescent,industrial,backplates,backplates	dl=25842	dims=None	poly=None	evs=15
+autumn_crossing	Autumn Crossing	outdoor,nature,overcast,low contrast,natural light	tree,bench,road,bush,leaves,autumn,path	dl=25757	dims=None	poly=None	evs=6
+rural_crossroads	Rural Crossroads	outdoor,natural light,nature,clear,high contrast,morning-afternoon	sun,grass,tree,dirt road,green,backplates	dl=25689	dims=None	poly=None	evs=27
+cedar_bridge_2	Cedar Bridge 2	natural light,outdoor,urban,high contrast,partly cloudy,midday,skies	overpass,bridge,road,sidewalk,rail	dl=25654	dims=None	poly=None	evs=22
+countrytrax_midday	Countrytrax Midday	outdoor,natural light,nature,clear,high contrast,midday	sun,tree,field,dry grass,yellow,noon,grass	dl=25642	dims=None	poly=None	evs=22
+warm_bar	Warm Bar	indoor,urban,artificial light,night,medium contrast	pub,bar,stool,bench,counter,fridge,bottle,rafters,cozy,drinks	dl=25612	dims=None	poly=None	evs=15
+binnenalster	Binnenalster	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	lake,park,tree,bench	dl=25540	dims=None	poly=None	evs=8
+whipple_creek_regional_park_01	Whipple Creek Regional Park 01	outdoor,nature,midday,overcast,low contrast,natural light	tree,park,path,forest	dl=25505	dims=None	poly=None	evs=12
+hamburg_canal	Hamburg Canal	outdoor,urban,sunrise-sunset,clear,medium contrast,natural light	bridge,canal,city,building	dl=25445	dims=None	poly=None	evs=10
+qwantani_sunrise_puresky	Qwantani Sunrise (Pure Sky)	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset,pure skies	pure skies	dl=25435	dims=None	poly=None	evs=22
+qwantani_moonrise	Qwantani Moonrise	outdoor,natural light,nature,skies,high contrast,clear,night	mountain,view,dam,hilltop,lake,grass,stars,milky way,astronomy	dl=25254	dims=None	poly=None	evs=20
+abandoned_church	Abandoned Church	outdoor,nature,morning-afternoon,partly cloudy,low contrast,natural light	tree,autumn,church,abandoned,leaves	dl=25245	dims=None	poly=None	evs=15
+qwantani_sunrise	Qwantani Sunrise	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset	mountain,view,dam,lake,hilltop,grass	dl=25094	dims=None	poly=None	evs=22
+abandoned_hopper_terminal_01	Abandoned Hopper Terminal 01	outdoor,nature,morning-afternoon,partly cloudy,medium contrast,natural light	tree,sun,winter,road,tracks,rail,industrial,backplates	dl=25044	dims=None	poly=None	evs=24
+eilenriede_labyrinth	Eilenriede Labyrinth	outdoor,nature,overcast,low contrast,natural light	tree,forest,maze,pattern,bench,path	dl=25016	dims=None	poly=None	evs=6
+sunset_meadow_path	Sunset Meadow Path	outdoor,nature,natural light,low contrast,partly cloudy,sunrise-sunset,skies	grass,field,path,dirt road,countryside,rural	dl=24941	dims=None	poly=None	evs=14
+abandoned_hopper_terminal_03	Abandoned Hopper Terminal 03	outdoor,nature,morning-afternoon,partly cloudy,medium contrast,natural light	industrial,sun,tree,winter,field,backplates	dl=24921	dims=None	poly=None	evs=24
+old_quarry_gerlingen	Old Quarry Gerlingen	outdoor,natural light,nature,overcast,low contrast,midday	forest,autumn,tree,grass,field	dl=24880	dims=None	poly=None	evs=9
+limehouse	Limehouse	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	architecture,building,boat,dock,city	dl=24848	dims=None	poly=None	evs=12
+blender_institute	Blender Institute	indoor,urban,low contrast,artificial light	blender,timber,computer,chair,lamp,people	dl=24756	dims=None	poly=None	evs=12
+residential_garden	Residential Garden	outdoor,urban,midday,overcast,low contrast,natural light	building,grass,apartment,backplates	dl=24687	dims=None	poly=None	evs=9
+blau_river	Blau River	outdoor,nature,morning-afternoon,partly cloudy,low contrast,natural light	winter,tree,river,hill,field,moss	dl=24647	dims=None	poly=None	evs=12
+klippad_dawn_1	Klippad Dawn 1	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset,collection: namaqualand	hilltop,rocky,desolate,desert,mountain,valley,arid	dl=24642	dims=None	poly=None	evs=12
+red_wall	Red Wall	outdoor,urban,morning-afternoon,clear,medium contrast,natural light	europe,autumn,building,architecture,brick,vines,leaves,street,backplates	dl=24375	dims=None	poly=None	evs=10
+stream	Stream	outdoor,nature,morning-afternoon,clear,high contrast,natural light	sun,stream,river,tree,pond,grass,root	dl=24338	dims=None	poly=None	evs=21
+teufelsberg_ground_2	Teufelsberg Ground 2	outdoor,urban,morning-afternoon,partly cloudy,medium contrast,natural light	graffiti,abandoned,art,industrial,trash,pallet	dl=24304	dims=None	poly=None	evs=19
+courtyard	Courtyard	outdoor,urban,morning-afternoon,clear,medium contrast,natural light	house,dog,kennel,garage,brick	dl=24301	dims=None	poly=None	evs=12
+short_tunnel	Short Tunnel	indoor,urban,midday,overcast,medium contrast,natural light	tunnel,road,street,concrete,underpass,backplates	dl=24301	dims=None	poly=None	evs=8
+abandoned_garage	Abandoned Garage	indoor,medium contrast,urban,natural light,midday,overcast	abandoned,graffiti,grunge,workshop,tire,debris,trash	dl=24233	dims=None	poly=None	evs=12
+ferndale_studio_07	Ferndale Studio 07	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,umbrella,spotlight,tube,rectangle,white,warm	dl=24204	dims=None	poly=None	evs=27
+zhengyang_gate	Zhengyang Gate	outdoor,urban,morning-afternoon,clear,high contrast,natural light	sun,china,building,architecture,square	dl=24148	dims=None	poly=None	evs=20
+blaubeuren_outskirts	Blaubeuren Outskirts	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,rock,path,autumn,park	dl=24058	dims=None	poly=None	evs=6
+snow_field_2_puresky	Snow Field 2 (Pure Sky)	natural light,outdoor,nature,overcast,low contrast,morning-afternoon,skies,pure skies	pure skies	dl=24040	dims=None	poly=None	evs=12
+old_apartments_walkway	Old Apartments Walkway	indoor,urban,midday,clear,low contrast,natural light	tree,railing,abandoned,balcony	dl=24030	dims=None	poly=None	evs=3
+lookout	Lookout	indoor,urban,nature,medium contrast,natural light	thatch,hide,pilanesberg,window	dl=23881	dims=None	poly=None	evs=12
+horn-koppe_snow	Horn-koppe Snow	outdoor,natural light,nature,skies,high contrast,clear,morning-afternoon	snow,sun,winter,field,forest	dl=23873	dims=None	poly=None	evs=24
+hikers_cave	Hiker's Cave	indoor,nature,midday,medium contrast,natural light	forest,cave,rock	dl=23670	dims=None	poly=None	evs=9
+castle_zavelstein_cellar	Castle Zavelstein Cellar	natural light,indoor,urban,high contrast	cellar,basement,arch,tunnel,brick,castle	dl=23645	dims=None	poly=None	evs=22
+veld_fire	Veld Fire	outdoor,skies,nature,midday,clear,high contrast,natural light	path,grass,fire,radio,tower,burnt,sun	dl=23517	dims=None	poly=None	evs=24
+stierberg_sunrise	Stierberg Sunrise	outdoor,natural light,nature,clear,high contrast,sunrise-sunset	sun,snow,field,hill,forest,tracks,winter	dl=23485	dims=None	poly=None	evs=24
+wrestling_gym	Wrestling Gym	indoor,urban,natural light,low contrast,midday,morning-afternoon	gym,exercise,mat,windows,empty,hall,fitness,backplates	dl=23462	dims=None	poly=None	evs=15
+yoga_room	Yoga Room	indoor,urban,artificial light,medium contrast	mirror,gym,wooden floor,window,high ceiling,backplates	dl=23434	dims=None	poly=None	evs=15
+pergola_walkway	Pergola Walkway	outdoor,urban,natural light,low contrast,midday,clear	alley,sidewalk,facade,tree,concrete,industrial	dl=23397	dims=None	poly=None	evs=12
+safari_sunset	Safari Sunset	outdoor,natural light,nature,sunrise-sunset,clear,low contrast,skies	veld,bush,safari,dense,dry grass	dl=23350	dims=None	poly=None	evs=22
+abandoned_tank_farm_02	Abandoned Tank Farm 02	outdoor,urban,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,tree,abandoned,road,backplates	dl=23193	dims=None	poly=None	evs=27
+qwantani_dawn_puresky	Qwantani Dawn (Pure Sky)	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset,pure skies	pure skies	dl=23154	dims=None	poly=None	evs=12
+rostock_arches	Rostock Arches	indoor,artificial light,night,urban,low contrast	europe,architecture,germany,street,restaurant,city,square,building,town,arch	dl=23153	dims=None	poly=None	evs=12
+northcliff	Northcliff	outdoor,nature,sunrise-sunset,clear,low contrast,natural light,urban	path,water tower,view,grass	dl=23051	dims=None	poly=None	evs=21
+vulture_hide	Vulture Hide	indoor,urban,medium contrast,natural light	hide,bench,brick,window	dl=22945	dims=None	poly=None	evs=12
+zavelstein	Zavelstein	outdoor,urban,midday,overcast,low contrast,natural light	tree,brick,castle,medieval,europe,bench,dirt,ruin	dl=22939	dims=None	poly=None	evs=12
+skate_park	Skate Park	outdoor,urban,morning-afternoon,overcast,low contrast,natural light	ramp,pipe,building,europe	dl=22825	dims=None	poly=None	evs=8
+tiber_1	Tiber 1	outdoor,nature,urban,midday,clear,low contrast,natural light	tree,autumn,architecture,river,europe,rome,bridge,underpass,graffiti,backplates	dl=22681	dims=None	poly=None	evs=8
+blaubeuren_hillside	Blaubeuren Hillside	outdoor,nature,morning-afternoon,clear,high contrast,natural light	tree,sun,grass,dry	dl=22633	dims=None	poly=None	evs=22
+pedestrian_overpass	Pedestrian Overpass	outdoor,urban,sunrise-sunset,partly cloudy,high contrast,natural light	sun,highway,bridge,walkway,railing,suspension,overpass,backplates	dl=22628	dims=None	poly=None	evs=22
+pump_station	Pump Station	outdoor,urban,morning-afternoon,clear,high contrast,natural light	abandoned,farm,shed,water tank,rust,grass,backplates	dl=22549	dims=None	poly=None	evs=27
+emmarentia	Emmarentia	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	sun,tree,dam,dirt,park	dl=22353	dims=None	poly=None	evs=21
+nature_reserve_forest	Nature Reserve Forest	natural light,outdoor,nature,low contrast,sunrise-sunset	tree,forest,bush,shrub	dl=22337	dims=None	poly=None	evs=12
+combination_room	Combination Room	indoor,urban,medium contrast,natural light,artificial light	couch,victorian,curtain,lamp,painting,window	dl=22315	dims=None	poly=None	evs=15
+fish_eagle_hill	Fish Eagle Hill	outdoor,nature,partly cloudy,sunrise-sunset,medium contrast,natural light	tree,dam,lookout,mountain,rock,lake,sunset	dl=22310	dims=None	poly=None	evs=12
+promenade_de_vidy	Promenade De Vidy	outdoor,natural light,nature,overcast,low contrast,morning-afternoon	beach,leaves,autumn,log,fence,calm,lake,trees	dl=22264	dims=None	poly=None	evs=11
+abandoned_workshop_02	Abandoned Workshop 02	indoor,nature,midday,low contrast,natural light,urban	abandoned,warehouse,concrete,bare,empty,overgrown,backplates	dl=22226	dims=None	poly=None	evs=16
+autumn_hilly_field	Autumn Hilly Field	outdoor,natural light,nature,skies,high contrast,clear,morning-afternoon	sun,grass,field,rolling hills,autumn,countryside	dl=22174	dims=None	poly=None	evs=24
+woods	Woods	outdoor,nature,morning-afternoon,medium contrast,natural light	tree,dirt,forest,river,autumn	dl=22158	dims=None	poly=None	evs=12
+fouriesburg_mountain_lookout_2	Fouriesburg Mountain Lookout 2	outdoor,natural light,nature,clear,skies,low contrast,sunrise-sunset	brick,wall,rock,mountain,view,valley,hilltop	dl=22109	dims=None	poly=None	evs=12
+misty_dawn	Misty Dawn	outdoor,nature,sunrise-sunset,clear,low contrast,natural light	tree,field,mist,fog,river,power line,path,park	dl=22103	dims=None	poly=None	evs=10
+abandoned_games_room_01	Abandoned Games Room 01	indoor,urban,midday,low contrast,natural light	abandoned,room,window,tile,rubble	dl=22094	dims=None	poly=None	evs=3
+yaris_interior_garage	Yaris Interior Garage	indoor,urban,midday,medium contrast,natural light,artificial light	car,driver,seat,garage	dl=22052	dims=None	poly=None	evs=16
+tiber_2	Tiber 2	outdoor,urban,morning-afternoon,partly cloudy,medium contrast,natural light	tree,river,rome,europe,canopy,cobblestone,road,backplates	dl=21818	dims=None	poly=None	evs=6
+teufelsberg_roof	Teufelsberg Roof	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	abandoned,graffiti,industrial,view,pallet,wet,concrete,rain,tower	dl=21698	dims=None	poly=None	evs=10
+missile_launch_facility_03	Missile Launch Facility 03	outdoor,nature,midday,overcast,low contrast,natural light	tree,leaves,autumn,forest,rubble	dl=21635	dims=None	poly=None	evs=11
+frozen_lake	Frozen Lake	natural light,outdoor,nature,low contrast,clear,morning-afternoon	tree,lake,railing,grass,concrete,winter,path	dl=21543	dims=None	poly=None	evs=27
+indoor_pool	Indoor Pool	indoor,urban,low contrast,artificial light	pool,water,lamp,chair	dl=21513	dims=None	poly=None	evs=8
+valley_of_desolation	Valley Of Desolation	outdoor,nature,natural light,high contrast,clear,morning-afternoon,skies	sun,view,hilltop,rock formation,desert canyon,mesa,rocky outcrop,cliff edge,scrubland	dl=21476	dims=None	poly=None	evs=22
+bloem_olive_house	Bloem Olive House	outdoor,urban,natural light,high contrast,midday,clear	brick,house,architecture,parking,bush,tree,building,backplates	dl=21472	dims=None	poly=None	evs=22
+wooden_studio_08	Wooden Studio 08	studio,indoor,artificial light,urban,medium contrast,high contrast	lamp,photo,rectangle,wooden ceiling,wood,black floor	dl=21419	dims=None	poly=None	evs=12
+hall_of_finfish	Hall of Finfish	indoor,urban,low contrast,artificial light	fish,shark,museum	dl=21214	dims=None	poly=None	evs=8
+voortrekker_interior	Voortrekker Interior	indoor,urban,natural light,medium contrast,low contrast,morning-afternoon	arch,architecture,tile,window,door,museum,sculpture	dl=21201	dims=None	poly=None	evs=15
+farm_field	Farm Field	natural light,outdoor,nature,partly cloudy,low contrast,midday,skies	farm,field,rows	dl=21189	dims=None	poly=None	evs=12
+birbeck_street_underpass	Birbeck Street Underpass	indoor,urban,morning-afternoon,medium contrast,natural light,artificial light	road,asphalt,tunnel,underpass,brick,graffiti	dl=21123	dims=None	poly=None	evs=12
+childrens_hospital	Children's Hospital	indoor,urban,high contrast,artificial light	bed,ward,medical,hospital,room	dl=20894	dims=None	poly=None	evs=8
+hausdorf_meadow	Hausdorf Meadow	outdoor,natural light,nature,overcast,low contrast,morning-afternoon	grass,field,autumn,bare trees,farm,rural,countryside	dl=20845	dims=None	poly=None	evs=12
+rural_graffiti_tower	Rural Graffiti Tower	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,winter,bare,concrete,brick,tower,view	dl=20728	dims=None	poly=None	evs=6
+ferndale_studio_06	Ferndale Studio 06	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,red,blue	dl=20687	dims=None	poly=None	evs=12
+river_rocks	River Rocks	outdoor,nature,morning-afternoon,partly cloudy,high contrast,natural light	tree,sun,rock,river	dl=20673	dims=None	poly=None	evs=21
+metro_vijzelgracht	Metro: Vijzelgracht	indoor,urban,artificial light,low contrast,night	underground,metro,train,station,platform,metal,concrete,subway,architecture,modern	dl=20667	dims=None	poly=None	evs=12
+dam_road	Dam Road	outdoor,nature,partly cloudy,sunrise-sunset,medium contrast,natural light	dirt,grass,hill,road,sunset	dl=20620	dims=None	poly=None	evs=9
+outdoor_workshop	Outdoor Workshop	natural light,outdoor,morning-afternoon,partly cloudy,high contrast,nature	sun,dirt,farm,machine,workshop,tractor	dl=20545	dims=None	poly=None	evs=26
+museum_of_history	Museum of History	outdoor,urban,morning-afternoon,partly cloudy,high contrast,natural light	tank,sun,city,building,architecture,europe	dl=20462	dims=None	poly=None	evs=0
+storeroom	Storeroom	indoor,urban,high contrast,artificial light	mess,junk,fluorescent	dl=20439	dims=None	poly=None	evs=12
+lot_02	Lot 02	outdoor,urban,sunrise-sunset,partly cloudy,low contrast,natural light	tree,building,road,hill	dl=20336	dims=None	poly=None	evs=11
+distribution_board	Distribution Board	natural light,urban,medium contrast,indoor,morning-afternoon	abandoned,industrial,factory,rust,rubble,electrical,machine,brick	dl=20306	dims=None	poly=None	evs=15
+muddy_autumn_forest	Muddy Autumn Forest	outdoor,nature,midday,overcast,low contrast,natural light	tree,forest,autumn,leaves,mud	dl=20301	dims=None	poly=None	evs=9
+qwantani_afternoon	Qwantani Afternoon	outdoor,natural light,nature,skies,clear,high contrast,morning-afternoon	sun,mountain,view,dam,lake,hilltop,grass	dl=20261	dims=None	poly=None	evs=22
+pav_studio_03	PAV Studio 03	studio,urban,artificial light,indoor,low contrast,natural light	white,photo,infinity,umbrella,window,rectangle,softbox	dl=20148	dims=None	poly=None	evs=12
+farm_road	Farm Road	outdoor,natural light,nature,skies,low contrast,overcast,midday	dirt road,field,rural,countryside	dl=20110	dims=None	poly=None	evs=12
+cowboy_town_saloon	Cowboy Town Saloon	indoor,urban,artificial light,natural light,medium contrast,morning-afternoon	saloon,western decor,wild west,restaurant,table,chair,bar,dining	dl=20098	dims=None	poly=None	evs=19
+hotel_rooftop_balcony	Hotel Rooftop Balcony	outdoor,natural light,urban,low contrast,midday,overcast	roof,city,skyline,balcony,hotel,view,ocean	dl=19943	dims=None	poly=None	evs=22
+studio_kominka_02	Studio Kominka 02	studio,indoor,artificial light,urban,medium contrast	infinity,lamp,white,umbrella,overhead,rectangle,photo	dl=19763	dims=None	poly=None	evs=12
+moulton_falls_train_tunnel_east	Moulton Falls Train Tunnel East	outdoor,nature,midday,clear,high contrast,natural light	tree,sun,rail,track,rock,forest	dl=19722	dims=None	poly=None	evs=24
+xiequ_yuan	Xiequ Yuan	outdoor,midday,clear,high contrast,natural light	tree,china,pond,asia,building,fish,sun,architecture	dl=19680	dims=None	poly=None	evs=20
+abandoned_construction	Abandoned Construction	indoor,urban,natural light,medium contrast,overcast	brick,pillar,warehouse,rubble,abandoned,debris,desolate,empty,ruin,gloomy	dl=19524	dims=None	poly=None	evs=15
+teufelsberg_ground_1	Teufelsberg Ground 1	outdoor,urban,morning-afternoon,partly cloudy,low contrast,natural light	abandoned,industrial,graffiti,art,grass,tree,path,trash	dl=19498	dims=None	poly=None	evs=8
+under_bridge	Under Bridge	outdoor,urban,sunrise-sunset,partly cloudy,high contrast,natural light	sun,bridge,underpass,pillar,column,city,skyline	dl=19232	dims=None	poly=None	evs=22
+qwantani_morning_puresky	Qwantani Morning (Pure Sky)	outdoor,natural light,nature,skies,clear,high contrast,morning-afternoon,pure skies	pure skies	dl=19113	dims=None	poly=None	evs=22
+hausdorf_clear_sky	Hausdorf Clear Sky	outdoor,natural light,nature,skies,clear,morning-afternoon,high contrast	field,sun,grass,forest,dry	dl=19061	dims=None	poly=None	evs=24
+simons_town_road	Simon's Town Road	outdoor,natural light,nature,clear,high contrast,morning-afternoon	road,asphalt,street,ocean,curve,coastal,cape town,sun	dl=18984	dims=None	poly=None	evs=22
+nkuhlu	Nkuhlu	outdoor,nature,midday,clear,high contrast,natural light	tree,bench,wall,river,table,sun	dl=18875	dims=None	poly=None	evs=24
+theater_01	Theater 01	indoor,urban,medium contrast,artificial light	theater,theatre,seat,orchestra,stage,curtain	dl=18870	dims=None	poly=None	evs=8
+small_hangar_02	Small Hangar 02	indoor,urban,morning-afternoon,medium contrast,natural light	hangar,plane,industrial,europe	dl=18723	dims=None	poly=None	evs=13
+creepy_bathroom	Creepy Bathroom	indoor,urban,artificial light,night,low contrast	dark,spooky,broken,abandoned,pipes,debris,grunge,window	dl=18701	dims=None	poly=None	evs=12
+zwartkops_start_morning	Zwartkops Start Morning	outdoor,urban,clear,high contrast,natural light,sunrise-sunset	sun,road,track,asphalt,race,straight,grid,barrier,circuit,backplates	dl=18689	dims=None	poly=None	evs=22
+dam_bridge	Dam Bridge	overcast,natural light,outdoor,urban,low contrast	bridge,railing,dam,pillar,concrete,column,industrial,steel	dl=18639	dims=None	poly=None	evs=0
+abandoned_bakery	Abandoned Bakery	natural light,artificial light,urban,indoor,high contrast	abandoned,empty,industrial,windows,bare,rubble,brick,concrete,backplates	dl=18598	dims=None	poly=None	evs=16
+small_empty_room_2	Small Empty Room 2	indoor,urban,artificial light,medium contrast,night	room,empty,office,door,curtain,wooden floor,led panel,wallpaper	dl=18547	dims=None	poly=None	evs=15
+church_meeting_room	Church Meeting Room	indoor,low contrast,natural light,urban,morning-afternoon	table,pew,chair,portraits,wooden ceiling,stained glass,carpet	dl=18516	dims=None	poly=None	evs=12
+skukuza_golf	Skukuza Golf	outdoor,nature,midday,low contrast,natural light	tree,leaves,fence,dam,lake	dl=18500	dims=None	poly=None	evs=12
+missile_launch_facility_02	Missile Launch Facility 02	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	tree,grass,forest,field	dl=18499	dims=None	poly=None	evs=8
+overcast_soil_2	Overcast Soil 2	outdoor,skies,natural light,nature,low contrast,overcast,morning-afternoon	soil,dirt,farm,field,rural,earth,backplates	dl=18462	dims=None	poly=None	evs=12
+qwantani_mid_morning_puresky	Qwantani Mid Morning (Pure Sky)	outdoor,natural light,nature,skies,high contrast,morning-afternoon,clear,pure skies	pure skies	dl=18409	dims=None	poly=None	evs=22
+wobbly_bridge	Wobbly Bridge	outdoor,nature,clear,morning-afternoon,medium contrast,natural light	tree,bridge,river,rope,long grass,path	dl=18266	dims=None	poly=None	evs=9
+afrikaans_church_exterior	Afrikaans Church Exterior	outdoor,natural light,urban,low contrast,partly cloudy,morning-afternoon	church,dutch architecture,asphalt,historical,white building,paved walkway	dl=18136	dims=None	poly=None	evs=12
+warm_reception_dinner	Warm Reception Dinner	indoor,artificial light,urban,medium contrast,morning-afternoon	lamp,windows,table,chair,chandelier,fireplace,barn door,concrete floor,rustic,wedding	dl=18089	dims=None	poly=None	evs=15
+white_home_studio	White Home Studio	studio,indoor,artificial light,urban,high contrast,medium contrast	lamp,white,photo,softbox,umbrella,rectangle,infinity	dl=18009	dims=None	poly=None	evs=12
+river_walk_2	River Walk 2	outdoor,nature,sunrise-sunset,low contrast,natural light	tree,path,forest,canopy	dl=17959	dims=None	poly=None	evs=10
+aviation_museum_hill	Aviation Museum Hill	natural light,outdoor,skies,nature,clear,morning-afternoon,high contrast	sun,grass,bench,platform,plane,backplates	dl=17927	dims=None	poly=None	evs=27
+klippad_sunrise_1	Klippad Sunrise 1	outdoor,natural light,nature,skies,partly cloudy,low contrast,sunrise-sunset,collection: namaqualand	arid,hilltop,rocky,desolate,desert,mountain,valley	dl=17883	dims=None	poly=None	evs=12
+partial_eclipse	Partial Eclipse	outdoor,nature,clear,midday,high contrast,natural light	sun,partial eclipse,tree,dead,burnt grass,winter	dl=17826	dims=None	poly=None	evs=22
+magalies_field_sunset	Magalies Field Sunset	outdoor,natural light,nature,skies,clear,sunrise-sunset,low contrast	grass,field,dry,bare trees	dl=17798	dims=None	poly=None	evs=12
+hochsal_forest	Hochsal Forest	overcast,low contrast,midday,natural light,nature,outdoor	tree,forest,autumn,leaves,mud,trail	dl=17667	dims=None	poly=None	evs=0
+evening_museum_courtyard	Evening Museum Courtyard	outdoor,natural light,urban,low contrast,partly cloudy,morning-afternoon,artificial light	evening,street light,bar,restaurant,concrete,facade,modern architecture,courtyard,twilight,industrial architecture	dl=17563	dims=None	poly=None	evs=12
+autumn_forest_02	Autumn Forest 02	outdoor,nature,midday,overcast,low contrast,natural light	tree,autumn,leaves,forest,mud	dl=17351	dims=None	poly=None	evs=12
+carpentry_shop_01	Carpentry Shop 01	indoor,urban,high contrast,artificial light	workshop,lamp,tablesaw,wood	dl=17302	dims=None	poly=None	evs=15
+events_hall_interior	Events Hall Interior	indoor,medium contrast,urban,natural light,midday	warehouse,concrete floor,high ceiling,rustic walls,metal roof,white chairs	dl=17065	dims=None	poly=None	evs=12
+dalkey_view	Dalkey View	low contrast,partly cloudy,overcast,outdoor,natural light,nature,morning-afternoon	ocean,water,coastal,view,bench,asphalt,hilltop	dl=17056	dims=None	poly=None	evs=8
+rogland_overcast	Rogland Overcast	outdoor,natural light,nature,skies,overcast,low contrast,morning-afternoon,collection: namaqualand	rocky,arid,desert,cloud	dl=16928	dims=None	poly=None	evs=12
+autumn_forest_03	Autumn Forest 03	outdoor,nature,morning-afternoon,overcast,low contrast,natural light	autumn,forest,leaves,mud,tree,river,tower,lookout,stream	dl=16727	dims=None	poly=None	evs=12
+radkow_lake	Radkow Lake	outdoor,natural light,nature,clear,high contrast,morning-afternoon,midday	sun,lake,pavement,shore,dam,riverside	dl=16629	dims=None	poly=None	evs=24
+hall_of_mammals	Hall of Mammals	indoor,urban,medium contrast,artificial light	museum,bone,lion,tiger,whale,skeleton	dl=16625	dims=None	poly=None	evs=8
+missile_launch_facility_01	Missile Launch Facility 01	indoor,urban,medium contrast,natural light	tunnel,rubble,concrete,forest,arch,sand,abandoned	dl=16604	dims=None	poly=None	evs=11
+near_the_river_01	Near The River 01	outdoor,natural light,nature,morning-afternoon,partly cloudy,high contrast	path,river,dam,tree,grass,field,water,lake	dl=16454	dims=None	poly=None	evs=27
+abandoned_games_room_02	Abandoned Games Room 02	indoor,urban,midday,low contrast,natural light	abandoned,room,window,tile,arcade,rubble	dl=16426	dims=None	poly=None	evs=3
+gothic_manor_02	Gothic Manor 02	natural light,outdoor,nature,clear,high contrast,morning-afternoon	tree,sun,grass,dry,dry grass,overgrown,mansion,europe,backplates	dl=16419	dims=None	poly=None	evs=27
+sepulchral_chapel_basement	Sepulchral Chapel Basement	indoor,urban,medium contrast,natural light,artificial light	tiles,architecture,dome,circular	dl=16403	dims=None	poly=None	evs=12
+qwantani_dawn	Qwantani Dawn	outdoor,natural light,nature,skies,clear,low contrast,sunrise-sunset	mountain,view,dam,lake,hilltop,grass	dl=16315	dims=None	poly=None	evs=12
+zwartkops_pit	Zwartkops Pit	outdoor,indoor,natural light,medium contrast,urban,midday	race,track,pit,parking,concrete,covered,barrier,pillar,backplates	dl=16287	dims=None	poly=None	evs=12
+bank_vault	Bank Vault	indoor,urban,artificial light,medium contrast	cage,bars,concrete,fluorescent,bare,empty,industrial	dl=16262	dims=None	poly=None	evs=12
+monochrome_studio_04	Monochrome Studio 04	studio,indoor,artificial light,urban,medium contrast	lamp,white,photo,dark ceiling,infinity,rectangle,softbox,diffuser	dl=16219	dims=None	poly=None	evs=12
+monkstown_castle	Monkstown Castle	low contrast,indoor,outdoor,natural light,urban,morning-afternoon,partly cloudy	tunnel,shade,castle,wall,stone,medieval,arch,doorway,historical	dl=16103	dims=None	poly=None	evs=10
+ladybrand_heritage_house	Ladybrand Heritage House	outdoor,urban,artificial light,high contrast,clear,night	manor,lamp,hotel,symmetrical,stone facade,estate,hedge,lawn,garden	dl=16098	dims=None	poly=None	evs=12
+cinema_hall	Cinema Hall	indoor,urban,medium contrast,artificial light	movie,cinema,chair,seat,projector,theater	dl=16084	dims=None	poly=None	evs=16
+winter_orchard	Winter Orchard	natural light,outdoor,nature,partly cloudy,sunrise-sunset,low contrast	tree,grass,farm	dl=16073	dims=None	poly=None	evs=12
+roofless_ruins	Roofless Ruins	outdoor,urban,morning-afternoon,clear,low contrast,natural light	abandoned,ruin,rubble,backplates	dl=16053	dims=None	poly=None	evs=9
+between_bridges	Between Bridges	outdoor,urban,sunrise-sunset,partly cloudy,medium contrast,natural light	field,bridge,underpass,pillar,sun	dl=15858	dims=None	poly=None	evs=19
+suburban_football_field	Suburban Football Field	outdoor,natural light,nature,low contrast,overcast,midday	grass,field,football,sports,soccer,playground,europe,autumn	dl=15783	dims=None	poly=None	evs=12
+qwantani_late_afternoon_puresky	Qwantani Late Afternoon (Pure Sky)	outdoor,natural light,nature,skies,high contrast,morning-afternoon,clear,pure skies	pure skies	dl=15743	dims=None	poly=None	evs=22
+theater_02	Theater 02	indoor,urban,medium contrast,artificial light	theater,theatre,seat,orchestra,stage,curtain	dl=15561	dims=None	poly=None	evs=8
+qwantani_moon_noon	Qwantani Moon Noon	outdoor,natural light,nature,skies,high contrast,clear,night	mountain,view,dam,lake,hilltop,grass,stars	dl=15557	dims=None	poly=None	evs=19
+victoria_curve_02	Victoria Curve 02	outdoor,natural light,nature,partly cloudy,medium contrast,morning-afternoon	street,road,asphalt,curve,barrier,ocean,coastal,parking,hill	dl=15528	dims=None	poly=None	evs=22
+zwartkops_start_sunset	Zwartkops Start Sunset	outdoor,urban,clear,high contrast,natural light,sunrise-sunset	sun,road,track,asphalt,race,straight,grid,barrier,circuit,backplates	dl=15523	dims=None	poly=None	evs=24
+pisztyk	Pisztyk	natural light,nature,outdoor,skies,sunrise-sunset,partly cloudy,high contrast	sun,field,snow,grass,tree,winter	dl=15394	dims=None	poly=None	evs=24
+forest_grove	Forest Grove	outdoor,natural light,nature,low contrast,sunrise-sunset,clear	tree,forest,winter,dry,leaves,clearing,grove,woods	dl=15227	dims=None	poly=None	evs=12
+whale_skeleton	Whale Skeleton	indoor,urban,medium contrast,artificial light	museum,bone,whale,skeleton	dl=15215	dims=None	poly=None	evs=8
+plac_wolnosci	Plac Wolnosci	outdoor,natural light,urban,low contrast,morning-afternoon,overcast	square,architecture,europe,building,city,museum,pavement	dl=15091	dims=None	poly=None	evs=12
+sterkspruit_falls	Sterkspruit Falls	outdoor,nature,sunrise-sunset,partly cloudy,low contrast,natural light	balcony,waterfall,mountain,hill	dl=15034	dims=None	poly=None	evs=9
+newman_lobby	Newman Lobby	indoor,urban,artificial light,medium contrast	school,university,brick,concrete ceiling,doorway,table,hallway	dl=14837	dims=None	poly=None	evs=10
+school_hall	School Hall	indoor,natural light,artificial light,urban,medium contrast,morning-afternoon	school,stage,hall,wood,wooden floor,curtain	dl=14772	dims=None	poly=None	evs=12
+historic_cloister_passage	Historic Cloister Passage	indoor,urban,natural light,medium contrast,midday	arched windows,sandstone,wooden door,gothic,medieval,monastery,castle,arch	dl=14760	dims=None	poly=None	evs=12
+small_empty_room_4	Small Empty Room 4	indoor,urban,natural light,medium contrast,midday	room,empty,office,door,window,curtain,wooden floor,wallpaper	dl=14655	dims=None	poly=None	evs=15
+basement_boxing_ring	Basement Boxing Ring	indoor,urban,artificial light,medium contrast	sport,boxing,ring,basement,fluorescent	dl=14527	dims=None	poly=None	evs=15
+concrete_tunnel	Concrete Tunnel	indoor,urban,high contrast,artificial light	tunnel,brick,concrete,lamp,bench	dl=14463	dims=None	poly=None	evs=15
+pump_house	Pump House	indoor,urban,morning-afternoon,high contrast,natural light	brick,pump,dirt,pipe,shed,window	dl=14437	dims=None	poly=None	evs=12
+lakeside_dawn	Lakeside Dawn	outdoor,natural light,nature,sunrise-sunset,clear,low contrast	tree,lake,shore,water,rock	dl=14436	dims=None	poly=None	evs=12
+summer_stage_02	Summer Stage 02	outdoor,urban,nature,morning-afternoon,clear,low contrast,natural light	abandoned,graffiti,stage,theater,tree,stair	dl=14343	dims=None	poly=None	evs=8
+red_church	Red Church	outdoor,natural light,urban,clear,morning-afternoon,high contrast	cobblestone,parking,autumn,bare trees,paved,sun	dl=14329	dims=None	poly=None	evs=24
+ferndale_studio_02	Ferndale Studio 02	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,spotlight,blue,teal,red	dl=14282	dims=None	poly=None	evs=18
+derelict_underpass	Derelict Underpass	outdoor,urban,midday,clear,low contrast,natural light	bridge,road,rubber,abandoned,highway,backplates	dl=14209	dims=None	poly=None	evs=8
+qwantani_morning	Qwantani Morning	outdoor,natural light,nature,skies,clear,high contrast,morning-afternoon	sun,mountain,view,hilltop,dam,lake,grass	dl=14132	dims=None	poly=None	evs=22
+kart_club	Kart Club	indoor,urban,natural light,high contrast,midday	track,race,tire,warehouse,graffiti,pillar,window,concrete,gocart,backplates	dl=13875	dims=None	poly=None	evs=17
+gear_store	Gear Store	indoor,artificial light,urban,medium contrast	shelves,fluorescent,boxes,store	dl=13563	dims=None	poly=None	evs=12
+harties_cliff_view	Harties Cliff View	outdoor,natural light,nature,clear,high contrast,midday	sun,view,hilltop,rock,bush,dam,lake,radio,tower	dl=13538	dims=None	poly=None	evs=24
+bloem_train_track_clear	Bloem Train Track Clear	outdoor,natural light,nature,clear,high contrast,morning-afternoon	train,tracks,grass,tree,sun,path,park	dl=13525	dims=None	poly=None	evs=22
+small_workshop	Small Workshop	artificial light,natural light,indoor,urban,low contrast,medium contrast,morning-afternoon	workshop,machine,fluorescent,lamp,table,tablesaw,concrete,tools,mess	dl=13518	dims=None	poly=None	evs=12
+zwartkops_start_afternoon	Zwartkops Start Afternoon	outdoor,natural light,urban,high contrast,clear,midday	sun,road,track,asphalt,race,straight,grid,barrier,circuit,backplates	dl=13342	dims=None	poly=None	evs=22
+schachen_forest	Schachen Forest	low contrast,overcast,morning-afternoon,natural light,nature,outdoor	autumn,winter,leaves,tree,forest,earth	dl=13321	dims=None	poly=None	evs=0
+flower_hillside	Flower Hillside	outdoor,nature,morning-afternoon,partly cloudy,low contrast,natural light	tree,flower,hill,river,park	dl=13297	dims=None	poly=None	evs=12
+bloem_hill_02	Bloem Hill 02	outdoor,natural light,nature,skies,low contrast,overcast,midday	city,radio,tower,view,hilltop,bush	dl=13260	dims=None	poly=None	evs=12
+moulton_station_train_tunnel_west	Moulton Station Train Tunnel West	outdoor,nature,morning-afternoon,clear,low contrast	tree,rail,track,rock,forest,tunnel	dl=13236	dims=None	poly=None	evs=24
+stone_alley_02	Stone Alley 02	outdoor,urban,morning-afternoon,medium contrast,natural light	alley,cobblestone,europe,narrow,brick	dl=13232	dims=None	poly=None	evs=12
+abandoned_hopper_terminal_02	Abandoned Hopper Terminal 02	outdoor,nature,morning-afternoon,clear,high contrast,natural light	sun,rail,tracks,tree,winter,birch,backplates	dl=13196	dims=None	poly=None	evs=27
+boma	Boma	indoor,urban,natural light,medium contrast,morning-afternoon	bench,restaurant,arch,brick,rafters,cafe,seat,flag	dl=13124	dims=None	poly=None	evs=12
+small_harbour_morning	Small Harbour Morning	outdoor,natural light,nature,morning-afternoon,clear,high contrast	sun,lake,water,dam,dock,harbour,harbor,jetty,boat	dl=13109	dims=None	poly=None	evs=22
+qwantani_late_afternoon	Qwantani Late Afternoon	outdoor,natural light,nature,skies,high contrast,morning-afternoon,clear	sun,mountain,view,dam,hilltop,lake,grass	dl=12977	dims=None	poly=None	evs=22
+beach_cloudy_bridge	Beach Cloudy Bridge	outdoor,natural light,nature,urban,low contrast,overcast,midday	beach,sand,river,ocean,bridge,underpass,concrete,water	dl=12856	dims=None	poly=None	evs=12
+ferndale_studio_03	Ferndale Studio 03	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,spotlight,white,warm	dl=12835	dims=None	poly=None	evs=18
+victoria_curve_01	Victoria Curve 01	outdoor,natural light,nature,partly cloudy,medium contrast,morning-afternoon	street,road,asphalt,curve,bench,tree,ocean,coastal,hill,sun	dl=12622	dims=None	poly=None	evs=22
+outdoor_chapel	Outdoor Chapel	indoor,urban,nature,natural light,medium contrast,morning-afternoon	bench,altar,wedding,stone wall,arch,transparent roof,airy,flower decorations,concrete floor	dl=12607	dims=None	poly=None	evs=12
+interior_construction	Interior Construction	indoor,low contrast,urban,midday,natural light	bare,construction,brick,wood,chipboard,empty,backplates	dl=12450	dims=None	poly=None	evs=17
+wooden_studio_09	Wooden Studio 09	studio,indoor,artificial light,urban,high contrast	black floor,led panel,rectangle,lamp,blue,red,teal,wooden ceiling,photo	dl=12199	dims=None	poly=None	evs=12
+qwantani_mid_morning	Qwantani Mid Morning	outdoor,natural light,nature,skies,high contrast,morning-afternoon,clear	sun,mountain,view,dam,hilltop,grass,lake	dl=11991	dims=None	poly=None	evs=22
+wooden_studio_19	Wooden Studio 19	studio,indoor,artificial light,urban,low contrast	black floor,lamp,softbox,soft,white,rectangle,photo	dl=11881	dims=None	poly=None	evs=12
+summer_stage_01	Summer Stage 01	outdoor,urban,sunrise-sunset,clear,low contrast,natural light	stage,abandoned,theater,graffiti	dl=11681	dims=None	poly=None	evs=11
+sabie_tent	Sabie Tent	outdoor,nature,sunrise-sunset,clear,medium contrast,natural light	porch,veranda,balcony,river,view,tree,tent	dl=11631	dims=None	poly=None	evs=12
+ferndale_studio_08	Ferndale Studio 08	studio,indoor,artificial light,urban,medium contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,spotlight,warm	dl=11492	dims=None	poly=None	evs=27
+old_tree_in_city_park	Old Tree in City Park	outdoor,nature,morning-afternoon,low contrast,natural light	tree,park,leaves,autumn	dl=11441	dims=None	poly=None	evs=12
+zwartkops_curve_morning	Zwartkops Curve Morning	outdoor,natural light,clear,high contrast,morning-afternoon,urban	sun,road,track,asphalt,race,curve,barrier,circuit,sand,grass	dl=11297	dims=None	poly=None	evs=23
+cobblestone_parish_road	Cobblestone Parish Road	outdoor,urban,natural light,low contrast,overcast,morning-afternoon	europe,architecture,medieval,building,street,cobblestone,town,alley,old town	dl=11280	dims=None	poly=None	evs=12
+monochrome_studio_03	Monochrome Studio 03	studio,indoor,artificial light,urban,low contrast	lamp,white,photo,dark ceiling,infinity,softbox,rectangle,diffuser,soft	dl=11209	dims=None	poly=None	evs=12
+stone_alley	Stone Alley	outdoor,urban,midday,partly cloudy,medium contrast,natural light	alley,europe,italy,cobblestone,rock,narrow	dl=11033	dims=None	poly=None	evs=9
+netball_court	Netball Court	outdoor,natural light,clear,urban,sunrise-sunset,low contrast	sport,court,arena,lines,fence,open air,ball game,tennis	dl=10962	dims=None	poly=None	evs=12
+school_quad	School Quad	indoor,urban,natural light,artificial light,medium contrast,morning-afternoon	concrete,pavers,covered,hall,square,campus,school,symmetrical	dl=10933	dims=None	poly=None	evs=12
+chapel_day	Chapel Day	indoor,urban,artificial light,natural light,low contrast,midday	chair,bench,cross,altar,barrel,seat,church,pew,stained glass,religion	dl=10882	dims=None	poly=None	evs=22
+cedar_bridge_sunset_2	Cedar Bridge Sunset 2	outdoor,natural light,urban,partly cloudy,sunrise-sunset,skies,low contrast	road,overpass,bridge,railing,dusk	dl=10871	dims=None	poly=None	evs=12
+industrial_wooden_attic	Industrial Wooden Attic	indoor,urban,natural light,midday,high contrast	wooden floor,rafters,machine,rustic,beam ceiling,loft,old factory,barn,whitewashed walls	dl=10774	dims=None	poly=None	evs=12
+irish_institute	Irish Institute	medium contrast,outdoor,urban,natural light,morning-afternoon,partly cloudy	sun,concrete,building,stairs,sculpture,flag	dl=10765	dims=None	poly=None	evs=19
+debris_basement_corridor	Debris Basement Corridor	indoor,urban,artificial light,high contrast	basement,storage area,construction,debris,utility room,underground,maintenance	dl=10698	dims=None	poly=None	evs=12
+overcast_industrial_courtyard	Overcast Industrial Courtyard	outdoor,low contrast,natural light,urban,morning-afternoon,partly cloudy	bare,concrete,industrial,dull,warehouse,tower	dl=10571	dims=None	poly=None	evs=12
+park_music_stage	Park Music Stage	outdoor,natural light,nature,urban,partly cloudy,high contrast,morning-afternoon	stairs,stage,amphitheater,wooden ceiling,theatre,botanical,concert	dl=10478	dims=None	poly=None	evs=24
+studio_kominka_01	Studio Kominka 01	studio,indoor,artificial light,urban,high contrast	infinity,lamp,white,rectangle,overhead,umbrella,reflector,photo	dl=10413	dims=None	poly=None	evs=12
+pylons	Pylons	outdoor,urban,morning-afternoon,low contrast,natural light	snow,winter,abandoned,pillar,column,concrete	dl=10402	dims=None	poly=None	evs=9
+trekker_monument	Trekker Monument	natural light,indoor,urban,medium contrast,overcast,midday	concrete,monument,symmetrical,circular,skylight	dl=10349	dims=None	poly=None	evs=12
+braustuble_alley	Braustuble Alley	outdoor,urban,natural light,low contrast,overcast,midday	europe,architecture,christmas,street,cobblestone,germany,alley,historic village,old town,half-timbered	dl=10342	dims=None	poly=None	evs=12
+brick_factory_02	Brick Factory 02	clear,high contrast,morning-afternoon,natural light,nature,outdoor	dirt,road,tree,sun,brick,pallet,backplates	dl=10237	dims=None	poly=None	evs=27
+red_hill_cloudy	Red Hill Cloudy	outdoor,natural light,nature,overcast,low contrast,midday	road,hill,ocean,town,asphalt	dl=10237	dims=None	poly=None	evs=12
+church_stairway	Church Stairway	indoor,natural light,high contrast,urban,morning-afternoon,artificial light	wooden staircase,stained glass,wooden ceiling,historic architecture,balusters,balcony,arched windows	dl=10198	dims=None	poly=None	evs=12
+glencairn_expressway	Glencairn Expressway	outdoor,natural light,nature,overcast,midday,low contrast	road,asphalt,straight,bush	dl=10051	dims=None	poly=None	evs=12
+bloem_train_track_cloudy	Bloem Train Track Cloudy	nature,outdoor,natural light,partly cloudy,low contrast,morning-afternoon,urban	grass,field,sun,tree,train,tracks,bridge	dl=10003	dims=None	poly=None	evs=12
+bell_tower	Bell Tower	indoor,natural light,urban,medium contrast,morning-afternoon	church,tower,wooden beams,stained glass,architecture,arched windows,empty,wooden floor,ladder	dl=9952	dims=None	poly=None	evs=12
+dry_meadow	Dry Meadow	high contrast,outdoor,partly cloudy,natural light,nature,morning-afternoon	dry grass,yellow,long grass,tree,sun,nest,park	dl=9688	dims=None	poly=None	evs=27
+squash_court	Squash Court	indoor,artificial light,urban,medium contrast	sport,court,lines,ball game,arena,wooden floor,rafters	dl=9308	dims=None	poly=None	evs=12
+quadrangle_cloudy	Quadrangle Cloudy	outdoor,natural light,urban,low contrast,overcast,partly cloudy,midday	hedge,courtyard,grass,pavement,path,university,autumn,lawn	dl=8843	dims=None	poly=None	evs=8
+sundowner_deck	Sundowner Deck	indoor,outdoor,natural light,medium contrast,morning-afternoon	patio,restaurant,table,chair,cafe,sea view,ocean,wooden deck,covered terrace	dl=8607	dims=None	poly=None	evs=12
+pathway_morning	Pathway Morning	outdoor,natural light,nature,low contrast,clear,sunrise-sunset	dry grass,bush,pathway,bare trees,safari,veld,thicket	dl=8543	dims=None	poly=None	evs=22
+newman_cafeteria	Newman Cafeteria	indoor,urban,artificial light,medium contrast	lockers,fluorescent,brick,table,school,university,hallway	dl=8504	dims=None	poly=None	evs=10
+aarfontein_sunrise	Aarfontein Sunrise	outdoor,nature,natural light,high contrast,partly cloudy,sunrise-sunset	grass,hilltop,sun,arid landscape,mountain,view	dl=8368	dims=None	poly=None	evs=22
+malagas_ferry_road	Malagas Ferry Road	outdoor,nature,natural light,high contrast,partly cloudy,morning-afternoon,skies	sun,dirt road,hillside,forest,gravel,chevron	dl=8351	dims=None	poly=None	evs=22
+ox_bridge_morning	Ox Bridge Morning	outdoor,natural light,nature,clear,high contrast,midday,morning-afternoon	rural,bridge,river,veld,steel	dl=8276	dims=None	poly=None	evs=23
+camdeboo_road	Camdeboo Road	outdoor,nature,natural light,high contrast,clear,sunrise-sunset	sun,road,hillside,golden hour,mountainous,valley,shrub,asphalt,backplates	dl=8180	dims=None	poly=None	evs=22
+ticknock_02	Ticknock 02	outdoor,natural light,nature,high contrast,clear,sunrise-sunset	sun,grass,tower,radio,hilltop,rocks,moorland,rugged terrain	dl=8132	dims=None	poly=None	evs=21
+homecoming_center_rooftop	Homecoming Center Rooftop	outdoor,urban,natural light,high contrast,clear,midday	sun,rooftop,city,skyline,cape town,artificial grass,skyscraper,mountain	dl=8114	dims=None	poly=None	evs=22
+monochrome_studio_01	Monochrome Studio 01	studio,indoor,artificial light,urban,high contrast	white,photo,lamp,umbrella,infinity,dark ceiling	dl=7940	dims=None	poly=None	evs=12
+story_studio_01	Story Studio 01	studio,indoor,artificial light,urban,natural light,medium contrast	umbrella,softbox,infinity,window,lamp,white,photo	dl=7912	dims=None	poly=None	evs=12
+stadium_exterior	Stadium Exterior	outdoor,low contrast,natural light,urban,overcast,partly cloudy,morning-afternoon	stadium,concrete,pavement,parking,square,architecture,ventilation shafts	dl=7871	dims=None	poly=None	evs=12
+ushaka_sea_world_aquarium	Ushaka Sea World Aquarium	indoor,urban,artificial light,medium contrast	aquarium,water,window,tank,wooden floor,wooden ceiling,wooden beams,pirate,ship,museum	dl=7798	dims=None	poly=None	evs=12
+ferndale_studio_10	Ferndale Studio 10	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,reflector,weathered,blue,teal	dl=7776	dims=None	poly=None	evs=12
+newman_locker_room	Newman Locker Room	indoor,urban,artificial light,medium contrast	lockers,fluorescent,brick,school,university,concrete ceiling,hallway	dl=7768	dims=None	poly=None	evs=10
+white_studio_06	White Studio 06	studio,indoor,urban,low contrast,natural light	white,photo,infinity,high ceiling,soft,skylight	dl=7654	dims=None	poly=None	evs=12
+afrikaans_church_interior	Afrikaans Church Interior	indoor,high contrast,natural light,urban,morning-afternoon	windows,pew,altar,red carpet,stage,wooden ceiling,pulpit,high ceiling	dl=7482	dims=None	poly=None	evs=17
+qwantani_patio	Qwantani Patio	outdoor,nature,urban,natural light,medium contrast,morning-afternoon	tile,brick,table,chair,braai,awning,veranda,garden,patio,porch	dl=7302	dims=None	poly=None	evs=12
+aloe_farm_shade_house	Aloe Farm Shade House	outdoor,nature,natural light,medium contrast,partly cloudy,morning-afternoon	sun,shade,net,greenhouse,farm,plants,agriculture,nursery	dl=7236	dims=None	poly=None	evs=24
+aarfontein_dirt_road	Aarfontein Dirt Road	outdoor,nature,natural light,high contrast,clear,morning-afternoon	sun,arid,gravel,dirt road,scrubland,tracks,erosion,backplates	dl=6998	dims=None	poly=None	evs=22
+aarfontein_dusk	Aarfontein Dusk	outdoor,nature,natural light,low contrast,skies,overcast,sunrise-sunset	rocky,arid,hilltop,scrubland	dl=6810	dims=None	poly=None	evs=12
+climbing_gym	Climbing Gym	indoor,urban,artificial light,medium contrast	fitness,gym,exercise,mat,climbing,training,warehouse,high ceiling,wall	dl=6513	dims=None	poly=None	evs=22
+nqweba_dawn	Nqweba Dawn	outdoor,nature,natural light,low contrast,overcast,morning-afternoon	road,asphalt,dam,lake,railing,straight,curve,barrier,backplates	dl=6259	dims=None	poly=None	evs=12
+wooden_studio_17	Wooden Studio 17	studio,indoor,artificial light,urban,medium contrast,low contrast	black floor,lamp,softbox,soft,white,photo	dl=6253	dims=None	poly=None	evs=23
+barnaslingan_02	Barnaslingan 02	outdoor,natural light,nature,partly cloudy,low contrast,midday	logging,log pile,forestry,conifer,timber,tractor,dirt road,power lines,backplates	dl=6198	dims=None	poly=None	evs=8
+smelting_tower_01	Smelting Tower 01	outdoor,high contrast,natural light,nature,partly cloudy,midday	bush,hilltop,stone tower,historical,ruin,rocky,sun,backplates	dl=6182	dims=None	poly=None	evs=20
+petit_port	Petit Port	outdoor,urban,natural light,low contrast,morning-afternoon,overcast	harbour,harbor,crane,concrete,dock,river,jetty	dl=6074	dims=None	poly=None	evs=11
+penguin_museum	Penguin Museum	indoor,urban,artificial light,natural light,medium contrast,morning-afternoon	museum,carpet,display,fish,penguin,vaulted ceiling,wooden beams,exhibition cases,wall-mounted specimens	dl=6073	dims=None	poly=None	evs=12
+gum_trees	Gum Trees	outdoor,natural light,nature,clear,low contrast,morning-afternoon	autumn,trees,forest,leaves,log,earth	dl=5938	dims=None	poly=None	evs=12
+fort_schanskop_morning	Fort Schanskop Morning	outdoor,natural light,partly cloudy,overcast,low contrast,midday,urban	tree,hill,tower,view,path	dl=5910	dims=None	poly=None	evs=22
+ferndale_studio_05	Ferndale Studio 05	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,rectangle,pink,purple	dl=5909	dims=None	poly=None	evs=12
+white_studio_04	White Studio 04	studio,indoor,artificial light,urban,low contrast	lamp,white,photo,infinity,dark ceiling,umbrella,soft,high ceiling	dl=5783	dims=None	poly=None	evs=12
+bloem_hill_03	Bloem Hill 03	outdoor,natural light,nature,skies,low contrast,overcast,midday	city,radio,tower,view,hilltop,bush	dl=5740	dims=None	poly=None	evs=12
+white_studio_03	White Studio 03	studio,indoor,artificial light,urban,medium contrast	lamp,white,photo,infinity,umbrella,high ceiling,grid,dark ceiling	dl=5713	dims=None	poly=None	evs=12
+treetop_balcony	Treetop Balcony	low contrast,sunrise-sunset,outdoor,natural light,nature,partly cloudy	forest,view,balcony,terrace,railing,wooden deck	dl=5618	dims=None	poly=None	evs=12
+ferndale_studio_09	Ferndale Studio 09	studio,indoor,artificial light,urban,high contrast	photo,lamp,infinity,dark ceiling,umbrella,reflector,warm,white	dl=5614	dims=None	poly=None	evs=12
+smelting_tower_interior	Smelting Tower Interior	natural light,indoor,urban,high contrast	stone tower,rock,arched doorway,historical,abandoned,ruin,rubble,weathered	dl=5434	dims=None	poly=None	evs=18
+nqweba_bridge	Nqweba Bridge	outdoor,nature,natural light,low contrast,overcast,sunrise-sunset	dam,bridge,lake,reservoir,shrub,concrete	dl=5420	dims=None	poly=None	evs=12
+wooden_studio_15	Wooden Studio 15	studio,indoor,artificial light,urban,high contrast,medium contrast	black floor,lamp,softbox,soft,white,photo	dl=5139	dims=None	poly=None	evs=12
+graaff_reinet_groote_kerk	Graaff Reinet Groote Kerk	indoor,urban,artificial light,medium contrast	church,religion,stained glass,altar,pew,arched windows,wooden ceiling	dl=4902	dims=None	poly=None	evs=16
+highway_bridge_sunset	Highway Bridge Sunset	outdoor,urban,natural light,low contrast,clear,sunrise-sunset	highway overpass,bridge railing,freeway,highway,asphalt,car,suburb,blue hour	dl=4892	dims=None	poly=None	evs=12
+smelting_tower_02	Smelting Tower 02	outdoor,natural light,nature,partly cloudy,low contrast,midday	gravel,road,bush,scrubs,stone tower,ruin	dl=4855	dims=None	poly=None	evs=8
+aarfontein_pan	Aarfontein Pan	outdoor,nature,natural light,medium contrast,clear,sunrise-sunset	arid,dry lakebed,cracked mud,bare ground,salt pan	dl=4835	dims=None	poly=None	evs=12
+church_museum	Church Museum	indoor,natural light,urban,medium contrast,morning-afternoon	wooden ceiling,vaulted ceiling,stained glass,carpet,table,chair,bench,display,high ceiling,decorative windows	dl=4817	dims=None	poly=None	evs=12
+teutonic_castle_moat	Teutonic Castle Moat	outdoor,natural light,urban,high contrast,midday,clear	sun,castle,defence,dirt,wall,brick,door,fortress,architecture	dl=4715	dims=None	poly=None	evs=26
+wooden_studio_04	Wooden Studio 04	studio,artificial light,indoor,urban,low contrast	umbrella,lamp,photo,rectangle,wooden ceiling,wood,black floor,softbox	dl=4629	dims=None	poly=None	evs=12
+cowboy_town_hall	Cowboy Town Hall	indoor,urban,natural light,artificial light,medium contrast,morning-afternoon	saloon,western decor,wild west,bench,lamp,table,corrugated metal ceiling	dl=4590	dims=None	poly=None	evs=17
+wooden_studio_10	Wooden Studio 10	studio,indoor,artificial light,urban,high contrast	black floor,wooden ceiling,led panel,rectangle,blue,pink,orange,softbox,photo	dl=4506	dims=None	poly=None	evs=12
+wooden_studio_03	Wooden Studio 03	studio,indoor,artificial light,urban,medium contrast	umbrella,lamp,photo,rectangle,wooden ceiling,wood,black floor,softbox	dl=4484	dims=None	poly=None	evs=12
+studio_kontrast_01	Studio Kontrast 01	studio,urban,artificial light,indoor,medium contrast	infinity,lamp,white,umbrella,warm,photo	dl=4483	dims=None	poly=None	evs=12
+toposcope_sunset	Toposcope Sunset	outdoor,nature,natural light,low contrast,clear,sunrise-sunset,skies	hilltop,vista,valley,view,mountain,desolate,lookout,arid	dl=4463	dims=None	poly=None	evs=12
+wooden_studio_07	Wooden Studio 07	studio,indoor,artificial light,urban,medium contrast,high contrast	red,lamp,photo,rectangle,wooden ceiling,wood,black floor	dl=4382	dims=None	poly=None	evs=10
+alte_veste_station	Alte Veste Station	outdoor,urban,natural light,low contrast,overcast,midday	tracks,station,path,sidewalk,railing,suburb,europe	dl=4301	dims=None	poly=None	evs=8
+white_chapel	White Chapel	indoor,urban,natural light,medium contrast,midday	church,wedding,thatch,vaulted ceiling,religion,chapel,round window,symmetrical	dl=4217	dims=None	poly=None	evs=12
+crossfit_gym	Crossfit Gym	indoor,urban,artificial light,medium contrast	rubber floor,workout equipment,gym,metal roof,fluorescent,fitness,exercise,weights,training	dl=4193	dims=None	poly=None	evs=20
+wooden_studio_02	Wooden Studio 02	studio,indoor,artificial light,urban,medium contrast	lamp,photo,rectangle,wooden ceiling,wood,black floor,softbox	dl=4143	dims=None	poly=None	evs=12
+ticknock_04	Ticknock 04	outdoor,natural light,nature,partly cloudy,low contrast,morning-afternoon	rural,hiking trail,dirt path,ferns,autumn	dl=4120	dims=None	poly=None	evs=21
+white_studio_01	White Studio 01	studio,indoor,artificial light,urban,medium contrast	lamp,white,photo,infinity,umbrella,high ceiling	dl=4109	dims=None	poly=None	evs=12
+spooky_bamboo_morning	Spooky Bamboo Morning	outdoor,natural light,nature,sunrise-sunset,low contrast	tunnel,dry,dense,pathway,arched canopy	dl=3975	dims=None	poly=None	evs=12
+story_studio_05	Story Studio 05	studio,indoor,artificial light,urban,high contrast	umbrella,softbox,infinity,lamp,white,overhead,photo	dl=3861	dims=None	poly=None	evs=12
+waterkloof_farm	Waterkloof Farm	outdoor,nature,natural light,high contrast,partly cloudy,skies,morning-afternoon	sun,field,dirt road,farm,rural,dry,countryside	dl=3733	dims=None	poly=None	evs=22
+witsand_woolshop	Witsand Woolshop	indoor,urban,natural light,artificial light,medium contrast,morning-afternoon	shop,table,wool,wood,yarn,spinning wheel,crochet,fabric,colorful	dl=3513	dims=None	poly=None	evs=22
+studio_kontrast_03	Studio Kontrast 03	studio,urban,artificial light,indoor,medium contrast	infinity,lamp,white,rectangle,softbox,photo	dl=3391	dims=None	poly=None	evs=12
+wooden_studio_05	Wooden Studio 05	studio,indoor,artificial light,urban,low contrast	lamp,photo,rectangle,wooden ceiling,wood,black floor,softbox,soft	dl=3200	dims=None	poly=None	evs=12
+cloudy_netted_nursery	Cloudy Netted Nursery	medium contrast,natural light,nature,outdoor,partly cloudy,midday	nursery,flower,path,net,plants,agriculture	dl=3197	dims=None	poly=None	evs=22
+wooden_studio_11	Wooden Studio 11	studio,indoor,artificial light,urban,high contrast	wooden ceiling,rectangle,diffuser,black floor,lamp,blue,orange,softbox,photo	dl=3197	dims=None	poly=None	evs=12
+wooden_studio_16	Wooden Studio 16	studio,indoor,artificial light,urban,medium contrast	black floor,lamp,softbox,soft,white,photo	dl=3133	dims=None	poly=None	evs=12
+pav_studio_02	PAV Studio 02	studio,urban,artificial light,indoor,medium contrast,natural light	red,photo,infinity,rectangle,umbrella,softbox,window	dl=3112	dims=None	poly=None	evs=12
+studio_kontrast_02	Studio Kontrast 02	studio,urban,artificial light,indoor,low contrast	infinity,lamp,white,umbrella,rectangle,softbox,photo	dl=3111	dims=None	poly=None	evs=12
+wooden_studio_14	Wooden Studio 14	studio,indoor,artificial light,urban,high contrast	wooden ceiling,black floor,lamp,red,green,blue,led panel,photo	dl=3107	dims=None	poly=None	evs=12
+barnaslingan_01	Barnaslingan 01	outdoor,natural light,nature,partly cloudy,high contrast,midday	sun,wood chips,timber,dirt road,log pile,stacked logs,logging,forestry,conifer,backplates	dl=3081	dims=None	poly=None	evs=20
+ticknock_01	Ticknock 01	outdoor,natural light,nature,low contrast,sunrise-sunset,clear	radio,tower,industrial,gravel,telecommunication,fence	dl=3016	dims=None	poly=None	evs=10
+white_studio_05	White Studio 05	studio,indoor,artificial light,urban,low contrast	lamp,white,photo,infinity,high ceiling,soft,umbrella	dl=2917	dims=None	poly=None	evs=12
+ticknock_03	Ticknock 03	outdoor,natural light,nature,partly cloudy,low contrast,morning-afternoon	radio,tower,telecommunication,rural,hillside	dl=2895	dims=None	poly=None	evs=21
+bamboo_tunnel	Bamboo Tunnel	outdoor,medium contrast,natural light,nature,midday	tunnel,dry,dense,partially shaded,pathway,arched canopy	dl=2820	dims=None	poly=None	evs=26
+story_studio_03	Story Studio 03	studio,indoor,artificial light,urban,medium contrast	umbrella,softbox,infinity,lamp,white,photo	dl=2751	dims=None	poly=None	evs=12
+wooden_studio_13	Wooden Studio 13	studio,indoor,artificial light,urban,high contrast	wooden ceiling,umbrella,diffuser,pink,green,black floor,lamp,photo	dl=2736	dims=None	poly=None	evs=12
+nowhere_road	Nowhere Road	outdoor,nature,natural light,high contrast,partly cloudy,midday	sun,road,asphalt,desert,desolate,straight,arid,rural highway,empty road,two-lane	dl=2678	dims=None	poly=None	evs=12
+aarfontein_dawn_2	Aarfontein Dawn 2	outdoor,nature,natural light,low contrast,medium contrast,partly cloudy,sunrise-sunset	grass,hilltop,arid landscape,blue hour,mountain,view,horizon glow	dl=2475	dims=None	poly=None	evs=12
+studio_wizja_03	Studio Wizja 03	studio,artificial light,urban,indoor,medium contrast	photo,infinity,white,lamp,rectangle	dl=2386	dims=None	poly=None	evs=17
+studio_wizja_01	Studio Wizja 01	studio,artificial light,urban,indoor,medium contrast	photo,infinity,white,lamp,umbrella,rectangle,softbox	dl=2301	dims=None	poly=None	evs=12
+wooden_studio_01	Wooden Studio 01	studio,indoor,artificial light,urban,medium contrast	lamp,photo,rectangle,wooden ceiling,wood,black floor	dl=2296	dims=None	poly=None	evs=12
+white_studio_02	White Studio 02	studio,indoor,artificial light,urban,low contrast	lamp,white,photo,infinity,umbrella,high ceiling,grid,dark ceiling	dl=2095	dims=None	poly=None	evs=12
+wooden_studio_06	Wooden Studio 06	studio,indoor,artificial light,urban,medium contrast	lamp,photo,rectangle,wooden ceiling,wood,black floor,softbox	dl=2043	dims=None	poly=None	evs=12
+wooden_studio_12	Wooden Studio 12	studio,indoor,artificial light,urban,medium contrast	wooden ceiling,diffuser,black floor,lamp,pink,yellow,photo	dl=2032	dims=None	poly=None	evs=12
+studio_kominka_03	Studio Kominka 03	studio,indoor,artificial light,urban,low contrast	infinity,lamp,white,umbrella,reflector,photo	dl=1948	dims=None	poly=None	evs=12
+glasshouse_sunset	Glasshouse Sunset	outdoor,nature,natural light,low contrast,partly cloudy,sunrise-sunset	mountain,hilltop,view,remote lodge,rocky plateau,canyon,dusk,pink clouds,pastel sky,cliff edge	dl=1946	dims=None	poly=None	evs=12
+studio_wizja_02	Studio Wizja 02	studio,artificial light,urban,indoor,medium contrast	photo,infinity,white,lamp,umbrella,rectangle,softbox	dl=1857	dims=None	poly=None	evs=12
+story_studio_02	Story Studio 02	studio,indoor,artificial light,urban,medium contrast	umbrella,softbox,infinity,lamp,white,photo	dl=1793	dims=None	poly=None	evs=12
+studio_kominka_04	Studio Kominka 04	studio,indoor,artificial light,urban,medium contrast	infinity,lamp,white,umbrella,photo	dl=1792	dims=None	poly=None	evs=20
+story_studio_04	Story Studio 04	studio,indoor,artificial light,urban,medium contrast	umbrella,softbox,infinity,lamp,white,photo	dl=1779	dims=None	poly=None	evs=12
+aarfontein_dawn	Aarfontein Dawn	outdoor,nature,natural light,medium contrast,clear,sunrise-sunset,skies	hilltop,moon,dawn,twilight,blue hour,scrubland,boulders,arid,rocky plateau,grassland	dl=1576	dims=None	poly=None	evs=17
+pav_studio_01	PAV Studio 01	studio,urban,artificial light,indoor,high contrast	white,photo,infinity,rectangle	dl=1522	dims=None	poly=None	evs=21
+wooden_studio_18	Wooden Studio 18	studio,indoor,artificial light,urban,low contrast	wooden ceiling,black floor,lamp,white,umbrella,photo	dl=1270	dims=None	poly=None	evs=12
+bellapais_abbey_cloister	Bellapais Abbey Cloister	indoor,urban,natural light,medium contrast,morning-afternoon	gothic,historical,cloister,medieval,abbey,pointed arches,limestone masonry,arcaded corridor,weathered stone	dl=714	dims=None	poly=None	evs=12
+donkin_reserve	Donkin Reserve	outdoor,urban,artificial light,high contrast,overcast,night	lamp,city,mosaic,monument,obelisk,pyramid	dl=668	dims=None	poly=None	evs=16
+ushaka_dolphin_stadium	Ushaka Dolphin Stadium	outdoor,urban,natural light,low contrast,overcast,midday	sea world,amphitheater,marine show,empty stands,dolphin pool,concrete seating,canopy roof	dl=665	dims=None	poly=None	evs=12
+bellapais_abbey_ruins	Bellapais Abbey Ruins	outdoor,urban,natural light,clear,morning-afternoon,medium contrast	abandoned,ruin,rubble,abbey,medieval,gothic,boss room,cyprus,stone masonry	dl=408	dims=None	poly=None	evs=12
