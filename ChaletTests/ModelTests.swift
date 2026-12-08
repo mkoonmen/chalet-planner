@@ -219,6 +219,9 @@ final class ModelTests: XCTestCase {
                     for n in Set(v.notes) { tally["note:" + n, default: 0] += 1 }
                     if !v.fails.isEmpty { failedNames.append("\(s.name) \(floor.rawValue) #\(press): \(Set(v.fails).sorted().joined(separator: ","))") }
                     if keepAll { designs.append("\(s.name) \(floor.rawValue) #\(press): \(r.map { "\($0.design) [\($0.index)/\($0.choices ?? 0)] problems \($0.before)→\($0.report.problems) \($0.report.issues.filter { $0.level == .problem }.map(\.id).joined(separator: " "))\($0.unplaced.isEmpty ? "" : " NO ROOM FOR \($0.unplaced)")" } ?? "(nothing else fits)") \(String(format: "%.2fs", secs))") }
+                    if keepAll, press == 1, let r {
+                        for i in r.report.issues where i.level == .problem { designs.append("      \(i.id): \(i.title) | \(i.detail.prefix(70))") }
+                    }
                     if keepAll || !v.fails.isEmpty || (si % 10 == 0 && press == 1) {
                         cases.append(Case(name: s.name, floor: floor.rawValue, press: press, design: r?.design ?? "(none)", fails: Array(Set(v.fails + v.notes)).sorted(),
                                           secs: secs, before: cur.pieces.filter { $0.floor == floor }, after: (r?.layout ?? cur).pieces.filter { $0.floor == floor }))

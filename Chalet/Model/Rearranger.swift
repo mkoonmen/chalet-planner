@@ -335,8 +335,9 @@ enum Rearranger {
         }
 
         /// What has to be raised (and by how much) for `q` to stand where it is: nil when it can't stand under what hangs there.
-        func raises(for q: Piece) -> [String: Double]? {
+        func raises(for q: Piece, given pending: [String: Double]? = nil) -> [String: Double]? {
             guard q.blocksFloor else { return [:] }
+            let raised = pending ?? self.raised
             var out: [String: Double] = [:]
             let rs = rules.rects(q), top = rules.size(q).h
             for w in hung {
@@ -376,11 +377,14 @@ enum Rearranger {
             var seat = seatOf
             for (k, v) in seats { seat[k] = v }
             let B = Plan.bound(floor)
+            var pending = raised
             for q in group {
                 let h = rules.hull(q)
                 if h.x0 < B.x0 - 0.5 || h.z0 < B.z0 - 0.5 || h.x1 > B.x1 + 0.5 || h.z1 > B.z1 + 0.5 { return false }
                 if q.ignoresBumps { continue }
-                if raises(for: q) == nil { return false }
+                // nothing tall under a wall-hung piece (a desk gets it raised; its chair then counts on that)
+                guard let up = raises(for: q, given: pending) else { return false }
+                for (id, by) in up { pending[id, default: 0] += by }
                 if heaters {
                     if !Fixer.baseOK(q, in: l, rules: rules, zones: view ? zones : []) { return false }
                 } else if rules.clashes(q, in: l).contains(where: { $0 != Places.heater }) {
@@ -401,7 +405,7 @@ enum Rearranger {
             cur.pieces.removeAll { ids.contains($0.id) }
             cur.pieces.append(contentsOf: group)
             for (k, v) in seats { seatOf[k] = v }
-            for q in group { for (id, by) in raises(for: q) ?? [:] { raised[id, default: 0] += by } }
+            for q in group { for (id, by) in raises(for: q) ?? [:] { raised[id, default: 0] += by } }   // (desk first, so its chair sees the raise)
         }
 
         typealias Extra = (Piece) -> (pieces: [Piece], seats: [String: String])?
