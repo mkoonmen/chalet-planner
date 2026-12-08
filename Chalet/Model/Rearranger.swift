@@ -596,7 +596,7 @@ enum Rearranger {
         }
 
         /// The way in from the front door, past the foot of the stairs: nothing small gets parked there.
-        static func inDoorway(_ v: V, floor: Floor) -> Bool { floor == .main && v.x > 152 && v.y > 178 }
+        static func inDoorway(_ v: V, floor: Floor) -> Bool { floor == .main && v.x > 128 && v.y > 178 }
 
         /// Small standing things (plants, lamps, side tables): the given spots first, then along the walls of the room, then
         /// the walls of `spill`. Never out in the middle of the floor, never in the way in from the front door.
@@ -612,8 +612,6 @@ enum Rearranger {
                     taken.append(c)
                     return true
                 }
-                // already standing against a wall, clear of everything: that's your spot for it, and it keeps it
-                if open(here), Rearranger.nearWall(p, rules: rules), valid([p], view: true) { commit([p]); if take(p) { continue } }
                 // the picked spots, with a little searching around each
                 if preferred.contains(where: { sp in open(sp) && take(near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: zone, view: true)) }) { continue }
                 // then right against a wall: its own half-width in, or just clear of a heater
@@ -632,6 +630,20 @@ enum Rearranger {
                 if alongWalls(rooms) || (!spill.isEmpty && alongWalls(spill)) { continue }
                 // no wall spot anywhere: it stays where it is unless that's in the doorway or on top of something
                 if !Builder.inDoorway(here, floor: floor), valid([p]) { commit([p]); continue }
+                // every wall is taken: the closest clear spot to where it was, still out of the way in from the door
+                var placed = false, r = 2.0
+                search: while r <= 72 {
+                    let n = max(12, Int(r * 1.2))
+                    for k in 0..<n {
+                        let a = Double(k) / Double(n) * 2 * .pi
+                        let sp = here + V(cos(a), sin(a)) * r
+                        if !open(sp) { continue }
+                        let q = at(p, x: sp.x, z: sp.y)
+                        if valid([q], view: true) { commit([q]); if take(q) { placed = true; break search } }
+                    }
+                    r += 2
+                }
+                if placed { continue }
                 settle(p)
             }
         }
