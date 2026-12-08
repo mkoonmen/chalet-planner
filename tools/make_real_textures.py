@@ -168,10 +168,10 @@ lum = hdr @ np.array([0.2126, 0.7152, 0.0722])
 hdr = lum[..., None] + (hdr - lum[..., None]) * 0.35
 top = hdr[:h // 2].reshape(-1, 3)
 hdr = hdr / (np.median(top, axis=0) / np.median(top))
-# exposure: walls land at mid-grey, the window clips to white (the app scales the whole thing back up)
-expo = 0.26 / np.median(lum[int(h * 0.25):int(h * 0.5)])
+# exposure: the walls sit low (0.06) so the window can be sixteen times brighter than they are before it clips to white;
+# that keeps the light coming mostly from the window, as it does in a room. The app scales the whole thing back up
+# (SceneController.envExponent). Tried against walls at mid-grey: flatter, everything lit equally from everywhere.
+expo = 0.06 / np.median(lum[int(h * 0.25):int(h * 0.5)])
 ldr = to_srgb(np.clip(hdr * expo, 0, 1))
 Image.fromarray(np.uint8(ldr * 255 + 0.5), 'RGB').resize((2048, 1024), Image.LANCZOS).save(f'{A.out}/room-light.jpg', quality=92, optimize=True)
-ldr_b = to_srgb(np.clip(hdr * expo * 0.06 / 0.26, 0, 1))
-Image.fromarray(np.uint8(ldr_b * 255 + 0.5), 'RGB').resize((2048, 1024), Image.LANCZOS).save(f'{A.out}/room-light-b.jpg', quality=92, optimize=True)
 print('room-light.jpg window column', col, 'of', w, 'exposure', round(float(expo), 3), os.path.getsize(f'{A.out}/room-light.jpg') // 1024, 'KB')

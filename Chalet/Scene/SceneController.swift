@@ -257,7 +257,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         arView.scene.addAnchor(cameraAnchor)
         world.addChild(sun)
         world.addChild(fill)
-        fill.light.intensity = 700
+        fill.light.intensity = 420
         fill.light.color = UIColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
         fill.look(at: .zero, from: SIMD3(-3, 6, -4), relativeTo: nil)
         installGestures()
@@ -1084,7 +1084,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// and sky are exposed darker than a flat backdrop would be (their windows and clouds need the headroom), so they are
     /// turned up to match: indoors a little more than outdoors.
     private func envExponent(_ k: Double) -> Float {
-        let top: Double = sky == nil ? -0.25 : ((outdoorView || roomLight == nil) ? 0.7 : 2.0)
+        // (tuned on real RealityKit with ci/fxmac: the Simulator draws the same settings about a third darker)
+        let top: Double = sky == nil ? -0.25 : ((outdoorView || roomLight == nil) ? 0.7 : 3.2)
         return Float(-2.6 + (top + 2.6) * k)
     }
 
@@ -1111,8 +1112,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         let warm = max(0, min(1, (20 - up) / 20))
         sun.light.color = UIColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
-        sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(1800 + 6500 * min(1, up / 35)))
-        fill.light.intensity = pos.elevation <= 0 && arMode == .off ? 250 : 700
+        sun.light.intensity = arMode != .off ? 2500 : (pos.elevation <= 0 ? 0 : Float(2340 + 8450 * min(1, up / 35)))
+        fill.light.intensity = arMode != .off ? 700 : (pos.elevation <= 0 ? 250 : 420)
         let night = pos.elevation < -2 && arMode == .off
         for l in lamps { l.light.intensity = night ? 9000 : 0 }
         for (_, l) in lampLights { l.light.intensity = night ? 7000 : 0 }

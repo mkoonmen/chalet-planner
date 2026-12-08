@@ -28,7 +28,7 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
 @MainActor final class Harness {
     let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
     let modelDir = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "Model"
-    let levelIn = CommandLine.arguments.count > 3 ? Double(CommandLine.arguments[3]) ?? 2.0 : 2.0
+    let levelIn = CommandLine.arguments.count > 3 ? Double(CommandLine.arguments[3]) ?? 3.2 : 3.2
     let levelOut = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4]) ?? 0.7 : 0.7
     var log: [String] = []
     let unit: Float = 0.0254
@@ -95,7 +95,11 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         roof = lib.entity("roof")
         shellLoft = lib.entity("shell_loft")
         loftLevel.position.y = Float(Plan.loftFloor)
-        [shellMain, roof, shellLoft, mainLevel, loftLevel, lib.entity("site_build"), lib.entity("site_env")].forEach { home.addChild($0) }
+        let sitePivot = Entity()   // (the surroundings turned as SceneController.applySiteOrientation turns them for the default front)
+        sitePivot.position = SIMD3(210, 0, -302)
+        sitePivot.orientation = simd_quatf(angle: .pi, axis: SIMD3(0, 1, 0))
+        sitePivot.addChild(lib.entity("site_env"))
+        [shellMain, roof, shellLoft, mainLevel, loftLevel, lib.entity("site_build"), sitePivot].forEach { home.addChild($0) }
         let decorMain = lib.entity("decor_main"), decorLoft = lib.entity("decor_loft")
         mainLevel.addChild(decorMain); addPlants("decor_main", to: decorMain)
         loftLevel.addChild(decorLoft); addPlants("decor_loft", to: decorLoft)
@@ -125,7 +129,7 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         probes.isEnabled = false
         mainLevel.addChild(probes)
         world.addChild(sun); world.addChild(fill)
-        fill.light.intensity = 700
+        fill.light.intensity = 420
         fill.light.color = NSColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
         fill.look(at: .zero, from: SIMD3(-3, 6, -4), relativeTo: nil)
         camera.camera.near = 0.05
@@ -136,16 +140,26 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         view.scene.addAnchor(camAnchor)
 
         let sofa = CamState.standing(at: SIMD3(150, 62, 200), looking: SIMD3(40, 24, 150), fov: 80)
-        shots = [Shot(name: "outside", viewID: "outside", minutes: 930)]
-        // the same views under four ways of lighting and exposing them
-        let ways: [(String, Double, Double, Double, Int, Float)] = [("1-b3.4", 3.4, 1.3, 0.6, 1, 0), ("2-b3.4-lift", 3.4, 1.3, 0.6, 1, 0.12),
-                                                                  ("3-b3.8-lift", 3.8, 1.3, 0.6, 1, 0.12), ("4-a1.4-lift", 1.4, 1.3, 0.6, 0, 0.12)]
-        for (tag, level, sunK, fillK, light, lift) in ways {
-            shots.append(Shot(name: "living-\(tag)", viewID: "living", minutes: 780, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
-            shots.append(Shot(name: "sofa-\(tag)", viewID: "living", minutes: 900, cam: sofa, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
-            shots.append(Shot(name: "dining-\(tag)", viewID: "dining", minutes: 750, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
-            shots.append(Shot(name: "kitchen-\(tag)", viewID: "kitchen", minutes: 600, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
-        }
+        let table = CamState.standing(at: SIMD3(128, 58, 112), looking: SIMD3(74, 26, 66), fov: 78)
+        shots = [
+            Shot(name: "living-1-plain", viewID: "living", minutes: 780, fx: false),
+            Shot(name: "living-2-finished", viewID: "living", minutes: 780),
+            Shot(name: "living-3-occlusion", viewID: "living", minutes: 780, debug: 1),
+            Shot(name: "sofa-1-plain", viewID: "living", minutes: 900, fx: false, cam: sofa),
+            Shot(name: "sofa-2-finished", viewID: "living", minutes: 900, cam: sofa),
+            Shot(name: "dining-1-plain", viewID: "dining", minutes: 750, fx: false),
+            Shot(name: "dining-2-finished", viewID: "dining", minutes: 750),
+            Shot(name: "table-2-finished", viewID: "dining", minutes: 750, cam: table),
+            Shot(name: "kitchen-2-finished", viewID: "kitchen", minutes: 600),
+            Shot(name: "loft-2-finished", viewID: "loft", minutes: 840),
+            Shot(name: "loft2-2-finished", viewID: "loft2", minutes: 840),
+            Shot(name: "bed-2-finished", viewID: "bed", minutes: 660),
+            Shot(name: "stairs-2-finished", viewID: "stairs", minutes: 780),
+            Shot(name: "outside-2-finished", viewID: "outside", minutes: 930),
+            Shot(name: "plan-2-finished", viewID: "planMain", minutes: 780),
+            Shot(name: "planloft-2-finished", viewID: "planLoft", minutes: 780),
+            Shot(name: "dusk-2-finished", viewID: "living", minutes: 975)
+        ]
         after(170) { [self] in note("gave up"); exit(2) }
         Task { @MainActor in
             if let cg = MeshLibrary.image(folder.appendingPathComponent("sky.jpg")) { sky = try? await EnvironmentResource(equirectangular: cg, withName: "sky") }
@@ -180,12 +194,12 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         let top = s.level ?? (outdoor ? levelOut : levelIn)
         view.environment.lighting.resource = outdoor ? sky : ((s.light == 1 ? roomLightB : nil) ?? roomLight ?? sky)
         probes.isEnabled = s.probe
-        fill.light.intensity = Float(700 * s.fill)
+        fill.light.intensity = Float(420 * s.fill)
         view.environment.lighting.intensityExponent = Float(-2.6 + (top + 2.6) * k)
         if let sky { view.environment.background = .skybox(sky) }
         let warm = max(0, min(1, (20 - up) / 20))
         sun.light.color = NSColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
-        sun.light.intensity = pos.elevation <= 0 ? 0 : Float((1800 + 6500 * min(1, up / 35)) * s.sun)
+        sun.light.intensity = pos.elevation <= 0 ? 0 : Float((2340 + 8450 * min(1, up / 35)) * s.sun)
         var st = fx.settings
         st.debug = s.debug
         st.lift = s.lift ?? PostFX.Settings().lift

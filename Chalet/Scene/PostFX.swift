@@ -18,7 +18,7 @@ final class PostFX: @unchecked Sendable {
         /// 0 = no grade, 1 = full.
         var grade: Float = 1
         /// How much the middle tones are lifted (the way a camera exposes for a room): 0 = not at all.
-        var lift: Float = 0.12
+        var lift: Float = 0.04
         /// 0 = the picture, 1 = occlusion only, 2 = depth bands (for checking the shader).
         var debug: Int32 = 0
     }
