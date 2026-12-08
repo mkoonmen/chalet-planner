@@ -116,14 +116,15 @@ enum Rearranger {
                 polished.append(s)
             }
         }
-        // never worse than what you have: no more problems than now, and the fewest problems any design manages first
+        // never worse than what you have: designs with no more issues than now (or the fewest any design manages), fewest first
         let nowProblems = FitCheck.run(l, rules: rules, floors: [floor]).problems
-        let fewest = polished.filter(\.clean).map(\.report.problems).min() ?? 0
-        let clean = polished.filter { $0.clean && $0.report.problems <= max(fewest, min(nowProblems, fewest + 1)) }
-            .sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }
+        let candidates = polished.filter(\.clean).sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }
+        let cap = max(candidates.first?.report.problems ?? 0, nowProblems)
+        let clean = candidates.filter { $0.report.problems <= cap }
         // a real change each press: the big pieces move (not just the table turning), when there's a design like that
         let big = clean.filter { displacement(l, $0.layout, floor: floor) >= 12 }
-        let pool = clean.isEmpty ? Array(ranked.prefix(1)) : Array((big.isEmpty ? clean : big).prefix(6))
+        let fallback = candidates.isEmpty ? Array(polished.sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }.prefix(1)) : Array(candidates.prefix(1))
+        let pool = clean.isEmpty ? fallback : Array((big.isEmpty ? clean : big).prefix(6))
         guard !pool.isEmpty else { return nil }
         let pick = pool[Int((seed / 7) % UInt64(pool.count))]
         let moved = zip(l.pieces, pick.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
