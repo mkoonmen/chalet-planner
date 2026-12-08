@@ -132,16 +132,24 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     /// "Sofa on the end wall, TV by the stairs · 3 fewer issues · 1 of 2"
+    /// The banner after a rearrange: the arrangement's name on the first line, what it did on the second.
     static func rearrangeText(_ r: Rearranger.Result) -> String {
-        var parts = [r.design.isEmpty ? "New layout" : r.design]
+        var title = r.design.isEmpty ? "New layout" : r.design
+        var parts: [String] = []
+        // "(wall TV raised 14″)" on the end of the name reads better as a note
+        if title.hasSuffix(")"), let open = title.range(of: " (", options: .backwards) {
+            let note = String(title[open.upperBound...].dropLast())
+            parts.append(note.prefix(1).uppercased() + note.dropFirst())
+            title = String(title[..<open.lowerBound])
+        }
         if !r.unplaced.isEmpty { parts.append("no room for \(r.unplaced.map { Rules.niceName($0) }.joined(separator: " or ")), so that's left where it was") }
         let p = r.report.problems, d = abs(p - r.before)
         if p == 0 { parts.append("no issues") }
         else if p < r.before { parts.append("\(d) fewer issue\(d == 1 ? "" : "s")") }
         else if p > r.before { parts.append("\(d) more issue\(d == 1 ? "" : "s") than before") }
         else { parts.append("same \(p) issue\(p == 1 ? "" : "s") as before") }
-        if let n = r.choices { parts.append(n > 1 ? "\(r.index) of \(n)" : "the one arrangement that fits") }
-        return parts.joined(separator: " · ")
+        if let n = r.choices { parts.append(n > 1 ? "\(r.index) of \(n)" : "the only arrangement that fits") }
+        return title + "\n" + parts.joined(separator: " · ")
     }
 
     /// A sheet one sheet asks to open after it closes (the planner view picks it up).

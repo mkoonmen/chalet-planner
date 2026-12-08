@@ -184,7 +184,9 @@ enum Rearranger {
         // the floor in front of a desk is for its chair
         for d in desks {
             let front = deskFront(d, rules: rules)
-            if ps.contains(where: { q in q.id != d.id && q.blocksFloor && !(role(q) == .deskChair && isSeated(q, at: d, rules: rules)) && rules.rects(q).contains { $0.overlaps(front) } }) {
+            let apron = deskFront(d, rules: rules, apron: true)
+            if ps.contains(where: { q in q.id != d.id && q.blocksFloor && !(role(q) == .deskChair && isSeated(q, at: d, rules: rules))
+                && rules.rects(q).contains { $0.overlaps(front) || (isSmall(q) && $0.overlaps(apron)) } }) {
                 out.append("desk-blocked")
                 break
             }
@@ -193,10 +195,18 @@ enum Rearranger {
     }
 
     /// The floor someone needs to sit down at a desk: a chair-wide strip, 26″ out from the middle of its front edge.
-    static func deskFront(_ d: Piece, rules: Rules) -> Rect {
-        let f = facing(d, rules: rules), h = rules.hull(d), room = 26.0, half = 10.0
+    /// `apron`: the whole front of the desk, 20″ out. Plants, lamps and side tables stay out of that too.
+    static func deskFront(_ d: Piece, rules: Rules, apron: Bool = false) -> Rect {
+        let f = facing(d, rules: rules), h = rules.hull(d), room = apron ? 20.0 : 26.0
+        let half = apron ? max(10, (abs(f.x) > 0.5 ? h.d : h.w) / 2 - 1) : 10.0
         if abs(f.x) > 0.5 { return Rect(x0: f.x > 0 ? h.x1 : h.x0 - room, z0: h.cz - half, x1: f.x > 0 ? h.x1 + room : h.x0, z1: h.cz + half) }
         return Rect(x0: h.cx - half, z0: f.y > 0 ? h.z1 : h.z0 - room, x1: h.cx + half, z1: f.y > 0 ? h.z1 + room : h.z0)
+    }
+
+    /// Plants, lamps and side tables: the small things that get tucked beside the big ones.
+    static func isSmall(_ p: Piece) -> Bool {
+        if p.kind == "plant" { return true }
+        switch role(p) { case .plant, .lamp, .sideTable: return true; default: return false }
     }
 
     /// Average distance the floor's pieces moved, in inches.
@@ -265,6 +275,9 @@ enum Rearranger {
         if pool.isEmpty { pool = Array(all.prefix(1)) }
         // (an arrangement that's far worse than the best one, say with the way to the kitchen blocked, isn't offered at all)
         if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 400 } }
+        // one of each: two with the same name are the same idea a few inches apart, and the better one is the one to show
+        var named = Set<String>()
+        pool = pool.filter { named.insert($0.name).inserted }
         pool = Array(pool.prefix(6))
         if let trace = Rearranger.trace {
             for s in all { trace("\(pool.contains { $0.name == s.name } ? "*" : " ") \(Int(s.key)) \(s.name) clean=\(s.clean) faults=\(designFaults(s.layout, floor: floor, rules: rules)) unplaced=\(s.unplaced) problems=\(s.report.issues.filter { $0.level == .problem }.map(\.id))") }
@@ -345,6 +358,8 @@ enum Rearranger {
         var raised: [String: Double] = [:]
         /// Floor kept clear for sitting down at each desk placed so far (only that desk's own chair may stand in it).
         var kept: [(rect: Rect, desk: String)] = []
+        /// The whole front of each desk placed so far: no plants, lamps or side tables there.
+        var aprons: [(rect: Rect, desk: String)] = []
         static let offs: [Double] = [0, 1, 2, 3.5, 5, 6.5, 8.8, 9.5, 12]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
@@ -435,6 +450,7 @@ enum Rearranger {
                 // room to sit at a desk stays clear
                 if q.blocksFloor {
                     for k in kept where k.desk != q.id && seat[q.id] != k.desk && rules.rects(q).contains(where: { $0.overlaps(k.rect) }) { return false }
+                    if Rearranger.isSmall(q) { for k in aprons where rules.rects(q).contains(where: { $0.overlaps(k.rect) }) { return false } }
                 }
                 // a chair only goes under the table or desk it's seated at
                 if Rules.isSeat(q) {
@@ -455,6 +471,8 @@ enum Rearranger {
             for q in group where Rearranger.role(q) == .desk {
                 kept.removeAll { $0.desk == q.id }
                 kept.append((Rearranger.deskFront(q, rules: rules), q.id))
+                aprons.removeAll { $0.desk == q.id }
+                aprons.append((Rearranger.deskFront(q, rules: rules, apron: true), q.id))
             }
         }
 
@@ -682,7 +700,9 @@ enum Rearranger {
             { [unowned self] desk in
                 // clear floor to sit down at it, whether or not its chair is on this floor
                 let front = Rearranger.deskFront(desk, rules: self.rules)
-                if self.cur.pieces.contains(where: { q in q.floor == self.floor && q.blocksFloor && q.id != chair?.id && self.rules.rects(q).contains { $0.overlaps(front) } }) { return nil }
+                let apron = Rearranger.deskFront(desk, rules: self.rules, apron: true)
+                if self.cur.pieces.contains(where: { q in q.floor == self.floor && q.blocksFloor && q.id != chair?.id
+                    && self.rules.rects(q).contains { $0.overlaps(front) || (Rearranger.isSmall(q) && $0.overlaps(apron)) } }) { return nil }
                 guard let chair else { return ([], [:]) }
                 let s = self.deskSeat(desk, chair: chair)
                 guard self.valid([desk, s.pulled]) else { return nil }

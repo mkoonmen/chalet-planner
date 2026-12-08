@@ -64,7 +64,13 @@ struct PlannerView: View {
                     if scene.rearranging || !scene.rearrangeNote.isEmpty {
                         HStack(spacing: 10) {
                             if scene.rearranging { ProgressView() } else { Image(systemName: "shuffle").foregroundStyle(.secondary) }
-                            Text(scene.rearranging ? "Working out the room…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                            // the arrangement's name, then what it did
+                            let lines = scene.rearranging ? ["Working out the room…"] : scene.rearrangeNote.split(separator: "\n", maxSplits: 1).map(String.init)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lines.first ?? "").font(.subheadline.weight(.semibold))
+                                if lines.count > 1 { Text(lines[1]).font(.footnote).foregroundStyle(.secondary) }
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if !scene.rearranging {
                                 if scene.rearrangeApplied {
