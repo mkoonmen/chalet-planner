@@ -263,7 +263,9 @@ enum Rearranger {
         all.sort { $0.key < $1.key }
         // tidy the best few with the one-tap fixer: only what the design itself moved, only this floor, and never what you've accepted
         let skip = Set(l.accepted ?? [])
-        for i in all.indices.prefix(3) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
+        // (not on a floor with more furniture than fits: there the fixer has nothing to work with, and it's slow finding that out)
+        for i in all.indices.prefix(3) where all[i].clean && all[i].report.problems > 0 && all[i].unplaced.isEmpty && all[i].report.problems <= 8
+            && Date().timeIntervalSince(start) < budget * 0.8 {
             let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
             let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
             let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced, turned: all[i].turned), fixed)
