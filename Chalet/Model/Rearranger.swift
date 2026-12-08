@@ -264,7 +264,7 @@ enum Rearranger {
         var pool = all.filter(\.clean)
         if pool.isEmpty { pool = Array(all.prefix(1)) }
         // (an arrangement that's far worse than the best one, say with the way to the kitchen blocked, isn't offered at all)
-        if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 560 } }
+        if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 400 } }
         pool = Array(pool.prefix(6))
         if let trace = Rearranger.trace {
             for s in all { trace("\(pool.contains { $0.name == s.name } ? "*" : " ") \(Int(s.key)) \(s.name) clean=\(s.clean) faults=\(designFaults(s.layout, floor: floor, rules: rules)) unplaced=\(s.unplaced) problems=\(s.report.issues.filter { $0.level == .problem }.map(\.id))") }
@@ -679,6 +679,9 @@ enum Rearranger {
         /// What goes with a desk at a candidate spot: its chair, as long as it can also be pulled out.
         func deskExtra(_ chair: Piece?) -> Extra {
             { [unowned self] desk in
+                // clear floor to sit down at it, whether or not its chair is on this floor
+                let front = Rearranger.deskFront(desk, rules: self.rules)
+                if self.cur.pieces.contains(where: { q in q.floor == self.floor && q.blocksFloor && q.id != chair?.id && self.rules.rects(q).contains { $0.overlaps(front) } }) { return nil }
                 guard let chair else { return ([], [:]) }
                 let s = self.deskSeat(desk, chair: chair)
                 guard self.valid([desk, s.pulled]) else { return nil }
@@ -753,7 +756,7 @@ enum Rearranger {
             case .bed: c.beds.append(p); take(p)
             case .nightstand: c.nightstands.append(p); take(p)
             case .plant:
-                if inMainRoom(p) || bad(p) || !nearWall(p, rules: rules) { c.plants.append(p); take(p) }
+                c.plants.append(p); take(p)
             case .storage:
                 if bad(p) || wallGap(p, rules: rules) > 12.5 || (floor == .main && inMainRoom(p)) { c.walls.append(p); take(p) }
             case .other:
@@ -904,6 +907,8 @@ enum Rearranger {
             if offCentre > (s.sofaSide < 2 ? sh.d : sh.w) * 0.35 { return false }
         }
         b.zones = FitCheck.viewZones(b.cur, rules: rules, floor: .main)
+        // a desk takes its wall now, so the coffee table and everything after it leave room to sit there
+        _ = placeDesks(b, cast: c, loose: false, last: false)
         guard let ps = placedSofa else { return true }
         let sh = rules.hull(ps), facing = -dirs[s.sofaSide], sign = facing.x + facing.y
         let alongX = s.sofaSide >= 2            // the sofa runs along x
@@ -923,7 +928,7 @@ enum Rearranger {
             let ch = rules.hull(coffee), depth = alongX ? ch.d : ch.w
             for gap in [16.0, 14, 18, 12, 20] {
                 let a = front + sign * (gap + depth / 2)
-                if let pc = b.near(coffee, x: alongX ? mid : a, z: alongX ? a : mid, reach: 9, step: 3, zone: Zone.living) {
+                if let pc = b.near(coffee, x: alongX ? mid : a, z: alongX ? a : mid, reach: 12, step: 3, zone: Zone.living) {
                     let h = rules.hull(pc)
                     centre = V(h.cx, h.cz)
                     break
@@ -963,6 +968,30 @@ enum Rearranger {
         return true
     }
 
+    /// Desks on the main floor: against a living room wall, the chair tucked in with room to pull it out and clear floor in front.
+    /// `last`: nothing else is coming, so a desk with no wall is settled as near as it can be and reported.
+    private static func placeDesks(_ b: Builder, cast c: Cast, loose: Bool, last: Bool) -> Bool {
+        var chairs = c.deskChairs.filter { !b.has($0.id) }
+        for d in c.desks where !b.has(d.id) {
+            let chair = chairs.isEmpty ? nil : chairs.removeFirst()
+            let extra = b.deskExtra(chair)
+            let spots: [(Int, Double, Double, Double, Double)] = [(3, 234, 60, 0, 172), (0, 0, 205, 104.5, 234), (0, 0, 130, 104.5, 234), (2, 104.5, 151, 124, 178),
+                                                                 (1, 178, 150, 104.5, 205.5), (3, 234, 120, 0, 172)]
+            if spots.contains(where: { b.against(d, side: $0.0, edge: $0.1, along: $0.2, slide: 30, lo: $0.3, hi: $0.4, view: true, extra: extra) != nil }) { continue }
+            // under the window with its end up to 10″ in front of the wall AC (the fit check notes it), before giving up on a wall
+            if b.against(d, side: 3, edge: 234, along: 75, slide: 40, lo: 0, hi: 172, view: true, acSlack: 10, extra: extra) != nil { continue }
+            if b.toWall(d, rooms: ["living", "dining"], extra: extra) != nil { continue }
+            if !last { continue }
+            // no free wall for it in this arrangement: it stays as near as it can to where it was, and the result says so
+            b.settle(d)
+            if !b.unplaced.contains(d.id) { b.unplaced.append(d.id) }
+            if let chair { b.settle(chair) }
+        }
+        for ch in chairs where !b.has(ch.id) && last { b.settle(ch) }
+        _ = loose
+        return true
+    }
+
     /// Everything after the sofa and TV: entry pieces, desks, cabinets, side tables, lamps, plants, whatever's left.
     /// False when a desk or bed can't get a wall in this arrangement (unless `loose`, which takes the nearest spot instead).
     private static func finishMain(_ b: Builder, cast c: Cast, leftChairs: [Piece], loose: Bool = false) -> Bool {
@@ -977,24 +1006,7 @@ enum Rearranger {
             let tries: [(Int, Double, Double, Double, Double, Double)] = [(1, 178, 181, 40, 104.5, 205.5), (0, 0, 205, 30, 104.5, 234), (3, 234, 40, 40, 0, 172), (3, 234, 150, 16, 0, 172)]
             if !tries.contains(where: { b.against(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, lo: $0.4, hi: $0.5) != nil }) { b.settle(e, wall: true) }
         }
-        // desks: against a living room wall with the chair tucked in and room to pull it out
-        var chairs = c.deskChairs
-        for d in c.desks where !b.has(d.id) {
-            let chair = chairs.isEmpty ? nil : chairs.removeFirst()
-            let extra = b.deskExtra(chair)
-            let spots: [(Int, Double, Double, Double, Double)] = [(3, 234, 60, 0, 172), (0, 0, 205, 104.5, 234), (0, 0, 130, 104.5, 234), (2, 104.5, 151, 124, 178),
-                                                                 (1, 178, 150, 104.5, 205.5), (3, 234, 120, 0, 172)]
-            if !spots.contains(where: { b.against(d, side: $0.0, edge: $0.1, along: $0.2, slide: 30, lo: $0.3, hi: $0.4, view: true, extra: extra) != nil }) {
-                // under the window with its end up to 10″ in front of the wall AC (the fit check notes it), before giving up on a wall
-                if b.against(d, side: 3, edge: 234, along: 75, slide: 40, lo: 0, hi: 172, view: true, acSlack: 10, extra: extra) != nil { continue }
-                if b.toWall(d, rooms: ["living", "dining"], extra: extra) == nil {
-                    // no free wall for it in this arrangement: it stays as near as it can to where it was, and the result says so
-                    b.settle(d)
-                    if !b.unplaced.contains(d.id) { b.unplaced.append(d.id) }
-                    if let chair { b.settle(chair) }
-                }
-            }
-        }
+        if !placeDesks(b, cast: c, loose: loose, last: true) { return false }
         // beds and second TVs down here, and cabinets that were floating: against a wall
         for p in c.beds + c.walls where !b.has(p.id) {
             if role(p) != .bed && b.valid([p]) && wallGap(p, rules: rules) <= 6 { b.commit([p]); continue }   // already on a wall, still clear
@@ -1023,9 +1035,11 @@ enum Rearranger {
             }
         }
         spots += [V(18, 216), V(96, 216), V(18, 114), V(168, 114)]
+        // (a plant that's against a wall outside the living room keeps its spot)
+        for p in c.plants where !b.has(p.id) && rules.hull(p).cz < 102 && nearWall(p, rules: rules) && b.valid([p]) { b.commit([p]) }
         b.placeSmall(c.sideTables + c.lamps + c.plants, preferred: spots, rooms: ["living"], zone: Zone.living, spill: ["dining"])
         // chairs with no seat at the table: where they are if that's free, else along a wall, out of the way
-        for ch in leftChairs + chairs where !b.has(ch.id) {
+        for ch in leftChairs + c.deskChairs where !b.has(ch.id) {
             if b.valid([ch]) { b.commit([ch]) } else if b.toWall(ch, rooms: ["dining", "living"]) == nil { b.settle(ch) }
         }
         for p in c.nightstands where !b.has(p.id) { b.settle(p, wall: true) }
