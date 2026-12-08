@@ -77,6 +77,11 @@ final class Catalog {
     }
 
     static func load() throws -> Catalog {
+        // the Linux test run (ci/model.sh) points at the repo's Model folder
+        if let dir = ProcessInfo.processInfo.environment["CHALET_MODEL_DIR"] {
+            let data = try Data(contentsOf: URL(fileURLWithPath: dir).appendingPathComponent("manifest.json"))
+            return Catalog(manifest: try JSONDecoder().decode(Manifest.self, from: data))
+        }
         guard let url = Bundle.main.url(forResource: "manifest", withExtension: "json", subdirectory: "Model") else {
             throw NSError(domain: "Chalet", code: 1, userInfo: [NSLocalizedDescriptionKey: "Model/manifest.json is missing from the app."])
         }

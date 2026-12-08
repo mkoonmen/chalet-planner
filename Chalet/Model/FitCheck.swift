@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Real-life checks for a layout: the front door swing, the bottom of the stairs, heater and AC clearance,
 /// loft headroom, cords and outlet loads, room to sit at tables, standing room at the closets, whether each

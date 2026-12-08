@@ -1,0 +1,27 @@
+name: Model check (Linux)
+
+# Fast check of the layout rules, fit check and Rearrange on Linux (about two minutes).
+# Runs on every push to main, and on pushes to the "model" branch (which doesn't start the Mac build).
+on:
+  push:
+    branches: [main, model]
+    paths: ['Chalet/Model/**', 'ChaletTests/**', 'Model/manifest.json', 'ci/model.sh', '.github/workflows/model.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: model-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the model
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/model.sh

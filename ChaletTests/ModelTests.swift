@@ -1,0 +1,221 @@
+import XCTest
+@testable import Chalet
+
+/// Rearrange, checked on thousands of layouts instead of the one tidy starting layout.
+///
+/// The generator makes the kinds of layouts a real person ends up with: furniture dragged anywhere, chairs shoved
+/// into tables, pieces moved between floors, pieces added from the catalog, pieces deleted, custom sizes. Every
+/// press of Rearrange on every one of them has to come back with a sensible room (see `check`).
+/// Runs on the Mac build with a small count, and on Linux (ci/model.sh) with CHALET_FUZZ layouts.
+final class ModelTests: XCTestCase {
+    // MARK: random layouts
+
+    struct Rng {
+        var s: UInt64
+        mutating func next() -> Double {
+            s &+= 0x9E37_79B9_7F4A_7C15
+            var z = s
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return Double((z ^ (z >> 31)) >> 11) / Double(1 << 53)
+        }
+        mutating func range(_ a: Double, _ b: Double) -> Double { a + (b - a) * next() }
+        mutating func int(_ n: Int) -> Int { min(n - 1, Int(next() * Double(n))) }
+        mutating func pick<T>(_ a: [T]) -> T { a[int(a.count)] }
+        mutating func chance(_ p: Double) -> Bool { next() < p }
+    }
+
+    struct Start { let name: String; let layout: Layout }
+
+    static let addable = ["sofa3", "love", "arm", "coffee", "side", "tvstand", "book", "bookS", "dresser", "night", "bedQ", "desk", "chair",
+                          "dining", "stool", "rug", "lamp", "monstera", "fiddle", "palm", "tent2", "minifridge", "shelf", "tote", "purifier",
+                          "lsec", "ottoman", "recliner", "beanbag", "bench", "console", "cabinet", "wardrobe", "mirror", "officechair",
+                          "standdesk", "barcart", "plantstand", "tuftChair", "extTableL", "boxP", "wallshelf", "tvwall"]
+
+    func base(_ c: Catalog) -> Layout { Layout(id: "t", name: "t", pieces: c.defaultPieces(), outlets: Plan.defaultOutlets()) }
+
+    /// Same as the app's "Move to the other floor".
+    func moveFloor(_ l: inout Layout, _ id: String, rules: Rules) {
+        guard let i = l.pieces.firstIndex(where: { $0.id == id }) else { return }
+        l.pieces[i].floor = l.pieces[i].floor.other
+        l.pieces[i].x = Plan.bound(l.pieces[i].floor).cx
+        l.pieces[i].z = l.pieces[i].floor == .loft ? 105 : 165
+        rules.clamp(&l.pieces[i])
+    }
+
+    func add(_ l: inout Layout, _ key: String, floor: Floor, rules: Rules, n: Int, at: (Double, Double)? = nil) {
+        guard let inf = rules.catalog.catalogInfo(key) else { return }
+        var p = Piece(id: "add\(n)", model: inf.key, name: inf.name, floor: floor, x: at?.0 ?? 105, z: at?.1 ?? (floor == .main ? 165 : 105),
+                      watts: inf.watts, kind: inf.kind, status: .own)
+        rules.clamp(&p)
+        l.pieces.append(p)
+    }
+
+    /// Michael's layout from the screenshot (Dec 7): the desk brought down to the living room, with dining chairs pushed through it.
+    func screenshotLayout(_ c: Catalog, rules: Rules, sofaInDining: Bool) -> Layout {
+        var l = base(c)
+        moveFloor(&l, "desk", rules: rules)
+        func set(_ id: String, _ x: Double, _ z: Double, _ rot: Double) {
+            guard let i = l.pieces.firstIndex(where: { $0.id == id }) else { return }
+            l.pieces[i].x = x; l.pieces[i].z = z; l.pieces[i].rot = rot
+        }
+        set("desk", 120, 196, 0)
+        set("chairN0", 108, 196, 0); set("chairN1", 126, 193, 180); set("chairS0", 112, 184, 0)
+        set("palm", 96, 216, 0)
+        if sofaInDining { set("sofa", 60, 92, 90) }
+        return l
+    }
+
+    func randomLayout(_ c: Catalog, rules: Rules, seed: UInt64) -> Start {
+        var rng = Rng(s: seed &* 7_919 &+ 13)
+        var l = base(c)
+        var tags: [String] = []
+        var n = 0
+        // start from one of the ready-made ideas sometimes
+        if rng.chance(0.2) { l = LayoutIdea.both.applied(to: l); tags.append("ideas") }
+        // pieces moved between floors
+        if rng.chance(0.35) {
+            for _ in 0..<(1 + rng.int(3)) {
+                let movable = l.pieces.filter { $0.kind != "wall" }
+                moveFloor(&l, rng.pick(movable).id, rules: rules)
+            }
+            tags.append("floors")
+        }
+        // pieces added from the catalog, dropped where the app drops them or dragged somewhere
+        if rng.chance(0.5) {
+            for _ in 0..<(1 + rng.int(5)) {
+                n += 1
+                let f: Floor = rng.chance(0.7) ? .main : .loft, B = Plan.bound(f)
+                add(&l, rng.pick(Self.addable), floor: f, rules: rules, n: n, at: rng.chance(0.4) ? nil : (rng.range(B.x0, B.x1), rng.range(B.z0, B.z1)))
+            }
+            tags.append("added")
+        }
+        // pieces deleted
+        if rng.chance(0.3) {
+            for _ in 0..<(1 + rng.int(4)) where !l.pieces.isEmpty { l.pieces.remove(at: rng.int(l.pieces.count)) }
+            tags.append("removed")
+        }
+        // custom sizes
+        if rng.chance(0.15) {
+            for _ in 0..<2 { let i = rng.int(l.pieces.count); l.pieces[i].sx = rng.range(0.7, 1.4); l.pieces[i].sz = rng.range(0.7, 1.4) }
+            tags.append("sized")
+        }
+        // how messy: tidy, nudged, or dragged anywhere (what the first versions of Rearrange left behind)
+        let mess = rng.next()
+        if mess < 0.3 {
+            tags.append("tidy")
+        } else if mess < 0.55 {
+            for i in l.pieces.indices where l.pieces[i].kind != "wall" && rng.chance(0.5) {
+                l.pieces[i].x += rng.range(-14, 14); l.pieces[i].z += rng.range(-14, 14)
+                rules.clamp(&l.pieces[i])
+            }
+            tags.append("nudged")
+        } else {
+            let share = mess < 0.8 ? 0.5 : 1.0
+            for i in l.pieces.indices where l.pieces[i].kind != "wall" && rng.chance(share) {
+                let B = Plan.bound(l.pieces[i].floor)
+                l.pieces[i].x = rng.range(B.x0, B.x1); l.pieces[i].z = rng.range(B.z0, B.z1)
+                l.pieces[i].rot = Double(rng.int(4)) * 90
+                rules.clamp(&l.pieces[i])
+            }
+            tags.append(share < 1 ? "half-scrambled" : "scrambled")
+        }
+        return Start(name: "r\(seed) " + tags.joined(separator: "+"), layout: l)
+    }
+
+    // MARK: what a good result looks like
+
+    struct Verdict { var fails: [String] = []; var notes: [String] = [] }
+
+    /// Everything a press of Rearrange has to get right. `before` is what was on screen, `r` is what came back.
+    func check(_ before: Layout, _ r: Rearranger.Result?, floor: Floor, rules: Rules, secs: Double) -> Verdict {
+        var v = Verdict()
+        let movable = before.pieces.filter { $0.floor == floor && $0.kind != "wall" && $0.kind != "scale" }
+        guard let r else {
+            if movable.count >= 2 { v.fails.append("no-result") }
+            return v
+        }
+        let after = r.layout
+        if secs > 8 { v.fails.append("slow") }
+        // the same pieces, on the same floors; other floor and wall-hung pieces untouched
+        if after.pieces.map(\.id) != before.pieces.map(\.id) { v.fails.append("piece-list-changed") }
+        for (a, b) in zip(before.pieces, after.pieces) {
+            if a.floor != b.floor { v.fails.append("changed-floor") }
+            if (a.floor != floor || a.kind == "wall" || a.kind == "scale") && a != b { v.fails.append("moved-untouchable") }
+            if a.sx != b.sx || a.sz != b.sz || a.model != b.model || a.name != b.name { v.fails.append("changed-piece") }
+        }
+        // something actually changed
+        if Rearranger.displacement(before, after, floor: floor) < 1 && movable.count >= 2 { v.fails.append("no-change") }
+        // nothing overlapping, nothing through a wall or a built-in
+        let bad = Rearranger.overlapping(after, floor: floor, rules: rules)
+        let was = Rearranger.overlapping(before, floor: floor, rules: rules)
+        if bad.count > was.count { v.fails.append("more-overlaps") }
+        let movedBad = bad.filter { id in before.piece(id) != after.piece(id) }
+        if !movedBad.isEmpty { v.fails.append("moved-into-overlap") }
+        if !bad.isEmpty { v.notes.append("overlaps-left") }
+        // the room reads as a room
+        for f in Rearranger.designFaults(after, floor: floor, rules: rules) { v.fails.append(f) }
+        return v
+    }
+
+    // MARK: the run
+
+    struct Case: Encodable { let name: String; let floor: String; let press: Int; let design: String; let fails: [String]; let secs: Double; let before: [Piece]; let after: [Piece] }
+
+    func testRearrangeOnAnyLayout() throws {
+        let c = try Catalog.load(), rules = Rules(catalog: c)
+        let env = ProcessInfo.processInfo.environment
+        let count = Int(env["CHALET_FUZZ"] ?? "") ?? 12
+        var starts: [Start] = [
+            Start(name: "move-in", layout: base(c)),
+            Start(name: "screenshot", layout: screenshotLayout(c, rules: rules, sofaInDining: false)),
+            Start(name: "screenshot-sofa-in-dining", layout: screenshotLayout(c, rules: rules, sofaInDining: true)),
+            Start(name: "ideas", layout: LayoutIdea.both.applied(to: base(c))),
+            Start(name: "fixed", layout: Fixer.fixAll(base(c), rules: rules).layout)
+        ]
+        for s in 0..<count { starts.append(randomLayout(c, rules: rules, seed: UInt64(s + 1))) }
+
+        var cases: [Case] = [], tally: [String: Int] = [:], presses = 0, worst = 0.0, total = 0.0, clean = 0
+        var failedNames: [String] = []
+        for (si, s) in starts.enumerated() {
+            for floor in [Floor.main, .loft] {
+                var cur = s.layout
+                var seed = UInt64(si * 31 + 7)
+                var seen: [Layout] = []
+                for press in 1...3 {
+                    seed &+= 7919
+                    let t0 = Date()
+                    let r = Rearranger.rearrange(cur, floor: floor, rules: rules, seed: seed)
+                    let secs = Date().timeIntervalSince(t0)
+                    var v = check(cur, r, floor: floor, rules: rules, secs: secs)
+                    // pressing Again shows something new, not the layout from two presses ago (when there's more than one to show)
+                    if let r, press == 3, seen.count == 2, Rearranger.displacement(seen[0], r.layout, floor: floor) < 1,
+                       Rearranger.displacement(seen[0], seen[1], floor: floor) >= 1, (r.choices ?? 3) >= 3 { v.fails.append("ping-pong") }
+                    presses += 1; total += secs; worst = max(worst, secs)
+                    if v.fails.isEmpty { clean += 1 }
+                    for f in Set(v.fails) { tally[f, default: 0] += 1 }
+                    for n in Set(v.notes) { tally["note:" + n, default: 0] += 1 }
+                    if !v.fails.isEmpty { failedNames.append("\(s.name) \(floor.rawValue) #\(press): \(Set(v.fails).sorted().joined(separator: ","))") }
+                    if si < 5 || !v.fails.isEmpty || si % 40 == 0 {
+                        cases.append(Case(name: s.name, floor: floor.rawValue, press: press, design: r?.design ?? "(none)", fails: Array(Set(v.fails)).sorted(),
+                                          secs: secs, before: cur.pieces.filter { $0.floor == floor }, after: (r?.layout ?? cur).pieces.filter { $0.floor == floor }))
+                    }
+                    if let r { seen.append(r.layout); cur = r.layout }
+                }
+            }
+        }
+        var lines = ["layouts \(starts.count), presses \(presses), clean \(clean), failed \(presses - clean)",
+                     String(format: "time: average %.2fs, worst %.2fs", total / Double(max(1, presses)), worst)]
+        for (k, n) in tally.sorted(by: { $0.value > $1.value }) { lines.append("  \(k): \(n)") }
+        lines.append(contentsOf: failedNames.prefix(60))
+        let summary = lines.joined(separator: "\n") + "\n"
+        print(summary)
+        let out = env["CHALET_OUT"] ?? NSTemporaryDirectory()
+        try? summary.write(toFile: out + "/fuzz.txt", atomically: true, encoding: .utf8)
+        try? summary.write(toFile: "/tmp/chalet-rearrange.txt", atomically: true, encoding: .utf8)
+        if let data = try? JSONEncoder().encode(cases.count > 400 ? Array(cases.prefix(400)) : cases) {
+            try? data.write(to: URL(fileURLWithPath: out + "/cases.json"))
+        }
+        XCTAssertEqual(presses - clean, 0, "\n" + summary)
+    }
+}

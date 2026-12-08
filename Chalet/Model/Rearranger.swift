@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// "Rearrange": a new, designed arrangement of one floor at the press of a button.
 ///
@@ -18,7 +20,12 @@ enum Rearranger {
         let layout: Layout; let moved: Int; let report: FitReport; var design: String = ""
         /// Problems on this floor before the press (so the note can say what got better).
         var before: Int = 0
+        var choices: Int? = nil
     }
+    static func overlapping(_ l: Layout, floor: Floor, rules: Rules) -> [String] {
+        l.pieces.filter { $0.floor == floor && !rules.clashes($0, in: l).isEmpty }.map(\.id)
+    }
+    static func designFaults(_ l: Layout, floor: Floor, rules: Rules) -> [String] { [] }
 
     typealias V = SIMD2<Double>
 
