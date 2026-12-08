@@ -125,8 +125,13 @@ enum Fixer {
         guard let info = FitCheck.run(l, rules: rules, floors: floors).issue(issueID), canTry(info) else { return nil }
         let k = kind(issueID)
         var leads: [String] = (k == "route" || k == "closet") ? info.movers : (info.pieceID.map { [$0] } ?? [])
-        // a chair tucked under a table moves with the table
-        leads = leads.compactMap { id in l.piece(id).map { rules.leader(of: $0, in: l)?.id ?? id } }
+        // a chair tucked under a table moves with the table; one shoved right through it moves on its own, back out to the edge
+        leads = leads.compactMap { id in
+            guard let p = l.piece(id) else { return nil }
+            guard let top = rules.leader(of: p, in: l) else { return id }
+            if k == "bump", rules.clashes(p, in: l).contains(Rules.niceName(top.name)) { return id }
+            return top.id
+        }
         var seen = Set<String>()
         leads = leads.filter { seen.insert($0).inserted }
         if let only { leads = leads.filter { only.contains($0) } }

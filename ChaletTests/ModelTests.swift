@@ -208,6 +208,14 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(fixed.unplaced, [])
         XCTAssertLessThanOrEqual(fixed.report.problems, 3, "\(fixed.report.issues.filter { $0.level == .problem }.map(\.id))")
         XCTAssertEqual(rules.room(try XCTUnwrap(fixed.layout.piece("sofa"))), "living")
+        // a chair shoved through the table is a bump now, and "Fix it" slides just the chair back out to the edge
+        var shoved = moveIn
+        let ci = try XCTUnwrap(shoved.pieces.firstIndex { $0.id == "chairN1" }), table = try XCTUnwrap(shoved.piece("table"))
+        shoved.pieces[ci].z = table.z
+        XCTAssertNotNil(FitCheck.run(shoved, rules: rules, floors: [.main]).issue("bump-chairN1"))
+        let unshoved = try XCTUnwrap(Fixer.fix("bump-chairN1", in: shoved, rules: rules)).layout
+        XCTAssertEqual(unshoved.piece("table"), shoved.piece("table"))
+        XCTAssertTrue(rules.clashes(try XCTUnwrap(unshoved.piece("chairN1")), in: unshoved).isEmpty)
         // adding a piece or bringing one down a floor never lands it on top of something
         var crowded = moveIn
         moveFloor(&crowded, "desk", rules: rules)
