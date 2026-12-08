@@ -55,6 +55,15 @@ final class RenderTests: XCTestCase {
         XCTAssertLessThan(beside, 0.9, "the wall is shaded where the cabinet stands in front of it: \(beside)")
         let front = (n / 2 + 3..<n / 2 + 9).map { at($0, row) }.min() ?? 0
         XCTAssertGreaterThan(front, 0.9, "the cabinet's own face stays light right up to its edge: \(front)")
+        // the app's camera has a far plane, which changes how depth is stored: the same scene stored that way shades the same
+        let far: Float = 400, A = near / (far - near), B = far * near / (far - near)
+        for y in 0..<n { for x in 0..<n { dvals[y * n + x] = B / (x < n / 2 ? 3.0 : 2.8) - A } }
+        dvals.withUnsafeBytes { depth.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: n * 4) }
+        proj.columns.2.z = A; proj.columns.3.z = B
+        let ao2 = try render(debug: 1)
+        let beside2 = (n / 2 - 7..<n / 2 - 1).map { ao2[(row * n + $0) * 4] }.min() ?? 1
+        XCTAssertEqual(beside2, beside, accuracy: 0.02, "with a far plane")
+        XCTAssertGreaterThan(ao2[(row * n + 12) * 4], 0.95)
         // the finished picture: every pixel written, nothing blown out or black on a mid-grey scene
         let pic = try render(debug: 0)
         let reds = stride(from: 0, to: pic.count, by: 4).map { pic[$0] }

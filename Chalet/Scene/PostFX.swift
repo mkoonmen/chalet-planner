@@ -98,14 +98,14 @@ final class PostFX: @unchecked Sendable {
         }
         guard let aoA, let aoB else { return }
         // Distance from a stored depth d: clip z = A*z + B and clip w = -z, so distance = B / (d + A). RealityKit draws with
-        // a reversed, infinite projection (A = 0, B = near, far away is d = 0), which is the only kind the occlusion is used
-        // with: anything else (a projection this wasn't written for) gets the grade alone.
+        // a reversed projection (far away is d = 0): A = 0 and B = near when the camera has no far plane, a small positive A
+        // when it has one (the app's does). Any other kind of projection gets the grade alone, without the occlusion.
         let A = p.columns.2.z, B = p.columns.3.z, sx = p.columns.0.x, sy = p.columns.1.y
-        let usable = B.isFinite && B > 0 && abs(A) < 1e-4 && abs(p.columns.2.w + 1) < 1e-3
+        let usable = B.isFinite && B > 0 && A.isFinite && A >= 0 && A < 0.05 && abs(p.columns.2.w + 1) < 1e-3
             && sx.isFinite && sy.isFinite && abs(sx) > 1e-4 && abs(sy) > 1e-4
         var args = Args(a: SIMD4(usable ? B : 0.05, usable ? sx : 1, usable ? sy : 1, s.radius),
                         b: SIMD4(usable ? s.occlusion : 0, 0.012, PostFX.linear(color.pixelFormat) ? 1 : 0, PostFX.linear(target.pixelFormat) ? 1 : 0),
-                        c: SIMD4(s.grade, 0.14, Float(s.debug), 0))
+                        c: SIMD4(s.grade, 0.14, Float(s.debug), usable ? A : 0))
         func run(_ pipe: MTLComputePipelineState, _ textures: [MTLTexture], width: Int, height: Int) {
             guard let e = commandBuffer.makeComputeCommandEncoder() else { return }
             e.setComputePipelineState(pipe)
@@ -134,10 +134,10 @@ final class PostFX: @unchecked Sendable {
         return float3(ndc.x * dist / sx, ndc.y * dist / sy, dist);
     }
 
-    static inline float3 posAt(texture2d<float, access::read> depthTex, int2 p, int2 size, float2 inv, float near, float sx, float sy) {
+    static inline float3 posAt(texture2d<float, access::read> depthTex, int2 p, int2 size, float2 inv, float near, float A, float sx, float sy) {
         int2 q = clamp(p, int2(0), size - 1);
         float d = depthTex.read(uint2(q)).r;
-        return viewPos(float2(q), inv, near / max(d, 1e-6f), sx, sy);
+        return viewPos(float2(q), inv, near / max(d + A, 1e-6f), sx, sy);
     }
 
     // Pass 1, half size: how much of the hemisphere above each point is blocked by nearby surfaces
@@ -149,16 +149,16 @@ final class PostFX: @unchecked Sendable {
     {
         if (gid.x >= outAO.get_width() || gid.y >= outAO.get_height()) { return; }
         int2 fs = int2(depthTex.get_width(), depthTex.get_height());
-        float near = u.a.x, sx = u.a.y, sy = u.a.z, R = u.a.w;
+        float near = u.a.x, sx = u.a.y, sy = u.a.z, R = u.a.w, A = u.c.w;
         int2 fp = min(int2(gid) * 2 + 1, fs - 1);
         float d0 = depthTex.read(uint2(fp)).r;
         if (d0 < 1e-6f || u.b.x <= 0.0f) { outAO.write(float4(1.0f, 1e6f, 0.0f, 0.0f), gid); return; }
         float2 inv = 1.0f / float2(fs);
-        float dist = near / d0;
+        float dist = near / (d0 + A);
         float3 C = viewPos(float2(fp), inv, dist, sx, sy);
         // the surface's facing, from its neighbours (whichever side is on the same surface)
-        float3 Pr = posAt(depthTex, fp + int2(1, 0), fs, inv, near, sx, sy), Pl = posAt(depthTex, fp - int2(1, 0), fs, inv, near, sx, sy);
-        float3 Pd = posAt(depthTex, fp + int2(0, 1), fs, inv, near, sx, sy), Pu = posAt(depthTex, fp - int2(0, 1), fs, inv, near, sx, sy);
+        float3 Pr = posAt(depthTex, fp + int2(1, 0), fs, inv, near, A, sx, sy), Pl = posAt(depthTex, fp - int2(1, 0), fs, inv, near, A, sx, sy);
+        float3 Pd = posAt(depthTex, fp + int2(0, 1), fs, inv, near, A, sx, sy), Pu = posAt(depthTex, fp - int2(0, 1), fs, inv, near, A, sx, sy);
         float3 dx = (fabs(Pr.z - C.z) < fabs(C.z - Pl.z)) ? (Pr - C) : (C - Pl);
         float3 dy = (fabs(Pd.z - C.z) < fabs(C.z - Pu.z)) ? (Pd - C) : (C - Pu);
         float3 n = normalize(cross(dy, dx));
@@ -178,7 +178,7 @@ final class PostFX: @unchecked Sendable {
             int2 q = int2(sp);
             float dq = depthTex.read(uint2(q)).r;
             if (dq < 1e-6f) { continue; }
-            float3 v = viewPos(float2(q), inv, near / dq, sx, sy) - C;
+            float3 v = viewPos(float2(q), inv, near / (dq + A), sx, sy) - C;
             float vv = dot(v, v), vn = dot(v, n);
             // falls away gently with distance (to the power 1.5), so a corner fades out over a couple of feet instead of
             // drawing a dark line along the crease
@@ -227,7 +227,7 @@ final class PostFX: @unchecked Sendable {
         float d = depthTex.read(uint2(min(int2(gid), ds - 1))).r;
         float ao = 1.0f, dist = 0.0f;
         if (d >= 1e-6f && u.b.x > 0.0f) {
-            dist = u.a.x / d;
+            dist = u.a.x / (d + u.c.w);
             int2 hs = int2(aoTex.get_width(), aoTex.get_height());
             float2 hp = (float2(gid) - 1.0f) * 0.5f;
             float2 base = floor(hp), fr = hp - base;

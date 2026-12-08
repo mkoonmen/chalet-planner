@@ -19,7 +19,11 @@ import simd
     }
 }
 
-struct Shot { let name: String; let viewID: String; let minutes: Double; var fx = true; var debug: Int32 = 0; var cam: CamState? = nil; var level: Double? = nil }
+/// One picture: which view and time of day, and anything to try differently from the app's settings
+/// (level: how strongly the room photo lights the scene; sun, fill: those lights times this; light: 1 = the other room
+/// photo, Model/room-light-b.jpg, if there is one; probe: a grey ball and a mirror ball in the living room).
+struct Shot { let name: String; let viewID: String; let minutes: Double; var fx = true; var debug: Int32 = 0; var cam: CamState? = nil
+              var level: Double? = nil; var sun = 1.0; var fill = 1.0; var light = 0; var probe = false }
 
 @MainActor final class Harness {
     let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
@@ -40,7 +44,8 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
     let mainLevel = Entity(), loftLevel = Entity()
     let sun = DirectionalLight(), fill = DirectionalLight()
     let camera = PerspectiveCamera()
-    var sky: EnvironmentResource?, roomLight: EnvironmentResource?
+    var sky: EnvironmentResource?, roomLight: EnvironmentResource?, roomLightB: EnvironmentResource?
+    let probes = Entity()
     let fx = PostFX()
     var plantCache: [String: Entity] = [:]
     var shots: [Shot] = []
@@ -111,6 +116,14 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
                 wrap.addChild(s)
             }
         }
+        // two balls in the middle of the living room, to read the light by: a grey one and a mirror
+        let grey = ModelEntity(mesh: .generateSphere(radius: 9), materials: [SimpleMaterial(color: NSColor(white: 0.6, alpha: 1), roughness: 1, isMetallic: false)])
+        grey.position = SIMD3(112, 44, 160)
+        let mirror = ModelEntity(mesh: .generateSphere(radius: 9), materials: [SimpleMaterial(color: .white, roughness: 0, isMetallic: true)])
+        mirror.position = SIMD3(136, 44, 168)
+        probes.addChild(grey); probes.addChild(mirror)
+        probes.isEnabled = false
+        mainLevel.addChild(probes)
         world.addChild(sun); world.addChild(fill)
         fill.light.intensity = 700
         fill.light.color = NSColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
@@ -123,31 +136,25 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         view.scene.addAnchor(camAnchor)
 
         let sofa = CamState.standing(at: SIMD3(150, 62, 200), looking: SIMD3(40, 24, 150), fov: 80)
-        let table = CamState.standing(at: SIMD3(128, 58, 112), looking: SIMD3(74, 26, 66), fov: 78)
         shots = [
-            Shot(name: "living-1-plain", viewID: "living", minutes: 780, fx: false),
-            Shot(name: "living-2-finished", viewID: "living", minutes: 780),
-            Shot(name: "living-3-occlusion", viewID: "living", minutes: 780, debug: 1),
-            Shot(name: "sofa-1-plain", viewID: "living", minutes: 900, fx: false, cam: sofa),
-            Shot(name: "sofa-2-finished", viewID: "living", minutes: 900, cam: sofa),
-            Shot(name: "dining-1-plain", viewID: "dining", minutes: 750, fx: false),
-            Shot(name: "dining-2-finished", viewID: "dining", minutes: 750),
-            Shot(name: "table-2-finished", viewID: "dining", minutes: 750, cam: table),
-            Shot(name: "kitchen-1-plain", viewID: "kitchen", minutes: 600, fx: false),
-            Shot(name: "kitchen-2-finished", viewID: "kitchen", minutes: 600),
-            Shot(name: "loft-2-finished", viewID: "loft", minutes: 840),
-            Shot(name: "bed-1-plain", viewID: "bed", minutes: 660, fx: false),
-            Shot(name: "bed-2-finished", viewID: "bed", minutes: 660),
-            Shot(name: "outside-2-finished", viewID: "outside", minutes: 930),
-            Shot(name: "plan-2-finished", viewID: "planMain", minutes: 780),
-            // the same room at other light levels, for tuning
-            Shot(name: "living-level-1.4", viewID: "living", minutes: 780, level: 1.4),
-            Shot(name: "living-level-2.6", viewID: "living", minutes: 780, level: 2.6)
+            Shot(name: "probe-a", viewID: "living", minutes: 780, fx: false, level: 1.0, sun: 0, fill: 0, probe: true),
+            Shot(name: "probe-b", viewID: "living", minutes: 780, fx: false, level: 3.0, sun: 0, fill: 0, light: 1, probe: true),
+            Shot(name: "living-occlusion", viewID: "living", minutes: 780, debug: 1),
+            Shot(name: "sofa-occlusion", viewID: "living", minutes: 900, debug: 1, cam: sofa)
         ]
+        // the same three views under four ways of lighting them
+        let ways: [(String, Double, Double, Double, Int)] = [("1-a1.0", 1.0, 1, 1, 0), ("2-a0.5-sun1.6", 0.5, 1.6, 0.6, 0),
+                                                           ("3-b3.0-sun1.3", 3.0, 1.3, 0.6, 1), ("4-b2.5-sun1.8", 2.5, 1.8, 0.4, 1)]
+        for (tag, level, sunK, fillK, light) in ways {
+            shots.append(Shot(name: "living-\(tag)", viewID: "living", minutes: 780, level: level, sun: sunK, fill: fillK, light: light))
+            shots.append(Shot(name: "sofa-\(tag)", viewID: "living", minutes: 900, cam: sofa, level: level, sun: sunK, fill: fillK, light: light))
+            shots.append(Shot(name: "dining-\(tag)", viewID: "dining", minutes: 750, level: level, sun: sunK, fill: fillK, light: light))
+        }
         after(170) { [self] in note("gave up"); exit(2) }
         Task { @MainActor in
             if let cg = MeshLibrary.image(folder.appendingPathComponent("sky.jpg")) { sky = try? await EnvironmentResource(equirectangular: cg, withName: "sky") }
             if let cg = MeshLibrary.image(folder.appendingPathComponent("room-light.jpg")) { roomLight = try? await EnvironmentResource(equirectangular: cg, withName: "room-light") }
+            if let cg = MeshLibrary.image(folder.appendingPathComponent("room-light-b.jpg")) { roomLightB = try? await EnvironmentResource(equirectangular: cg, withName: "room-light-b") }
             note("sky \(sky != nil) room light \(roomLight != nil) levels in \(levelIn) out \(levelOut)")
             if let device = MTLCreateSystemDefaultDevice() { fx.prepare(device: device) }
             note("shader ready \(fx.ready) \(fx.error ?? "")")
@@ -175,12 +182,14 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         sun.look(at: center, from: center + simd_normalize(dir.y < 0.05 ? SIMD3(dir.x, 0.05, dir.z) : dir) * 40, relativeTo: nil)
         let k = max(0, min(1, (pos.elevation + 6) / 12))
         let top = s.level ?? (outdoor ? levelOut : levelIn)
-        view.environment.lighting.resource = outdoor ? sky : (roomLight ?? sky)
+        view.environment.lighting.resource = outdoor ? sky : ((s.light == 1 ? roomLightB : nil) ?? roomLight ?? sky)
+        probes.isEnabled = s.probe
+        fill.light.intensity = Float(700 * s.fill)
         view.environment.lighting.intensityExponent = Float(-2.6 + (top + 2.6) * k)
         if let sky { view.environment.background = .skybox(sky) }
         let warm = max(0, min(1, (20 - up) / 20))
         sun.light.color = NSColor(red: 1, green: CGFloat(0.95 - 0.2 * warm), blue: CGFloat(0.88 - 0.38 * warm), alpha: 1)
-        sun.light.intensity = pos.elevation <= 0 ? 0 : Float(1800 + 6500 * min(1, up / 35))
+        sun.light.intensity = pos.elevation <= 0 ? 0 : Float((1800 + 6500 * min(1, up / 35)) * s.sun)
         var st = fx.settings
         st.debug = s.debug
         fx.settings = st
