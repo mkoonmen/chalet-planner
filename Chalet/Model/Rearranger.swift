@@ -101,8 +101,11 @@ enum Rearranger {
         // tidy the best designs with the one-tap fixer (only this floor moves; issues you've accepted are left alone)
         let skip = Set(l.accepted ?? [])
         var polished: [Scored] = []
+        var tidied = 0
+        let polishStart = Date()
         for s in ranked {
-            guard s.clean, polished.count < 3, Date().timeIntervalSince(start) < budget else { polished.append(s); continue }
+            guard s.clean, tidied < 3, Date().timeIntervalSince(polishStart) < 2.5 else { polished.append(s); continue }
+            tidied += 1
             var fixed = Fixer.fixAll(s.layout, rules: rules, limit: 4, skip: skip).layout
             for i in fixed.pieces.indices where fixed.pieces[i].floor != floor { fixed.pieces[i] = s.layout.pieces[i] }
             let rep = FitCheck.run(fixed, rules: rules, floors: [floor])
@@ -430,7 +433,8 @@ enum Rearranger {
         // shoe cabinet and the like by the door (stairs side, nearest the door, else the front wall by the door)
         for e in entry {
             // by the door: the stairs side, then the front wall beside the door, then the end of the dining edge, then anywhere along a wall
-            let tries: [(Int, Double, Double, Double)] = [(1, LX1, 205.5 - rules.hull(e).d / 2, 50), (3, LZ1, 150, 14), (3, LZ1, 30, 30), (0, LX0, 200, 40)]
+            // (front wall beside the door first: on the stairs side it narrows the way in)
+            let tries: [(Int, Double, Double, Double)] = [(3, LZ1, 150, 14), (1, LX1, 125, 20), (3, LZ1, 30, 30), (0, LX0, 200, 40)]
             if !tries.contains(where: { b.wall(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, off: 2) != nil }) {
                 let h = rules.hull(e)
                 b.near(e, x: h.cx, z: h.cz, reach: 48)
@@ -453,7 +457,8 @@ enum Rearranger {
         var taken: [V] = []
         for p in plants {
             var done = false
-            for sp in spots where !taken.contains(where: { simd_length($0 - sp) < 14 }) {
+            // never in the way in from the front door
+            for sp in spots where !taken.contains(where: { simd_length($0 - sp) < 14 }) && !(sp.x > 125 && sp.y > 175) {
                 if b.near(p, x: sp.x, z: sp.y, reach: 6) != nil { taken.append(sp); done = true; break }
             }
             if !done { let h = rules.hull(p); b.near(p, x: h.cx, z: h.cz, reach: 60) }
