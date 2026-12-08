@@ -309,7 +309,8 @@ enum Rearranger {
         static let main: [Wall] = [
             Wall(side: 0, edge: 0, lo: 104.5, hi: 234, room: "living"), Wall(side: 3, edge: 234, lo: 0, hi: 172, room: "living"),
             Wall(side: 1, edge: 178, lo: 104.5, hi: 205.5, room: "living"), Wall(side: 2, edge: 104.5, lo: 124, hi: 178, room: "living"),
-            Wall(side: 2, edge: 0, lo: 27.5, hi: 124, room: "dining"), Wall(side: 0, edge: 0, lo: 71.5, hi: 104.5, room: "dining"),
+            // (the back wall starts 30″ clear of the closet's sliding doors)
+            Wall(side: 2, edge: 0, lo: 58, hi: 124, room: "dining"), Wall(side: 0, edge: 0, lo: 71.5, hi: 104.5, room: "dining"),
             Wall(side: 1, edge: 124, lo: 0, hi: 25, room: "dining"),
             Wall(side: 0, edge: 0, lo: 0, hi: 68, room: "closet"), Wall(side: 2, edge: 0, lo: 0, hi: 26, room: "closet")
         ]
@@ -737,6 +738,11 @@ enum Rearranger {
         var solid = l
         solid.pieces.removeAll { $0.floor != floor }
         func bad(_ p: Piece) -> Bool { rules.clashes(p, in: solid).contains { $0 != Places.heater } }
+        let homes = rules.catalog.defaultPieces()
+        func awayFromHome(_ p: Piece) -> Bool {
+            guard let h = homes.first(where: { $0.id == p.id && $0.floor == floor && $0.model == p.model }) else { return false }
+            return hypot(h.x - p.x, h.z - p.z) > 14 || h.rot != p.rot
+        }
         for p in ps {
             if p.id == c.sofa?.id || p.id == c.tv?.id || p.id == c.table?.id || p.id == c.rug?.id { take(p); continue }
             switch role(p) {
@@ -758,7 +764,7 @@ enum Rearranger {
             case .plant:
                 c.plants.append(p); take(p)
             case .storage:
-                if bad(p) || wallGap(p, rules: rules) > 12.5 || (floor == .main && inMainRoom(p)) { c.walls.append(p); take(p) }
+                if bad(p) || wallGap(p, rules: rules) > 12.5 || (floor == .main && inMainRoom(p)) || awayFromHome(p) { c.walls.append(p); take(p) }
             case .other:
                 if bad(p) || !nearWall(p, rules: rules) || (floor == .main && inMainRoom(p)) { c.others.append(p); take(p) }
             }
@@ -1034,16 +1040,17 @@ enum Rearranger {
                 spots.append(alongX ? V(a, th.cz) : V(th.cx, a))
             }
         }
-        spots += [V(18, 216), V(96, 216), V(18, 114), V(168, 114)]
+        spots += [V(18, 216), V(96, 216), V(18, 114), V(168, 114), V(16, 106.5)]
         // (a plant that's against a wall outside the living room keeps its spot)
         for p in c.plants where !b.has(p.id) && rules.hull(p).cz < 102 && nearWall(p, rules: rules) && b.valid([p]) { b.commit([p]) }
-        b.placeSmall(c.sideTables + c.lamps + c.plants, preferred: spots, rooms: ["living"], zone: Zone.living, spill: ["dining"])
+        b.placeSmall(c.sideTables + c.lamps + c.plants, preferred: spots, rooms: ["living"],
+                     zone: Rect(x0: Zone.living.x0, z0: 98, x1: Zone.living.x1, z1: Zone.living.z1), spill: ["dining"])
         // chairs with no seat at the table: where they are if that's free, else along a wall, out of the way
         for ch in leftChairs + c.deskChairs where !b.has(ch.id) {
             if b.valid([ch]) { b.commit([ch]) } else if b.toWall(ch, rooms: ["dining", "living"]) == nil { b.settle(ch) }
         }
         for p in c.nightstands where !b.has(p.id) { b.settle(p, wall: true) }
-        for p in c.coffee.dropFirst() + c.others where !b.has(p.id) { b.settle(p) }
+        for p in c.coffee.dropFirst() + c.others where !b.has(p.id) { b.settle(p, wall: role(p) == .diningTable) }
         // anything not placed yet
         for id in c.movers.sorted() where !b.has(id) { if let p = b.start.piece(id) { b.settle(p) } }
         return true

@@ -134,7 +134,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// "Sofa on the end wall, TV by the stairs · 3 fewer issues · 1 of 2"
     static func rearrangeText(_ r: Rearranger.Result) -> String {
         var parts = [r.design.isEmpty ? "New layout" : r.design]
-        if !r.unplaced.isEmpty { parts.append("no free wall for \(r.unplaced.map { Rules.niceName($0) }.joined(separator: " or "))") }
+        if !r.unplaced.isEmpty { parts.append("no room for \(r.unplaced.map { Rules.niceName($0) }.joined(separator: " or ")), so that's left where it was") }
         let p = r.report.problems, d = abs(p - r.before)
         if p == 0 { parts.append("no issues") }
         else if p < r.before { parts.append("\(d) fewer issue\(d == 1 ? "" : "s")") }
