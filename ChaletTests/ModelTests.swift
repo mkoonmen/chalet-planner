@@ -144,7 +144,10 @@ final class ModelTests: XCTestCase {
         if after.pieces.map(\.id) != before.pieces.map(\.id) { v.fails.append("piece-list-changed") }
         for (a, b) in zip(before.pieces, after.pieces) {
             if a.floor != b.floor { v.fails.append("changed-floor") }
-            if (a.floor != floor || a.kind == "wall" || a.kind == "scale") && a != b { v.fails.append("moved-untouchable") }
+            // the other floor, wall-hung pieces and the scale figure stay put (a wall piece may be raised to clear a desk, nothing else)
+            var a2 = a
+            if a.floor == floor && a.kind == "wall" { a2.lift = b.lift }
+            if (a.floor != floor || a.kind == "wall" || a.kind == "scale") && a2 != b { v.fails.append("moved-untouchable") }
             if a.sx != b.sx || a.sz != b.sz || a.model != b.model || a.name != b.name { v.fails.append("changed-piece") }
         }
         // something actually changed
@@ -215,7 +218,7 @@ final class ModelTests: XCTestCase {
                     for f in Set(v.fails) { tally[f, default: 0] += 1 }
                     for n in Set(v.notes) { tally["note:" + n, default: 0] += 1 }
                     if !v.fails.isEmpty { failedNames.append("\(s.name) \(floor.rawValue) #\(press): \(Set(v.fails).sorted().joined(separator: ","))") }
-                    if keepAll { designs.append("\(s.name) \(floor.rawValue) #\(press): \(r.map { "\($0.design) [\($0.index)/\($0.choices ?? 0)] problems \($0.before)→\($0.report.problems)\($0.unplaced.isEmpty ? "" : " NO ROOM FOR \($0.unplaced)")" } ?? "(nothing else fits)") \(String(format: "%.2fs", secs))") }
+                    if keepAll { designs.append("\(s.name) \(floor.rawValue) #\(press): \(r.map { "\($0.design) [\($0.index)/\($0.choices ?? 0)] problems \($0.before)→\($0.report.problems) \($0.report.issues.filter { $0.level == .problem }.map(\.id).joined(separator: " "))\($0.unplaced.isEmpty ? "" : " NO ROOM FOR \($0.unplaced)")" } ?? "(nothing else fits)") \(String(format: "%.2fs", secs))") }
                     if keepAll || !v.fails.isEmpty || (si % 10 == 0 && press == 1) {
                         cases.append(Case(name: s.name, floor: floor.rawValue, press: press, design: r?.design ?? "(none)", fails: Array(Set(v.fails + v.notes)).sorted(),
                                           secs: secs, before: cur.pieces.filter { $0.floor == floor }, after: (r?.layout ?? cur).pieces.filter { $0.floor == floor }))

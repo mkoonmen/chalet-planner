@@ -203,7 +203,8 @@ enum Rearranger {
     static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64 = 0, budget: TimeInterval = 4) -> Result? {
         guard movable(l, floor: floor).count >= 2 else { return nil }
         let start = Date()
-        let designs = floor == .main ? mainDesigns(l, rules: rules) : loftDesigns(l, rules: rules)
+        let deadline = start.addingTimeInterval(budget * 0.5)
+        let designs = floor == .main ? mainDesigns(l, rules: rules, deadline: deadline) : loftDesigns(l, rules: rules, deadline: deadline)
         struct Scored { var layout: Layout; var report: FitReport; let name: String; var clean: Bool; var faults: Int; var key: Double; let unplaced: [String] }
         let wasBad = Set(overlapping(l, floor: floor, rules: rules))
         let homes = rules.catalog.defaultPieces()
@@ -229,20 +230,24 @@ enum Rearranger {
             if Date().timeIntervalSince(start) > budget && all.count >= 3 { break }
         }
         all.sort { $0.key < $1.key }
-        // tidy the best few with the one-tap fixer (only this floor moves; what you've accepted is left alone)
+        // tidy the best few with the one-tap fixer: only what the design itself moved, only this floor, and never what you've accepted
         let skip = Set(l.accepted ?? [])
-        for i in all.indices.prefix(3) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 2 {
-            var fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip).layout
-            for j in fixed.pieces.indices where fixed.pieces[j].floor != floor || fixed.pieces[j].kind == "wall" { fixed.pieces[j] = all[i].layout.pieces[j] }
+        for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget {
+            let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
+            let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
             let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced), fixed)
             if s.clean && s.faults <= all[i].faults && s.key < all[i].key { all[i] = s }
         }
         all.sort { $0.key < $1.key }
-        // what's worth showing: clean designs that read as a room, the best six
+        // what's worth showing: clean designs that read as a room and come within two issues of the best one (six at most)
         var pool = all.filter { $0.clean && $0.faults == 0 && $0.unplaced.isEmpty }
         if pool.isEmpty { pool = all.filter { $0.clean && $0.unplaced.isEmpty } }
         if pool.isEmpty { pool = all.filter(\.clean) }
         if pool.isEmpty { pool = Array(all.prefix(1)) }
+        if let best = pool.first?.report.problems {
+            let close = pool.filter { $0.report.problems <= best + 2 }
+            pool = close.count >= 2 ? close : Array(pool.prefix(2))
+        }
         pool = Array(pool.prefix(6))
         // two that ended up the same after tidying count once
         var distinct: [Scored] = []
@@ -314,6 +319,9 @@ enum Rearranger {
         var zones: [FitCheck.ViewZone] = []
         /// Pieces there was no room for (left where they were).
         var unplaced: [String] = []
+        /// Wall-hung pieces on this floor, and how much this design raises each (so a desk's monitor clears a wall TV).
+        let hung: [Piece]
+        var raised: [String: Double] = [:]
         static let offs: [Double] = [0, 1, 2, 3.5, 5, 6.5, 8.8, 9.5, 12]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
@@ -323,6 +331,28 @@ enum Rearranger {
             var c = l
             c.pieces.removeAll { movers.contains($0.id) }
             cur = c
+            hung = l.pieces.filter { $0.floor == floor && $0.kind == "wall" }
+        }
+
+        /// What has to be raised (and by how much) for `q` to stand where it is: nil when it can't stand under what hangs there.
+        func raises(for q: Piece) -> [String: Double]? {
+            guard q.blocksFloor else { return [:] }
+            var out: [String: Double] = [:]
+            let rs = rules.rects(q), top = rules.size(q).h
+            for w in hung {
+                guard let inf = rules.info(w) else { continue }
+                let wh = rules.hull(w)
+                guard rs.contains(where: { $0.overlaps(wh) }) else { continue }
+                let lift = (w.lift ?? 0) + (raised[w.id] ?? 0)
+                let bottom = inf.minY * w.sy + lift
+                if top + 1.5 <= bottom { continue }
+                // only a desk gets the thing above it raised, and only a little
+                let need = ((top + 2 - bottom) / 2).rounded(.up) * 2
+                if Rearranger.role(q) != .desk || need + (raised[w.id] ?? 0) > 18 { return nil }
+                if inf.maxY * w.sy + lift + need > Places.ceiling(floor, z: wh.z1) - 1 { return nil }
+                out[w.id] = need
+            }
+            return out
         }
 
         func has(_ id: String) -> Bool { cur.piece(id) != nil }
@@ -350,6 +380,7 @@ enum Rearranger {
                 let h = rules.hull(q)
                 if h.x0 < B.x0 - 0.5 || h.z0 < B.z0 - 0.5 || h.x1 > B.x1 + 0.5 || h.z1 > B.z1 + 0.5 { return false }
                 if q.ignoresBumps { continue }
+                if raises(for: q) == nil { return false }
                 if heaters {
                     if !Fixer.baseOK(q, in: l, rules: rules, zones: view ? zones : []) { return false }
                 } else if rules.clashes(q, in: l).contains(where: { $0 != Places.heater }) {
@@ -370,6 +401,7 @@ enum Rearranger {
             cur.pieces.removeAll { ids.contains($0.id) }
             cur.pieces.append(contentsOf: group)
             for (k, v) in seats { seatOf[k] = v }
+            for q in group { for (id, by) in raises(for: q) ?? [:] { raised[id, default: 0] += by } }
         }
 
         typealias Extra = (Piece) -> (pieces: [Piece], seats: [String: String])?
@@ -404,10 +436,10 @@ enum Rearranger {
         /// Free-standing: as close to (x, z) as it fits, within `reach`, staying inside `zone` when one is given.
         @discardableResult
         func near(_ p: Piece, x: Double, z: Double, rot: Double? = nil, reach: Double = 30, step: Double = 3, zone: Rect? = nil,
-                  view: Bool = false, extra: Extra? = nil) -> Piece? {
-            var r = 0.0
+                  view: Bool = false, from: Double = 0, extra: Extra? = nil) -> Piece? {
+            var r = from
             while r <= reach {
-                let n = r == 0 ? 1 : max(8, Int(r * 0.9))
+                let n = r == 0 ? 1 : max(8, Int(r * (step > 4 ? 0.45 : 0.9)))
                 for k in 0..<n {
                     let a = Double(k) / Double(n) * 2 * .pi
                     let t = at(p, rot: rot, x: x + cos(a) * r, z: z + sin(a) * r)
@@ -446,7 +478,7 @@ enum Rearranger {
             if valid([p]) { commit([p]); return }
             let h = rules.hull(p)
             if wall, toWall(p, rooms: [rules.room(p), "living", "dining", "bedroom"]) != nil { return }
-            if near(p, x: h.cx, z: h.cz, reach: 90, step: 4) != nil { return }
+            if near(p, x: h.cx, z: h.cz, reach: 24, step: 3) != nil || near(p, x: h.cx, z: h.cz, reach: 96, step: 8, from: 32) != nil { return }
             if !wall, toWall(p, rooms: ["living", "dining", "bedroom"]) != nil { return }
             commit([p])   // nowhere at all: it stays put, and the result says so
             unplaced.append(p.id)
@@ -463,7 +495,15 @@ enum Rearranger {
             }
         }
 
-        func design(_ name: String, like l: Layout) -> Design { Design(name: name, layout: cur.inOrder(of: l), unplaced: unplaced) }
+        func design(_ name: String, like l: Layout) -> Design {
+            var out = cur.inOrder(of: l), name = name
+            for (id, by) in raised.sorted(by: { $0.key < $1.key }) where by > 0 {
+                guard let i = out.pieces.firstIndex(where: { $0.id == id }) else { continue }
+                out.pieces[i].lift = (out.pieces[i].lift ?? 0) + by
+                name += " (\(FitCheck.isTV(out.pieces[i]) ? "wall TV" : Rules.niceName(out.pieces[i].name).dropFirst(4)) raised \(Int(by))″)"
+            }
+            return Design(name: name, layout: out, unplaced: unplaced)
+        }
 
         // MARK: chairs
 
@@ -600,9 +640,9 @@ enum Rearranger {
             case .plant:
                 if inMainRoom(p) || bad(p) || !nearWall(p, rules: rules) { c.plants.append(p); take(p) }
             case .storage:
-                if bad(p) || wallGap(p, rules: rules) > 6 { c.walls.append(p); take(p) }
+                if bad(p) || wallGap(p, rules: rules) > 6 || (floor == .main && inMainRoom(p)) { c.walls.append(p); take(p) }
             case .other:
-                if bad(p) || !nearWall(p, rules: rules) { c.others.append(p); take(p) }
+                if bad(p) || !nearWall(p, rules: rules) || (floor == .main && inMainRoom(p)) { c.others.append(p); take(p) }
             }
         }
         c.coffee.sort { area($0, rules) > area($1, rules) }
@@ -646,7 +686,7 @@ enum Rearranger {
         return nil
     }
 
-    private static func mainDesigns(_ l: Layout, rules: Rules) -> [Design] {
+    private static func mainDesigns(_ l: Layout, rules: Rules, deadline: Date) -> [Design] {
         let c = cast(l, floor: .main, rules: rules)
         var out: [Design] = []
         // cabinets and shelves from the move-in plan go back to their own spots first, then the dining set
@@ -673,6 +713,7 @@ enum Rearranger {
         } } ?? ""
         let hasLiving = c.sofa != nil || c.tv != nil
         for (i, s) in livingSchemes.enumerated() {
+            if out.count >= 2 && Date() > deadline { break }
             let (b, left) = i == 0 ? first : begin()
             guard livingRoom(b, scheme: s, cast: c), finishMain(b, cast: c, leftChairs: left) else { continue }
             var name = hasLiving ? s.name : ""
@@ -817,6 +858,7 @@ enum Rearranger {
         }
         // beds and second TVs down here, and cabinets that were floating: against a wall
         for p in c.beds + c.walls where !b.has(p.id) {
+            if role(p) != .bed && b.valid([p]) && wallGap(p, rules: rules) <= 6 { b.commit([p]); continue }   // already on a wall, still clear
             let living = rules.hull(p).cz >= 102
             if b.toWall(p, rooms: living ? ["living"] : [rules.room(p), "dining"]) == nil, b.toWall(p, rooms: ["living", "dining"]) == nil {
                 if !loose && role(p) == .bed { return false }
@@ -881,7 +923,7 @@ enum Rearranger {
         WallSpot(name: "desk by the closet", side: 1, edge: 126.5, along: 54, lo: 38, hi: 70)
     ]
 
-    private static func loftDesigns(_ l: Layout, rules: Rules) -> [Design] {
+    private static func loftDesigns(_ l: Layout, rules: Rules, deadline: Date) -> [Design] {
         var c = cast(l, floor: .loft, rules: rules)
         // up here every free-standing piece is part of the one room
         for p in movable(l, floor: .loft) where !c.movers.contains(p.id) && rules.room(p) == "bedroom" && p.kind != "rug" {
@@ -896,6 +938,7 @@ enum Rearranger {
         for bs in beds {
             for ds in desks {
                 if let bs, let ds, bs.side == ds.side, abs(bs.along - ds.along) < 50 { continue }
+                if out.count >= 2 && Date() > deadline { break }
                 let b = Builder(l, floor: .loft, rules: rules, movers: c.movers)
                 var name = ""
                 if let bed, let bs {

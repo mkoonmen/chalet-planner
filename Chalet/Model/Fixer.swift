@@ -120,14 +120,16 @@ enum Fixer {
     }
 
     /// Finds the smallest sensible move that clears one issue. Returns nil when there's no room for one.
-    static func fix(_ issueID: String, in l: Layout, rules: Rules) -> (layout: Layout, move: Move)? {
-        guard let info = FitCheck.run(l, rules: rules).issue(issueID), canTry(info) else { return nil }
+    /// `floors` limits the check to those floors; `only` limits which pieces may be moved (nil = any).
+    static func fix(_ issueID: String, in l: Layout, rules: Rules, floors: Set<Floor> = [.main, .loft], only: Set<String>? = nil) -> (layout: Layout, move: Move)? {
+        guard let info = FitCheck.run(l, rules: rules, floors: floors).issue(issueID), canTry(info) else { return nil }
         let k = kind(issueID)
         var leads: [String] = (k == "route" || k == "closet") ? info.movers : (info.pieceID.map { [$0] } ?? [])
         // a chair tucked under a table moves with the table
         leads = leads.compactMap { id in l.piece(id).map { rules.leader(of: $0, in: l)?.id ?? id } }
         var seen = Set<String>()
         leads = leads.filter { seen.insert($0).inserted }
+        if let only { leads = leads.filter { only.contains($0) } }
         // plants first, then the smallest thing
         leads.sort { a, b in
             guard let pa = l.piece(a), let pb = l.piece(b) else { return false }
@@ -215,12 +217,13 @@ enum Fixer {
     }
 
     /// Fixes everything it sensibly can, small nudges first. Returns the new layout, what moved, and the issues it had to leave.
-    static func fixAll(_ l: Layout, rules: Rules, limit: Int = 16, skip: Set<String> = []) -> (layout: Layout, moves: [Move], left: [String]) {
+    static func fixAll(_ l: Layout, rules: Rules, limit: Int = 16, skip: Set<String> = [], floors: Set<Floor> = [.main, .loft],
+                       only: Set<String>? = nil) -> (layout: Layout, moves: [Move], left: [String]) {
         var cur = l
         var moves: [Move] = []
         var failed = skip
         for _ in 0..<limit {
-            let rep = FitCheck.run(cur, rules: rules)
+            let rep = FitCheck.run(cur, rules: rules, floors: floors)
             // ties go in a fixed order: by where the piece is in the list, then by route
             func place(_ i: FitIssue) -> Int {
                 if let n = cur.pieces.firstIndex(where: { $0.id == i.pieceID }) { return n }
@@ -236,14 +239,14 @@ enum Fixer {
                 return pa != pb ? pa < pb : a.id < b.id
             }
             guard let next = todo.first else { break }
-            if let r = fix(next.id, in: cur, rules: rules) {
+            if let r = fix(next.id, in: cur, rules: rules, floors: floors, only: only) {
                 cur = r.layout
                 moves.append(r.move)
             } else {
                 failed.insert(next.id)
             }
         }
-        let after = FitCheck.run(cur, rules: rules)
+        let after = FitCheck.run(cur, rules: rules, floors: floors)
         return (cur, moves, after.issues.filter { $0.level != .note && !skip.contains($0.id) }.map(\.id))
     }
 }
