@@ -286,12 +286,22 @@ enum Rearranger {
         var distinct: [Scored] = []
         for s in pool where !distinct.contains(where: { displacement($0.layout, s.layout, floor: floor) < 3 }) { distinct.append(s) }
         guard !distinct.isEmpty else { return nil }
-        // the order to step through them: the best first, then whichever is most different from the one before
-        var order = [distinct.removeFirst()]
-        while !distinct.isEmpty {
-            let last = order[order.count - 1].layout
-            let far = distinct.indices.max { displacement(last, distinct[$0].layout, floor: floor) < displacement(last, distinct[$1].layout, floor: floor) }!
-            order.append(distinct.remove(at: far))
+        // the order to step through them, the same whichever one is on screen (so "1 of 2" is always the same room):
+        // the dining table the long way before turned, and within that the better arrangement first
+        func scheme(_ s: Scored) -> String { s.name.components(separatedBy: " · table ").first ?? s.name }
+        func tableTurned(_ s: Scored) -> Bool {
+            guard let t = s.layout.pieces.filter({ $0.floor == floor && role($0) == .diningTable }).max(by: { area($0, rules) < area($1, rules) }) else { return false }
+            let h = rules.hull(t)
+            return h.d > h.w
+        }
+        var bestOf: [String: Double] = [:]
+        for s in distinct { bestOf[scheme(s)] = min(bestOf[scheme(s)] ?? .infinity, s.key) }
+        let order = distinct.sorted { a, b in
+            let ta = tableTurned(a), tb = tableTurned(b)
+            if ta != tb { return !ta }
+            let ka = bestOf[scheme(a)] ?? a.key, kb = bestOf[scheme(b)] ?? b.key
+            if abs(ka - kb) > 1 { return ka < kb }
+            return a.name < b.name
         }
         // the one after what's on screen; starting out, the best one that keeps your dining table the way it's turned
         var pick = order.firstIndex { !$0.turned } ?? 0
