@@ -75,7 +75,7 @@ final class PostFX: @unchecked Sendable {
 
     private static func linear(_ f: MTLPixelFormat) -> Bool {
         switch f {
-        case .bgra8Unorm, .rgba8Unorm, .bgr10a2Unorm, .rgb10a2Unorm: return false   // holds display (gamma) values
+        case .bgra8Unorm, .rgba8Unorm, .bgr10a2Unorm, .rgb10a2Unorm, .bgr10_xr, .bgra10_xr: return false   // holds display (gamma) values
         default: return true                                                         // sRGB and float formats read and write linear light
         }
     }
