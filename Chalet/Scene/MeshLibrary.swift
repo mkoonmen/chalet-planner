@@ -301,7 +301,7 @@ final class MeshLibrary {
             // outside surfaces and painted walls
             case "siding": layered(&pb, color, "a_siding", "n_siding", rough: 0.55)
             case "shingle": scanned(&pb, m.c, albedo: "a_shingle", normal: "n_shingle", rough: 0.9)
-            case "grass": scanned(&pb, m.c, albedo: "a_grass", normal: "n_grass", rough: 1)
+            case "grass": scanned(&pb, m.c, albedo: "a_grass", normal: "n_grass", rough: 1, gain: 1.0)   // (a lawn at full gain glows)
             case "asphalt": scanned(&pb, m.c, albedo: "a_asphalt", normal: "n_asphalt", rough: 0.92)
             case "concrete": scanned(&pb, m.c, albedo: "a_concrete", normal: "n_concrete", rough: 0.88)
             case "leaf":

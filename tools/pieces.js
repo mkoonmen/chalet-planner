@@ -9,7 +9,14 @@ function sub(p,dx,dy,dz){ var q=new T.Group(); q.position.set(dx||0,dy||0,dz||0)
 var BLK=0x232427, FR=0xfbfbfa;
 /* anything built with soft() (cushions, mattresses, pillows, seats) is upholstery: tagged so the app gives it a fabric surface */
 var FABM={}; function FAB(c){ if(!FABM[c]){ FABM[c]=new T.MeshLambertMaterial({color:c}); FABM[c].userData.cls='fabric'; } return FABM[c]; }
-var soft0=soft; soft=function(g,w,h,d,x,y,z,c,r){ return soft0(g,w,h,d,x,y,z,typeof c==='number'?FAB(c):c,r); };
+/* (and it is soft: the same rounded shape the room's builder makes, with enough steps round the corners and its facets
+   welded and smoothed, so a cushion shades like a cushion instead of a cut gem) */
+var soft0=soft; soft=function(g,w,h,d,x,y,z,c,r){ r=Math.min(r||2,w/2-.1,d/2-.1,h/2-.1); var a=w/2-r,b=d/2-r,cr=Math.min(a,b,r*1.2); var s=new T.Shape();
+  s.moveTo(-a+cr,-b); s.lineTo(a-cr,-b); s.quadraticCurveTo(a,-b,a,-b+cr); s.lineTo(a,b-cr); s.quadraticCurveTo(a,b,a-cr,b); s.lineTo(-a+cr,b); s.quadraticCurveTo(-a,b,-a,b-cr); s.lineTo(-a,-b+cr); s.quadraticCurveTo(-a,-b,-a+cr,-b);
+  var geo=new T.ExtrudeGeometry(s,{depth:h-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:6,curveSegments:8}); geo.rotateX(-Math.PI/2);
+  if(T.BufferGeometryUtils&&T.BufferGeometryUtils.mergeVertices){ geo.deleteAttribute('normal'); geo.deleteAttribute('uv'); geo=T.BufferGeometryUtils.mergeVertices(geo,1e-3); geo.computeVertexNormals();
+    geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2)); }
+  var m=new T.Mesh(geo,typeof c==='number'?FAB(c):c); m.position.set(x+w/2,y+r,z+d/2); return add(g,m); };
 /* ---- finer furniture (the room itself is built before this point and is untouched) ----
    Round things are round: cylinders and balls get enough sides that they don't read as low-poly. */
 var cyl0=cyl; cyl=function(g,rb,h,x,y,z,c,rt,sg){ var r=Math.max(rb,rt===undefined?rb:rt); return cyl0(g,rb,h,x,y,z,c,rt,Math.max(sg||0,r>=3?36:(r>=1?24:14))); };
@@ -44,6 +51,7 @@ var fern0=fern, herb0=herb, GHOST=true;   /* (off while a piece that IS a plant 
 function ghostPlant(g,build,x,y,z,s,kind){ var q=new T.Group(); q.userData.plant=[kind,s,x,y,z]; g.add(q); build(q); q.traverse(function(o){ if(o.isMesh){ o.userData.keep=true; o.userData.ghost=true; } }); }
 fern=function(g,x,z,y,s){ if(!GHOST){ return fern0(g,x,z,y,s); } ghostPlant(g,function(q){ fern0(q,x,z,y,s); },x,y,z,s,0); };
 herb=function(g,x,z,y,s){ if(!GHOST){ return herb0(g,x,z,y,s); } ghostPlant(g,function(q){ herb0(q,x,z,y,s); },x,y,z,s,1); };
+var monstera0=monstera; monstera=function(g,x,z,y,h){ if(!GHOST){ return monstera0(g,x,z,y,h); } ghostPlant(g,function(q){ monstera0(q,x,z,y,h); },x,y,z,h/1.5,0); };
 var PIECES={}, LIST=[];
 /* fp = footprint rectangles [x0,z0,x1,z1] in apartment coordinates, used for bumping and clearances */
 function makePiece(id,name,floor,watts,fn,fp,kind){

@@ -35,6 +35,9 @@ final class PostFX: @unchecked Sendable {
     private var aoB: MTLTexture?
     private(set) var ready = false
     private(set) var error: String?
+    private var _frames = 0
+    /// Frames finished so far (how the app knows the pass really runs on this device).
+    var frames: Int { lock.lock(); defer { lock.unlock() }; return _frames }
 
     /// Compiles the shader. Safe to call off the main thread; call once.
     func prepare(device: MTLDevice) {
@@ -63,9 +66,9 @@ final class PostFX: @unchecked Sendable {
     }
 
     private struct Args {
-        var a: SIMD4<Float>   // near, x scale, y scale, radius
+        var a: SIMD4<Float>   // B (near, for RealityKit's projection), x scale, y scale, radius
         var b: SIMD4<Float>   // occlusion, bias, source is linear, target is linear
-        var c: SIMD4<Float>   // grade, vignette, debug, unused
+        var c: SIMD4<Float>   // grade, vignette, debug, A (0 for RealityKit's projection)
     }
 
     private static func linear(_ f: MTLPixelFormat) -> Bool {
@@ -94,9 +97,13 @@ final class PostFX: @unchecked Sendable {
             aoB = commandBuffer.device.makeTexture(descriptor: d)
         }
         guard let aoA, let aoB else { return }
-        let near = p.columns.3.z, sx = p.columns.0.x, sy = p.columns.1.y
-        let usable = near.isFinite && near > 0 && sx.isFinite && sy.isFinite && abs(sx) > 1e-4 && abs(sy) > 1e-4
-        var args = Args(a: SIMD4(usable ? near : 0.05, usable ? sx : 1, usable ? sy : 1, s.radius),
+        // Distance from a stored depth d: clip z = A*z + B and clip w = -z, so distance = B / (d + A). RealityKit draws with
+        // a reversed, infinite projection (A = 0, B = near, far away is d = 0), which is the only kind the occlusion is used
+        // with: anything else (a projection this wasn't written for) gets the grade alone.
+        let A = p.columns.2.z, B = p.columns.3.z, sx = p.columns.0.x, sy = p.columns.1.y
+        let usable = B.isFinite && B > 0 && abs(A) < 1e-4 && abs(p.columns.2.w + 1) < 1e-3
+            && sx.isFinite && sy.isFinite && abs(sx) > 1e-4 && abs(sy) > 1e-4
+        var args = Args(a: SIMD4(usable ? B : 0.05, usable ? sx : 1, usable ? sy : 1, s.radius),
                         b: SIMD4(usable ? s.occlusion : 0, 0.012, PostFX.linear(color.pixelFormat) ? 1 : 0, PostFX.linear(target.pixelFormat) ? 1 : 0),
                         c: SIMD4(s.grade, 0.14, Float(s.debug), 0))
         func run(_ pipe: MTLComputePipelineState, _ textures: [MTLTexture], width: Int, height: Int) {
@@ -112,6 +119,7 @@ final class PostFX: @unchecked Sendable {
         run(aoPipe, [depth, aoA], width: hw, height: hh)
         run(blurPipe, [aoA, aoB], width: hw, height: hh)
         run(finalPipe, [color, target, depth, aoB], width: w, height: h)
+        lock.lock(); _frames += 1; lock.unlock()
     }
 
     static let source = """

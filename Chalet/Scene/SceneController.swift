@@ -61,6 +61,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// Soft shading where surfaces meet (ambient occlusion) and the photographic grade. On unless switched off in More.
     @Published var softShading = !UserDefaults.standard.bool(forKey: "softShadingOff")
     private let fx = PostFX()
+    private var fxChecked = false
+    private var fxConfirmed = false
     /// The outlet the selected piece plugs into, shown even when outlets are hidden.
     private var focusOutlet: String? {
         guard let id = store.selection?.pieceID, let p = layout.piece(id), p.watts > 0 else { return store.selection?.outletID }
@@ -641,6 +643,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     // MARK: per-frame work
 
     private func frame(_ dt: TimeInterval) {
+        confirmFX()
         if walking && simd_length(walkInput) > 0.05 && arMode == .off {
             camTo = nil
             let speed = 50.0 * min(dt, 0.05)
@@ -1081,7 +1084,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// and sky are exposed darker than a flat backdrop would be (their windows and clouds need the headroom), so they are
     /// turned up to match: indoors a little more than outdoors.
     private func envExponent(_ k: Double) -> Float {
-        let top: Double = sky == nil ? -0.25 : ((outdoorView || roomLight == nil) ? 0.7 : 1.1)
+        let top: Double = sky == nil ? -0.25 : ((outdoorView || roomLight == nil) ? 0.7 : 2.0)
         return Float(-2.6 + (top + 2.6) * k)
     }
 
@@ -1124,6 +1127,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     func setSoftShading(_ on: Bool) {
         softShading = on
         UserDefaults.standard.set(!on, forKey: "softShadingOff")
+        if on { UserDefaults.standard.set(false, forKey: "fxTrying") }   // asked for by hand: a fresh try
         applyFX()
     }
 
@@ -1134,12 +1138,40 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     /// Turns the finishing pass on or off: only in the 3D model views (never over the camera in AR).
+    ///
+    /// Two guards. The iPhone Simulator can't run RealityKit postprocessing (setting the callback stops the app), so it's
+    /// never set there. And on a phone the first try is watched: "fxTrying" is saved before the pass is switched on and
+    /// cleared once it has drawn a second's worth of frames (`confirmFX`). If the app is ever opened with that flag still
+    /// set, the last try never got that far, so the pass is switched off for good (More > Realistic shading tries again).
     private func applyFX() {
+        #if targetEnvironment(simulator)
+        arView.renderCallbacks.postProcess = nil
+        #else
+        let d = UserDefaults.standard
+        if !fxChecked {
+            fxChecked = true
+            if d.bool(forKey: "fxTrying") && !d.bool(forKey: "fxProven") {
+                appLog.error("post fx: the last try didn't finish, so it's off")
+                d.set(false, forKey: "fxTrying")
+                d.set(true, forKey: "softShadingOff")
+                softShading = false
+            }
+        }
         if fx.ready && softShading && arMode == .off {
+            if !d.bool(forKey: "fxProven") { d.set(true, forKey: "fxTrying") }
             arView.renderCallbacks.postProcess = SceneController.fxCallback(fx)
         } else {
             arView.renderCallbacks.postProcess = nil
         }
+        #endif
+    }
+
+    /// Called every frame: once the pass has drawn a second's worth of frames on this device, it's known to work here.
+    private func confirmFX() {
+        guard !fxConfirmed, fx.frames > 60 else { return }
+        fxConfirmed = true
+        UserDefaults.standard.set(true, forKey: "fxProven")
+        UserDefaults.standard.set(false, forKey: "fxTrying")
     }
 
     private func applyEnvironment() {

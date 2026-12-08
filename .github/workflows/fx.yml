@@ -1,0 +1,27 @@
+name: Shading check (Mac)
+
+# Runs the 3D view's finishing shader (ambient occlusion + grade) inside real RealityKit on a Mac and saves the pictures.
+# The iPhone Simulator can't run RealityKit postprocessing, so this is where the pass is looked at before it ships.
+# Push to the "fx" branch to run it (results land on the fx-results branch).
+on:
+  push:
+    branches: [fx]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fx-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fx:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the shader in RealityKit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/fxmac.sh
