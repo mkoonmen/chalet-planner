@@ -84,28 +84,33 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// "Rearrange": working on a new layout, and what the last one did.
     @Published var rearranging = false
     @Published var rearrangeNote = ""
-    private var rearrangeSeed = UInt64(Date().timeIntervalSince1970)
+    /// Whether the last press changed the layout (so the banner offers Undo), and whether there's another arrangement to show.
+    @Published var rearrangeApplied = false
+    @Published var rearrangeMore = false
 
-    /// Lays out the floor being looked at in a new way (one undo step).
+    /// Shows the next arrangement for the floor being looked at (one undo step). See Rearranger for how it's worked out.
     func rearrange(_ floor: Floor? = nil) {
         guard !rearranging else { return }
         let f = floor ?? activeFloor
         rearranging = true
         rearrangeNote = ""
-        rearrangeSeed &+= 7919
-        let before = layout, rules = store.rules, seed = rearrangeSeed
+        let before = layout, rules = store.rules
         let start = Date()
-        appLog.info("rearrange: start \(f.rawValue, privacy: .public) seed \(seed, privacy: .public) pieces \(before.pieces.count, privacy: .public)")
+        let where_ = f == .loft ? "the loft" : "this floor"
+        appLog.info("rearrange: start \(f.rawValue, privacy: .public) pieces \(before.pieces.count, privacy: .public)")
         Task.detached(priority: .userInitiated) { [weak self] in
-            // a few rounds with different seeds before giving up
-            let result = Rearranger.rearrange(before, floor: f, rules: rules, seed: seed)
+            let result = Rearranger.rearrange(before, floor: f, rules: rules)
             await MainActor.run {
                 guard let self else { return }
                 self.rearranging = false
                 let secs = Date().timeIntervalSince(start)
                 guard let result else {
-                    appLog.info("rearrange: none after \(secs, privacy: .public)s")
-                    self.rearrangeNote = "Your current layout is already the best fit for this floor."
+                    appLog.info("rearrange: nothing else after \(secs, privacy: .public)s")
+                    self.rearrangeApplied = false
+                    self.rearrangeMore = false
+                    self.rearrangeNote = Rearranger.movable(before, floor: f).count < 2
+                        ? "There's nothing to rearrange on \(where_) yet."
+                        : "This is the arrangement that fits \(where_). With these pieces there isn't another one that works."
                     return
                 }
                 // keep anything moved by hand while it was working; take the new spots for the rest
@@ -115,15 +120,28 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                     pieces[i] = new
                 }
                 self.store.applyPieces(pieces)
-                let p = result.report.problems
-                appLog.info("rearrange: applied, moved \(result.moved, privacy: .public), problems \(p, privacy: .public), \(secs, privacy: .public)s")
-                let change = p == 0 ? "no issues" : (p < result.before ? "\(result.before - p) fewer issues" : (p == result.before ? "no new issues" : "\(p - result.before) more to check, Undo goes back"))
-                self.rearrangeNote = "\(result.design.isEmpty ? "New layout" : result.design) · \(change)"
+                self.rearrangeApplied = true
+                self.rearrangeMore = (result.choices ?? 1) > 1
+                self.rearrangeNote = SceneController.rearrangeText(result)
+                appLog.info("rearrange: \(result.design, privacy: .public), moved \(result.moved, privacy: .public), problems \(result.before, privacy: .public) to \(result.report.problems, privacy: .public), \(secs, privacy: .public)s")
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 self.sync()
                 self.refreshFit()
             }
         }
+    }
+
+    /// "Sofa on the end wall, TV by the stairs · 3 fewer issues · 1 of 2"
+    static func rearrangeText(_ r: Rearranger.Result) -> String {
+        var parts = [r.design.isEmpty ? "New layout" : r.design]
+        if !r.unplaced.isEmpty { parts.append("no free wall for \(r.unplaced.map { Rules.niceName($0) }.joined(separator: " or "))") }
+        let p = r.report.problems, d = abs(p - r.before)
+        if p == 0 { parts.append("no issues") }
+        else if p < r.before { parts.append("\(d) fewer issue\(d == 1 ? "" : "s")") }
+        else if p > r.before { parts.append("\(d) more issue\(d == 1 ? "" : "s") than before") }
+        else { parts.append("same \(p) issue\(p == 1 ? "" : "s") as before") }
+        if let n = r.choices { parts.append(n > 1 ? "\(r.index) of \(n)" : "the one arrangement that fits") }
+        return parts.joined(separator: " · ")
     }
 
     /// A sheet one sheet asks to open after it closes (the planner view picks it up).
@@ -153,6 +171,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private let guides = Entity()
     private let siteBuild = Entity(), sitePivot = Entity()
     private var sky: EnvironmentResource?
+    /// What the furniture is lit by indoors (Model/room-light.png): the sky image tints everything blue.
+    private var roomLight: EnvironmentResource?
+    private var outdoorView: Bool { viewID == "setting" || viewID == "patio" }
     private var lampLights: [String: PointLight] = [:]
     private var routeNodes: [ModelEntity] = []
     private var fitWork: DispatchWorkItem?
@@ -254,6 +275,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             if let url = Bundle.main.url(forResource: "sky", withExtension: "png", subdirectory: "Model"),
                let cg = UIImage(contentsOfFile: url.path)?.cgImage {
                 sky = try? await EnvironmentResource(equirectangular: cg, withName: "sky")
+            }
+            if let url = Bundle.main.url(forResource: "room-light", withExtension: "png", subdirectory: "Model"),
+               let cg = UIImage(contentsOfFile: url.path)?.cgImage {
+                roomLight = try? await EnvironmentResource(equirectangular: cg, withName: "room-light")
             }
             applyEnvironment()
             applySiteOrientation()
@@ -502,7 +527,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     func applyView(_ id: String, animated: Bool = true) {
         if walking { walking = false; walkInput = .zero }
         let v = Views.preset(id)
+        let wasOutdoor = outdoorView
         viewID = id
+        if outdoorView != wasOutdoor, arMode == .off, let sky { arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky) }
         if let lv = v.loft { setLoft(lv) } else if !loftVisible { setLoft(true) }
         roofOn = v.roof
         refreshVisibility()
@@ -1048,7 +1075,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private func applyEnvironment() {
         if arMode == .off {
             if let sky {
-                arView.environment.lighting.resource = sky
+                arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky)
                 arView.environment.background = .skybox(sky)
                 arView.environment.lighting.intensityExponent = 0.35
             } else {
@@ -1443,6 +1470,16 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         if let start = value("-start") {
             if start == "both" { store.applyPieces(LayoutIdea.both.applied(to: layout).pieces) }
             if start == "fixed" { store.applyPieces(Fixer.fixAll(layout, rules: store.rules).layout.pieces) }
+            if start == "screenshot" {
+                // the layout from Michael's Dec 7 screenshot: the desk brought down to the living room, dining chairs pushed through it
+                if let d = layout.piece("desk"), d.floor == .loft { store.moveToOtherFloor("desk") }
+                var ps = layout.pieces
+                func set(_ id: String, _ x: Double, _ z: Double, _ rot: Double) {
+                    if let i = ps.firstIndex(where: { $0.id == id }) { ps[i].x = x; ps[i].z = z; ps[i].rot = rot }
+                }
+                set("desk", 120, 196, 0); set("chairN0", 108, 196, 0); set("chairN1", 126, 193, 180); set("chairS0", 112, 184, 0); set("palm", 96, 216, 0)
+                store.applyPieces(ps)
+            }
             if start == "messy" {
                 // everything pushed toward the middle of the floor, like a half-finished drag session
                 var ps = layout.pieces
@@ -1456,9 +1493,11 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             rearrange(f == "loft" ? .loft : .main)
         }
         if let f = value("-rearrange") {
-            if let r = Rearranger.rearrange(layout, floor: f == "loft" ? .loft : .main, rules: store.rules, seed: 42) {
+            if let r = Rearranger.rearrange(layout, floor: f == "loft" ? .loft : .main, rules: store.rules) {
                 store.applyPieces(r.layout.pieces)
-                rearrangeNote = "New \(f == "loft" ? "loft" : "main floor") layout · \(r.report.problems) to check"
+                rearrangeApplied = true
+                rearrangeMore = (r.choices ?? 1) > 1
+                rearrangeNote = SceneController.rearrangeText(r)
                 sync()
             }
         }

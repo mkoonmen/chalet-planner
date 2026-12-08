@@ -665,7 +665,7 @@ struct TipsSheet: View {
     }
 
     private let tips: [Tip] = [
-        Tip(symbol: "shuffle", title: "Rearrange", text: "One press lays out the floor you're looking at in a new way. Undo or Again from the banner."),
+        Tip(symbol: "shuffle", title: "Rearrange", text: "Sets up the floor you're looking at as a proper room: sofa on a wall with the TV across from it, chairs back around the table, desk and bed against a wall. It also straightens out a floor that's been dragged into a mess. Next shows the other arrangements that fit, in turn; when there's only one, it says so. Your cabinets, the kitchen and anything on the walls stay put."),
         Tip(symbol: "tree.fill", title: "Real plants and trees", text: "Your potted plants and the trees outside are real 3D scans. Powered by Poly Haven (polyhaven.com), free CC0 assets."),
         Tip(symbol: "shippingbox.fill", title: "Move-in day", text: "More › Move-in day: what to measure first, the order to carry things in, and a checkbox for each piece."),
         Tip(symbol: "wand.and.stars", title: "One-tap fixes", text: "Open Check and tap Fix it on anything it finds, or Fix what I can to do them all. Every fix can be undone."),

@@ -64,17 +64,24 @@ struct PlannerView: View {
                     if scene.rearranging || !scene.rearrangeNote.isEmpty {
                         HStack(spacing: 10) {
                             if scene.rearranging { ProgressView() } else { Image(systemName: "shuffle").foregroundStyle(.secondary) }
-                            Text(scene.rearranging ? "Trying layouts…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(3)
+                            Text(scene.rearranging ? "Working out the room…" : scene.rearrangeNote).font(.subheadline.weight(.semibold)).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if !scene.rearranging {
-                                Button("Undo") { store.undo(); scene.rearrangeNote = ""; scene.sync(); scene.refreshFit() }
-                                    .font(.subheadline.weight(.bold)).buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
-                                Button("Again") { scene.rearrange() }
-                                    .font(.subheadline.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                                if scene.rearrangeApplied {
+                                    Button("Undo") { store.undo(); scene.rearrangeNote = ""; scene.sync(); scene.refreshFit() }
+                                        .font(.subheadline.weight(.bold)).buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+                                }
+                                if scene.rearrangeMore {
+                                    Button("Next") { scene.rearrange() }
+                                        .font(.subheadline.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                                } else {
+                                    Button("OK") { scene.rearrangeNote = "" }
+                                        .font(.subheadline.weight(.bold)).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                                }
                             }
                         }
                         .padding(.horizontal, 16).padding(.vertical, 10)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 24))
                         .padding(.horizontal, 14)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

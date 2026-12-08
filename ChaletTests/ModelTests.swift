@@ -187,6 +187,33 @@ final class ModelTests: XCTestCase {
             Start(name: "fixed", layout: Fixer.fixAll(base(c), rules: rules).layout)
         ]
         try run(starts, label: "named", presses: 6, rules: rules, keepAll: true)
+
+        // and how good the answers are, not just that they're valid. From the move-in plan the only issues left on the main
+        // floor are the three that come from pieces Rearrange leaves alone (the bar cabinet by the closet, the corner cabinet
+        // by the dining chair, the green wall over the heater); the loft comes out with none.
+        let moveIn = base(c)
+        let main = try XCTUnwrap(Rearranger.rearrange(moveIn, floor: .main, rules: rules))
+        let leftOver = Set(main.report.issues.filter { $0.level == .problem }.map(\.id))
+        XCTAssertTrue(leftOver.isSubset(of: ["closet-main", "route-door-closet", "heat-greenwall"]), "\(leftOver)")
+        XCTAssertEqual(main.layout.piece("table")?.rot, moveIn.piece("table")?.rot, "the first arrangement keeps the dining table the way it's turned")
+        XCTAssertEqual(main.layout.piece("bar"), moveIn.piece("bar"))
+        XCTAssertEqual(main.layout.piece("corner"), moveIn.piece("corner"))
+        let loft = try XCTUnwrap(Rearranger.rearrange(moveIn, floor: .loft, rules: rules))
+        XCTAssertEqual(loft.report.problems, 0, "\(loft.report.issues.map(\.id))")
+        // the screenshot layout: every chair back at the table, the desk on a wall with clear floor in front, nothing overlapping
+        let shot = screenshotLayout(c, rules: rules, sofaInDining: true)
+        let fixed = try XCTUnwrap(Rearranger.rearrange(shot, floor: .main, rules: rules))
+        XCTAssertEqual(Rearranger.overlapping(fixed.layout, floor: .main, rules: rules), [])
+        XCTAssertEqual(Rearranger.designFaults(fixed.layout, floor: .main, rules: rules), [])
+        XCTAssertEqual(fixed.unplaced, [])
+        XCTAssertLessThanOrEqual(fixed.report.problems, 3, "\(fixed.report.issues.filter { $0.level == .problem }.map(\.id))")
+        XCTAssertEqual(rules.room(try XCTUnwrap(fixed.layout.piece("sofa"))), "living")
+        // adding a piece or bringing one down a floor never lands it on top of something
+        var crowded = moveIn
+        moveFloor(&crowded, "desk", rules: rules)
+        let dropped = rules.freeSpot(try XCTUnwrap(crowded.piece("desk")), in: crowded)
+        crowded.pieces[try XCTUnwrap(crowded.pieces.firstIndex { $0.id == "desk" })] = dropped
+        XCTAssertTrue(rules.clashes(dropped, in: crowded).isEmpty, "\(rules.clashes(dropped, in: crowded))")
     }
 
     func testRearrangeFuzz0() throws { try fuzz(0) }

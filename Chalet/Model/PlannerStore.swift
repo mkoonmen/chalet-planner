@@ -212,6 +212,7 @@ final class PlannerStore: ObservableObject {
             p.sy = max(0.05, s.2 / max(1, inf.h))
         }
         rules.clamp(&p)
+        p = rules.freeSpot(p, in: current)      // on clear floor, not on top of what's already there
         update { $0.pieces.append(p) }
         selection = .piece(p.id)
         return p
@@ -247,12 +248,15 @@ final class PlannerStore: ObservableObject {
     }
 
     func moveToOtherFloor(_ id: String) {
-        updatePiece(id) { p in
+        update { l in
+            guard let i = l.pieces.firstIndex(where: { $0.id == id }) else { return }
+            var p = l.pieces[i]
             p.floor = p.floor.other
             let B = Plan.bound(p.floor)
             p.x = B.cx
             p.z = p.floor == .loft ? 105 : 165
             rules.clamp(&p)
+            l.pieces[i] = rules.freeSpot(p, in: l)      // on clear floor, not on top of what's already there
         }
     }
 

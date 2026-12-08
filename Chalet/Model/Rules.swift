@@ -214,6 +214,37 @@ struct Rules {
         return out
     }
 
+    /// The nearest spot to where `p` is that doesn't bump into anything (tried in rings 4″ apart, out to 10 ft).
+    /// Used when a piece is added or brought to another floor, so it never lands on top of what's already there.
+    func freeSpot(_ p: Piece, in layout: Layout) -> Piece {
+        if p.ignoresBumps || p.kind == "wall" { return p }
+        var others = layout
+        others.pieces.removeAll { $0.id == p.id }
+        func free(_ q: Piece) -> Bool {
+            guard clashes(q, in: others).isEmpty else { return false }
+            // not half under a table either, or with a chair half under it
+            let h = hull(q)
+            return !others.pieces.contains { o in
+                o.floor == q.floor && o.blocksFloor && ((Rules.isSeat(q) && Rules.isTop(o)) || (Rules.isTop(q) && Rules.isSeat(o))) && hull(o).overlaps(h)
+            }
+        }
+        if free(p) { return p }
+        var r = 4.0
+        while r <= 120 {
+            let n = max(8, Int(r * 0.6))
+            for k in 0..<n {
+                let a = Double(k) / Double(n) * 2 * .pi
+                var q = p
+                q.x += cos(a) * r
+                q.z += sin(a) * r
+                clamp(&q)
+                if free(q) { return q }
+            }
+            r += 4
+        }
+        return p
+    }
+
     /// Keeps the piece inside the floor.
     func clamp(_ p: inout Piece) {
         let h = hull(p), B = Plan.bound(p.floor)
