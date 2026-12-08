@@ -1127,11 +1127,16 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         applyFX()
     }
 
+    /// RealityKit calls the finishing pass from its render thread, so the closure must not belong to the main actor
+    /// (one written inside a main-actor method does, and Swift stops the app when it's called from anywhere else).
+    nonisolated private static func fxCallback(_ fx: PostFX) -> (ARView.PostProcessContext) -> Void {
+        { context in fx.process(context) }
+    }
+
     /// Turns the finishing pass on or off: only in the 3D model views (never over the camera in AR).
     private func applyFX() {
         if fx.ready && softShading && arMode == .off {
-            let fx = self.fx
-            arView.renderCallbacks.postProcess = { context in fx.process(context) }
+            arView.renderCallbacks.postProcess = SceneController.fxCallback(fx)
         } else {
             arView.renderCallbacks.postProcess = nil
         }

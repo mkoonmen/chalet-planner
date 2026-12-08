@@ -53,6 +53,26 @@ shot L8-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
 shot L9-outside -view outside -sun 15:30
 shot L10-plan -view planMain -sun 13:00
 shot L11-night -view living -sun 20:30
+# if the app went down in any of those, the top of the newest crash report says where
+CR=$(ls -t ~/Library/Logs/DiagnosticReports/Chalet* 2>/dev/null | head -1)
+if [ -n "$CR" ]; then python3 - "$CR" > results/crash.txt 2>/dev/null <<'PYEOF'
+import sys, json
+raw = open(sys.argv[1]).read()
+print(sys.argv[1])
+try:
+    head, body = raw.split('\n', 1)
+    j = json.loads(body)
+    print(j.get('exception'), j.get('termination'))
+    t = [th for th in j.get('threads', []) if th.get('triggered')]
+    imgs = j.get('usedImages', [])
+    for th in t[:1]:
+        for f in th.get('frames', [])[:28]:
+            print(imgs[f['imageIndex']].get('name', '?') if f.get('imageIndex', -1) < len(imgs) else '?', f.get('symbol', ''), f.get('sourceFile', ''), f.get('sourceLine', ''))
+    print(j.get('asi'))
+except Exception as e:
+    print('unparsed', e); print(raw[:5000])
+PYEOF
+fi
 (ci/publish.sh shots1) >/dev/null 2>&1
 SIZE=1000
 WAIT=25 shot 1-outside -reset -view outside -sun 15:30
