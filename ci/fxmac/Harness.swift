@@ -23,7 +23,7 @@ import simd
 /// (level: how strongly the room photo lights the scene; sun, fill: those lights times this; light: 1 = the other room
 /// photo, Model/room-light-b.jpg, if there is one; probe: a grey ball and a mirror ball in the living room).
 struct Shot { let name: String; let viewID: String; let minutes: Double; var fx = true; var debug: Int32 = 0; var cam: CamState? = nil
-              var level: Double? = nil; var sun = 1.0; var fill = 1.0; var light = 0; var probe = false }
+              var level: Double? = nil; var sun = 1.0; var fill = 1.0; var light = 0; var probe = false; var lift: Float? = nil }
 
 @MainActor final class Harness {
     let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
@@ -136,19 +136,15 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         view.scene.addAnchor(camAnchor)
 
         let sofa = CamState.standing(at: SIMD3(150, 62, 200), looking: SIMD3(40, 24, 150), fov: 80)
-        shots = [
-            Shot(name: "probe-a", viewID: "living", minutes: 780, fx: false, level: 1.0, sun: 0, fill: 0, probe: true),
-            Shot(name: "probe-b", viewID: "living", minutes: 780, fx: false, level: 3.0, sun: 0, fill: 0, light: 1, probe: true),
-            Shot(name: "living-occlusion", viewID: "living", minutes: 780, debug: 1),
-            Shot(name: "sofa-occlusion", viewID: "living", minutes: 900, debug: 1, cam: sofa)
-        ]
-        // the same three views under four ways of lighting them
-        let ways: [(String, Double, Double, Double, Int)] = [("1-a1.0", 1.0, 1, 1, 0), ("2-a0.5-sun1.6", 0.5, 1.6, 0.6, 0),
-                                                           ("3-b3.0-sun1.3", 3.0, 1.3, 0.6, 1), ("4-b2.5-sun1.8", 2.5, 1.8, 0.4, 1)]
-        for (tag, level, sunK, fillK, light) in ways {
-            shots.append(Shot(name: "living-\(tag)", viewID: "living", minutes: 780, level: level, sun: sunK, fill: fillK, light: light))
-            shots.append(Shot(name: "sofa-\(tag)", viewID: "living", minutes: 900, cam: sofa, level: level, sun: sunK, fill: fillK, light: light))
-            shots.append(Shot(name: "dining-\(tag)", viewID: "dining", minutes: 750, level: level, sun: sunK, fill: fillK, light: light))
+        shots = [Shot(name: "outside", viewID: "outside", minutes: 930)]
+        // the same views under four ways of lighting and exposing them
+        let ways: [(String, Double, Double, Double, Int, Float)] = [("1-b3.4", 3.4, 1.3, 0.6, 1, 0), ("2-b3.4-lift", 3.4, 1.3, 0.6, 1, 0.12),
+                                                                  ("3-b3.8-lift", 3.8, 1.3, 0.6, 1, 0.12), ("4-a1.4-lift", 1.4, 1.3, 0.6, 0, 0.12)]
+        for (tag, level, sunK, fillK, light, lift) in ways {
+            shots.append(Shot(name: "living-\(tag)", viewID: "living", minutes: 780, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
+            shots.append(Shot(name: "sofa-\(tag)", viewID: "living", minutes: 900, cam: sofa, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
+            shots.append(Shot(name: "dining-\(tag)", viewID: "dining", minutes: 750, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
+            shots.append(Shot(name: "kitchen-\(tag)", viewID: "kitchen", minutes: 600, level: level, sun: sunK, fill: fillK, light: light, lift: lift))
         }
         after(170) { [self] in note("gave up"); exit(2) }
         Task { @MainActor in
@@ -192,6 +188,7 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         sun.light.intensity = pos.elevation <= 0 ? 0 : Float((1800 + 6500 * min(1, up / 35)) * s.sun)
         var st = fx.settings
         st.debug = s.debug
+        st.lift = s.lift ?? PostFX.Settings().lift
         fx.settings = st
         view.renderCallbacks.postProcess = s.fx && fx.ready ? Harness.callback(fx) : nil
     }

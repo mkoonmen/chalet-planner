@@ -146,6 +146,13 @@ save(np.clip(rug, 0, 1), 'a_rug.jpg', 90)
 
 # ---- the sky: the photographed panorama, sized for a phone -----------------------------------------------------------
 sky = Image.open(f'{A.src}/hdri/kloofendal_48d_partly_cloudy_puresky_tonemapped.jpg').convert('RGB').resize((4096, 2048), Image.LANCZOS)
+# the published picture is exposed for drama (a deep, dark blue): out of a window a daytime sky is light, so lift it and
+# take a little of the blue out
+s = np.asarray(sky, dtype=np.float64) / 255
+s = s ** 0.62
+grey = s.mean(-1, keepdims=True)
+s = grey + (s - grey) * 0.85
+sky = Image.fromarray(np.uint8(np.clip(s, 0, 1) * 255 + 0.5), 'RGB')
 sky.save(f'{A.out}/sky.jpg', quality=88, optimize=True)
 print('sky.jpg', sky.size, os.path.getsize(f'{A.out}/sky.jpg') // 1024, 'KB')
 

@@ -17,6 +17,8 @@ final class PostFX: @unchecked Sendable {
         var radius: Float = 1.3
         /// 0 = no grade, 1 = full.
         var grade: Float = 1
+        /// How much the middle tones are lifted (the way a camera exposes for a room): 0 = not at all.
+        var lift: Float = 0.12
         /// 0 = the picture, 1 = occlusion only, 2 = depth bands (for checking the shader).
         var debug: Int32 = 0
     }
@@ -67,7 +69,7 @@ final class PostFX: @unchecked Sendable {
 
     private struct Args {
         var a: SIMD4<Float>   // B (near, for RealityKit's projection), x scale, y scale, radius
-        var b: SIMD4<Float>   // occlusion, bias, source is linear, target is linear
+        var b: SIMD4<Float>   // occlusion, lift, source is linear, target is linear
         var c: SIMD4<Float>   // grade, vignette, debug, A (0 for RealityKit's projection)
     }
 
@@ -104,7 +106,7 @@ final class PostFX: @unchecked Sendable {
         let usable = B.isFinite && B > 0 && A.isFinite && A >= 0 && A < 0.05 && abs(p.columns.2.w + 1) < 1e-3
             && sx.isFinite && sy.isFinite && abs(sx) > 1e-4 && abs(sy) > 1e-4
         var args = Args(a: SIMD4(usable ? B : 0.05, usable ? sx : 1, usable ? sy : 1, s.radius),
-                        b: SIMD4(usable ? s.occlusion : 0, 0.012, PostFX.linear(color.pixelFormat) ? 1 : 0, PostFX.linear(target.pixelFormat) ? 1 : 0),
+                        b: SIMD4(usable ? s.occlusion : 0, s.lift, PostFX.linear(color.pixelFormat) ? 1 : 0, PostFX.linear(target.pixelFormat) ? 1 : 0),
                         c: SIMD4(s.grade, 0.14, Float(s.debug), usable ? A : 0))
         func run(_ pipe: MTLComputePipelineState, _ textures: [MTLTexture], width: Int, height: Int) {
             guard let e = commandBuffer.makeComputeCommandEncoder() else { return }
@@ -169,7 +171,7 @@ final class PostFX: @unchecked Sendable {
         uint ix = (gid.x & 3u) + ((gid.y & 3u) << 2);
         float rot = float((ix * 7u) & 15u) * (6.2831853f / 16.0f);
         const int N = 14;
-        float R2 = R * R, sum = 0.0f, bias = u.b.y * (1.0f + dist * 0.15f);
+        float R2 = R * R, sum = 0.0f, bias = 0.012f * (1.0f + dist * 0.15f);
         for (int i = 0; i < N; ++i) {
             float a = (float(i) + 0.5f) / float(N);
             float ang = a * (6.2831853f * 3.0f) + rot;
@@ -253,6 +255,7 @@ final class PostFX: @unchecked Sendable {
             float k = saturate(u.c.x);
             if (k > 0.0f) {
                 float3 g = pow(col, float3(1.0f / 2.2f));
+                g = pow(g, float3(1.0f - saturate(u.b.y) * k));                        // middle tones up, the way a camera exposes for a room
                 float3 c01 = saturate(g);
                 g += (c01 * c01 * (3.0f - 2.0f * c01) - c01) * (0.20f * k);            // a little contrast
                 float luma = dot(g, float3(0.299f, 0.587f, 0.114f));
