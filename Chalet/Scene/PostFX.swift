@@ -186,8 +186,8 @@ final class PostFX: @unchecked Sendable {
             sum += f * sqrt(f) * max((vn - bias) / (vv + 0.0006f), 0.0f);
         }
         // (times R: the estimator's units are 1/metre, so this keeps a corner equally dark whatever the reach)
-        float A = max(0.0f, 1.0f - sum * 1.5f * R / float(N));
-        outAO.write(float4(A, dist, 0.0f, 0.0f), gid);
+        float lit = max(0.0f, 1.0f - sum * 1.5f * R / float(N));
+        outAO.write(float4(lit, dist, 0.0f, 0.0f), gid);
     }
 
     // Pass 2, half size: average each 4 x 4 block (one full turn of the sampling pattern), keeping to the same surface.
