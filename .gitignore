@@ -4,3 +4,7 @@ results/
 DerivedData/
 .DS_Store
 xcuserdata/
+
+# stray downloads
+*.whl
+model-results/

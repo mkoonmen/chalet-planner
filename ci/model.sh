@@ -24,15 +24,16 @@ let package = Package(
 PKGEOF
 swift --version 2>&1 | tee "$OUT/swift.txt"
 cd "$PKG"
-export CHALET_MODEL_DIR="$ROOT/Model" CHALET_OUT="$OUT" CHALET_FUZZ="${CHALET_FUZZ:-60}"
+export CHALET_MODEL_DIR="$ROOT/Model" CHALET_OUT="$OUT" CHALET_FUZZ="${CHALET_FUZZ:-120}"
 START=$(date +%s)
 swift build --build-tests -c release -Xswiftc -enable-testing 2>&1 | tail -60 > "$OUT/build.txt"
 BUILD=${PIPESTATUS[0]}
 echo "build exit $BUILD after $(( $(date +%s) - START ))s" | tee -a "$OUT/summary.txt"
 if [ "$BUILD" = 0 ]; then
-  swift test --skip-build -c release -Xswiftc -enable-testing 2>&1 | tail -300 > "$OUT/tests.txt"
+  swift test --skip-build --parallel -c release -Xswiftc -enable-testing 2>&1 | tail -400 > "$OUT/tests.txt"
   echo "tests exit ${PIPESTATUS[0]} after $(( $(date +%s) - START ))s" | tee -a "$OUT/summary.txt"
-  grep -E "error:|Executed|passed|failed" "$OUT/tests.txt" | tail -40 >> "$OUT/summary.txt"
+  grep -E "error:|Executed|passed|failed|with [0-9]+ failure" "$OUT/tests.txt" | cut -c1-240 | tail -20 >> "$OUT/summary.txt"
+  cat "$OUT"/named.txt "$OUT"/fuzz*.txt 2>/dev/null | grep -E "layouts|time:|^  " >> "$OUT/summary.txt"
 fi
 cd "$ROOT"
 echo "$GITHUB_SHA" > "$OUT/source-commit.txt"
