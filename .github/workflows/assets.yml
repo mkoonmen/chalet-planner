@@ -9,12 +9,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: List and fetch Poly Haven models
+      - name: List and fetch Poly Haven assets
         run: |
           python3 ci/assets_list.py
           python3 ci/assets_fetch.py
       - name: Blender
         run: |
+          mkdir -p results/real
+          # (Blender is only needed for 3D models; textures and skies are plain downloads)
+          if [ "$(python3 -c "import json;l=json.load(open('work/list.json'));print(len(l['models'])+len(l['impostors']))")" = "0" ]; then exit 0; fi
           curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ
           B=$PWD/blender-4.2.3-linux-x64/blender
           mkdir -p results/real
