@@ -1,5 +1,6 @@
 import Foundation
 import RealityKit
+import Metal
 import ARKit
 import UIKit
 import Combine
@@ -57,6 +58,9 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// Outlets and cords are hidden until asked for (the Outlets sheet, the More menu, or selecting something that
     /// plugs in, which shows just its own cord and outlet), so they don't cover the furniture.
     @Published var outletsVisible = UserDefaults.standard.bool(forKey: "outletsVisible")
+    /// Soft shading where surfaces meet (ambient occlusion) and the photographic grade. On unless switched off in More.
+    @Published var softShading = !UserDefaults.standard.bool(forKey: "softShadingOff")
+    private let fx = PostFX()
     /// The outlet the selected piece plugs into, shown even when outlets are hidden.
     private var focusOutlet: String? {
         guard let id = store.selection?.pieceID, let p = layout.piece(id), p.watts > 0 else { return store.selection?.outletID }
@@ -255,6 +259,15 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         fill.light.color = UIColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
         fill.look(at: .zero, from: SIMD3(-3, 6, -4), relativeTo: nil)
         installGestures()
+        // compile the finishing shader off the main thread; the view shows as RealityKit draws it until that's done
+        let fx = self.fx
+        Task.detached(priority: .userInitiated) { [weak self] in
+            if let device = MTLCreateSystemDefaultDevice() { fx.prepare(device: device) }
+            await MainActor.run {
+                if let e = fx.error { appLog.error("post fx: \(e, privacy: .public)") }
+                self?.applyFX()
+            }
+        }
         updateSub = arView.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
             let dt = e.deltaTime
             MainActor.assumeIsolated { self?.frame(dt) }
@@ -1082,7 +1095,24 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     // MARK: sky, setting, lamps
 
+    func setSoftShading(_ on: Bool) {
+        softShading = on
+        UserDefaults.standard.set(!on, forKey: "softShadingOff")
+        applyFX()
+    }
+
+    /// Turns the finishing pass on or off: only in the 3D model views (never over the camera in AR).
+    private func applyFX() {
+        if fx.ready && softShading && arMode == .off {
+            let fx = self.fx
+            arView.renderCallbacks.postProcess = { context in fx.process(context) }
+        } else {
+            arView.renderCallbacks.postProcess = nil
+        }
+    }
+
     private func applyEnvironment() {
+        applyFX()
         if arMode == .off {
             if let sky {
                 arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky)
@@ -1497,6 +1527,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 store.applyPieces(ps)
             }
             sync()
+        }
+        if let f = value("-fx") {
+            // off = as RealityKit draws it; ao = the occlusion on its own; depth = distance bands (for checking the shader)
+            var s = fx.settings
+            s.debug = f == "ao" ? 1 : (f == "depth" ? 2 : 0)
+            fx.settings = s
+            softShading = f != "off"
+            applyFX()
         }
         if let f = value("-press") {
             // the real Rearrange button path, for the screenshot run
