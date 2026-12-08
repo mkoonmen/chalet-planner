@@ -37,8 +37,24 @@ shot() { # name, then launch arguments
   xcrun simctl launch "$SIM" com.michaelkoonmen.chalet -tipsSeen5 YES -gesturesSeen ${HINTS:-YES} "$@" >/dev/null
   sleep ${WAIT:-14}
   xcrun simctl io "$SIM" screenshot "results/shots/$name.png" >/dev/null 2>&1
-  sips -Z 1000 "results/shots/$name.png" >/dev/null 2>&1
+  sips -Z ${SIZE:-1000} "results/shots/$name.png" >/dev/null 2>&1
 }
+# How it looks, first and larger (published early as stage "shots1"): the rooms with the finishing pass, the occlusion on
+# its own, and one room without the pass to compare
+SIZE=1500
+WAIT=25 shot L1-living -reset -view living -sun 13:00
+shot L2-living-ao -view living -sun 13:00 -fx ao
+shot L3-living-plain -view living -sun 13:00 -fx off
+shot L4-dining -view dining -sun 12:30
+shot L5-kitchen -view kitchen -sun 10:00
+shot L6-loft -view loft -sun 14:00
+shot L7-bed -view bed -sun 11:00
+shot L8-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
+shot L9-outside -view outside -sun 15:30
+shot L10-plan -view planMain -sun 13:00
+shot L11-night -view living -sun 20:30
+(ci/publish.sh shots1) >/dev/null 2>&1
+SIZE=1000
 WAIT=25 shot 1-outside -reset -view outside -sun 15:30
 shot 6-living -view living -sun 16:00
 # Rearrange first (published early as stage "shots1"): the Dec 7 screenshot layout, pressed, then Next; then the move-in plan
@@ -54,7 +70,7 @@ shot 23o2-pressed-next-3d -view dining -sun 12:30
 WAIT=30 shot 23p-pressed-loft -reset -press loft -view planLoft
 shot 23p1-pressed-loft-3d -view loft -sun 14:00
 WAIT=30 shot 23p2-pressed-loft-again -press loft -view planLoft
-(ci/publish.sh shots1) >/dev/null 2>&1
+(ci/publish.sh shots2) >/dev/null 2>&1
 WAIT=20 shot 0-reset -reset -view planMain
 shot 2-plan-main -view planMain -sun 13:00
 shot 3-selected-table -view planMain -select table

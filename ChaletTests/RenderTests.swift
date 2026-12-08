@@ -19,11 +19,11 @@ final class RenderTests: XCTestCase {
             d.storageMode = .shared
             return try XCTUnwrap(device.makeTexture(descriptor: d))
         }
-        // a wall 3 m away filling the left half, and a cabinet face 2.5 m away filling the right half
+        // a wall 3 m away filling the left half, and a cabinet face 2.8 m away filling the right half
         // (depth is stored the way RealityKit stores it: near / distance)
         let depth = try texture(.r32Float, [.shaderRead])
         var dvals = [Float](repeating: 0, count: n * n)
-        for y in 0..<n { for x in 0..<n { dvals[y * n + x] = near / (x < n / 2 ? 3.0 : 2.5) } }
+        for y in 0..<n { for x in 0..<n { dvals[y * n + x] = near / (x < n / 2 ? 3.0 : 2.8) } }
         dvals.withUnsafeBytes { depth.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: n * 4) }
         let color = try texture(.rgba32Float, [.shaderRead])
         let grey = [Float](repeating: 0.5, count: n * n * 4)
@@ -45,7 +45,7 @@ final class RenderTests: XCTestCase {
             out.withUnsafeMutableBytes { target.getBytes($0.baseAddress!, bytesPerRow: n * 16, from: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0) }
             return out
         }
-        // the occlusion on its own (the picture is occlusion squared)
+        // the occlusion on its own
         let ao = try render(debug: 1)
         func at(_ x: Int, _ y: Int) -> Float { ao[(y * n + x) * 4] }
         let row = n / 2

@@ -14,7 +14,7 @@ final class PostFX: @unchecked Sendable {
         /// 0 = no occlusion, 1 = full.
         var occlusion: Float = 1
         /// How far occlusion reaches, in metres.
-        var radius: Float = 0.5
+        var radius: Float = 0.8
         /// 0 = no grade, 1 = full.
         var grade: Float = 1
         /// 0 = the picture, 1 = occlusion only, 2 = depth bands (for checking the shader).
@@ -175,7 +175,8 @@ final class PostFX: @unchecked Sendable {
             float f = max(R2 - vv, 0.0f);
             sum += f * f * f * max((vn - bias) / (vv + 0.0006f), 0.0f);
         }
-        float A = max(0.0f, 1.0f - sum * 5.0f / (R2 * R2 * R2 * float(N)));
+        // (times R: the estimator's units are 1/metre, so this keeps a corner equally dark whatever the reach)
+        float A = max(0.0f, 1.0f - sum * 5.0f * R / (R2 * R2 * R2 * float(N)));
         outAO.write(float4(A, dist, 0.0f, 0.0f), gid);
     }
 
@@ -231,10 +232,11 @@ final class PostFX: @unchecked Sendable {
                 }
             }
             ao = wsum > 1e-4f ? sum / wsum : nearest;
-            ao = mix(1.0f, ao, saturate(u.b.x));
+            // a fully hidden crease keeps 40% of its light: rooms bounce light into their corners
+            ao = 1.0f - 0.6f * saturate(u.b.x) * (1.0f - ao);
         }
         int debug = int(u.c.z + 0.5f);
-        if (debug == 1) { col = float3(ao * ao); }
+        if (debug == 1) { col = float3(ao); }
         else if (debug == 2) { col = d < 1e-6f ? float3(0.0f, 0.0f, 0.3f) : float3(fract(dist), fract(dist * 0.1f), ao); }
         else {
             col *= ao;
