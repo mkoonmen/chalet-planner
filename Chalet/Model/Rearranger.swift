@@ -192,11 +192,11 @@ enum Rearranger {
         return out
     }
 
-    /// The floor someone needs to sit down at a desk: 26″ out from its front edge.
+    /// The floor someone needs to sit down at a desk: a chair-wide strip, 26″ out from the middle of its front edge.
     static func deskFront(_ d: Piece, rules: Rules) -> Rect {
-        let f = facing(d, rules: rules), h = rules.hull(d), room = 26.0
-        return Rect(x0: f.x > 0.5 ? h.x1 : (f.x < -0.5 ? h.x0 - room : h.x0), z0: f.y > 0.5 ? h.z1 : (f.y < -0.5 ? h.z0 - room : h.z0),
-                    x1: f.x > 0.5 ? h.x1 + room : (f.x < -0.5 ? h.x0 : h.x1), z1: f.y > 0.5 ? h.z1 + room : (f.y < -0.5 ? h.z0 : h.z1))
+        let f = facing(d, rules: rules), h = rules.hull(d), room = 26.0, half = 10.0
+        if abs(f.x) > 0.5 { return Rect(x0: f.x > 0 ? h.x1 : h.x0 - room, z0: h.cz - half, x1: f.x > 0 ? h.x1 + room : h.x0, z1: h.cz + half) }
+        return Rect(x0: h.cx - half, z0: f.y > 0 ? h.z1 : h.z0 - room, x1: h.cx + half, z1: f.y > 0 ? h.z1 + room : h.z0)
     }
 
     /// Average distance the floor's pieces moved, in inches.
@@ -253,7 +253,7 @@ enum Rearranger {
         all.sort { $0.key < $1.key }
         // tidy the best few with the one-tap fixer: only what the design itself moved, only this floor, and never what you've accepted
         let skip = Set(l.accepted ?? [])
-        for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
+        for i in all.indices.prefix(3) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
             let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
             let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
             let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced, turned: all[i].turned), fixed)
@@ -558,22 +558,22 @@ enum Rearranger {
             return Design(name: name, layout: out, unplaced: unplaced, turned: turned)
         }
 
-        /// Spots along the walls of the given rooms (every 5″, one footprint in from the wall), nearest first to `from`.
-        func wallSpots(rooms: Set<String>, from: V) -> [V] {
-            var out: [V] = []
+        /// Spots along the walls of the given rooms (every 5″), nearest first to `from`, each with the direction into the room.
+        func wallSpots(rooms: Set<String>, from: V) -> [(at: V, into: V)] {
+            var out: [(at: V, into: V)] = []
             for w in (floor == .main ? Zone.main : Zone.loft) where rooms.contains(w.room) {
                 var a = w.lo + 9
                 while a <= w.hi - 9 {
                     switch w.side {
-                    case 0: out.append(V(w.edge + 9, a))
-                    case 1: out.append(V(w.edge - 9, a))
-                    case 2: out.append(V(a, w.edge + 9))
-                    default: out.append(V(a, w.edge - 9))
+                    case 0: out.append((V(w.edge, a), V(1, 0)))
+                    case 1: out.append((V(w.edge, a), V(-1, 0)))
+                    case 2: out.append((V(a, w.edge), V(0, 1)))
+                    default: out.append((V(a, w.edge), V(0, -1)))
                     }
                     a += 5
                 }
             }
-            return out.sorted { simd_length($0 - from) < simd_length($1 - from) }
+            return out.sorted { simd_length($0.at - from) < simd_length($1.at - from) }
         }
 
         /// The way in from the front door, past the foot of the stairs: nothing small gets parked there.
@@ -586,19 +586,29 @@ enum Rearranger {
             for p in pieces where !has(p.id) {
                 let h = rules.hull(p), here = V(h.cx, h.cz)
                 func open(_ sp: V) -> Bool { !taken.contains { simd_length($0 - sp) < 15 } && !Builder.inDoorway(sp, floor: floor) }
-                func tryAt(_ spots: [V], zone: Rect?) -> Bool {
-                    for sp in spots where open(sp) {
-                        if let q = near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: zone, view: true) {
-                            let qh = rules.hull(q), c = V(qh.cx, qh.cz)
-                            if Builder.inDoorway(c, floor: floor) { cur.pieces.removeAll { $0.id == q.id }; continue }
-                            taken.append(c)
-                            return true
+                func take(_ q: Piece?) -> Bool {
+                    guard let q else { return false }
+                    let qh = rules.hull(q), c = V(qh.cx, qh.cz)
+                    if Builder.inDoorway(c, floor: floor) || taken.contains(where: { simd_length($0 - c) < 13 }) { cur.pieces.removeAll { $0.id == q.id }; return false }
+                    taken.append(c)
+                    return true
+                }
+                // the picked spots, with a little searching around each
+                if preferred.contains(where: { sp in open(sp) && take(near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: zone, view: true)) }) { continue }
+                // then right against a wall: its own half-width in, or just clear of a heater
+                let half = max(h.w, h.d) / 2 + 0.5
+                func alongWalls(_ rooms: Set<String>) -> Bool {
+                    for w in wallSpots(rooms: rooms, from: here) {
+                        for inset in [half, half + 3, half + Places.heaterGap + 3] {
+                            let sp = w.at + w.into * inset
+                            if !open(sp) { continue }
+                            let q = at(p, x: sp.x, z: sp.y)
+                            if valid([q], view: true) { commit([q]); if take(q) { return true } }
                         }
                     }
                     return false
                 }
-                if tryAt(preferred + wallSpots(rooms: rooms, from: here), zone: zone) { continue }
-                if !spill.isEmpty, tryAt(wallSpots(rooms: spill, from: here), zone: nil) { continue }
+                if alongWalls(rooms) || (!spill.isEmpty && alongWalls(spill)) { continue }
                 // no wall spot anywhere: it stays where it is unless that's in the doorway or on top of something
                 if !Builder.inDoorway(here, floor: floor), valid([p]) { commit([p]); continue }
                 settle(p)

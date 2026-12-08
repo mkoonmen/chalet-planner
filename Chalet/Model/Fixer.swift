@@ -230,6 +230,14 @@ enum Fixer {
                 if let n = rep.routes.firstIndex(where: { "route-" + $0.id == i.id }) { return 1000 + n }
                 return Int.max
             }
+            // with only some pieces allowed to move, an issue none of them is part of can't be fixed: don't spend time on it
+            if let only {
+                for i in rep.issues where !failed.contains(i.id) {
+                    let k = kind(i.id)
+                    let leads = (k == "route" || k == "closet") ? i.movers : (i.pieceID.map { [$0] } ?? [])
+                    if !leads.contains(where: { id in cur.piece(id).map { only.contains(rules.leader(of: $0, in: cur)?.id ?? id) } ?? false }) { failed.insert(i.id) }
+                }
+            }
             let todo = rep.issues.filter { canTry($0) && !failed.contains($0.id) }.sorted { a, b in
                 let oa = order[kind(a.id)] ?? 3, ob = order[kind(b.id)] ?? 3
                 if oa != ob { return oa < ob }
