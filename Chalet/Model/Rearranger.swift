@@ -327,6 +327,8 @@ enum Rearranger {
         /// Wall-hung pieces on this floor, and how much this design raises each (so a desk's monitor clears a wall TV).
         let hung: [Piece]
         var raised: [String: Double] = [:]
+        /// Floor kept clear for sitting down at each desk placed so far (only that desk's own chair may stand in it).
+        var kept: [(rect: Rect, desk: String)] = []
         static let offs: [Double] = [0, 1, 2, 3.5, 5, 6.5, 8.8, 9.5, 12]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
@@ -414,6 +416,10 @@ enum Rearranger {
                 guard let up = raises(for: q, given: pending) else { return false }
                 for (id, by) in up { pending[id, default: 0] += by }
                 if !spotOK(q, in: l, view: view, heaters: heaters, acSlack: acSlack) { return false }
+                // room to sit at a desk stays clear
+                if q.blocksFloor {
+                    for k in kept where k.desk != q.id && seat[q.id] != k.desk && rules.rects(q).contains(where: { $0.overlaps(k.rect) }) { return false }
+                }
                 // a chair only goes under the table or desk it's seated at
                 if Rules.isSeat(q) {
                     for t in l.pieces where t.id != q.id && t.floor == floor && Rules.isTop(t) && seat[q.id] != t.id && rules.hull(t).overlaps(h) { return false }
@@ -430,6 +436,12 @@ enum Rearranger {
             cur.pieces.append(contentsOf: group)
             for (k, v) in seats { seatOf[k] = v }
             for q in group { for (id, by) in raises(for: q) ?? [:] { raised[id, default: 0] += by } }   // (desk first, so its chair sees the raise)
+            for q in group where Rearranger.role(q) == .desk {
+                let f = Rearranger.facing(q, rules: rules), h = rules.hull(q), room = 26.0
+                kept.removeAll { $0.desk == q.id }
+                kept.append((Rect(x0: f.x > 0.5 ? h.x1 : (f.x < -0.5 ? h.x0 - room : h.x0), z0: f.y > 0.5 ? h.z1 : (f.y < -0.5 ? h.z0 - room : h.z0),
+                                  x1: f.x > 0.5 ? h.x1 + room : (f.x < -0.5 ? h.x0 : h.x1), z1: f.y > 0.5 ? h.z1 + room : (f.y < -0.5 ? h.z0 : h.z1)), q.id))
+            }
         }
 
         typealias Extra = (Piece) -> (pieces: [Piece], seats: [String: String])?
@@ -624,8 +636,7 @@ enum Rearranger {
         LivingScheme(name: "Sofa as a divider facing the window, TV under the window", sofaSide: 2, sofaAlong: 89, tvFirst: false, tvAlong: 0, edge: 114, passage: 0),
         LivingScheme(name: "Sofa against the stairs, TV on the end wall", sofaSide: 1, sofaAlong: 155, tvFirst: false, tvAlong: 0),
         LivingScheme(name: "Sofa under the window, TV on the kitchen wall", sofaSide: 3, sofaAlong: 120, tvFirst: true, tvAlong: 151),
-        LivingScheme(name: "Sofa as a divider by the end wall, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0, edge: 114, passage: 1),
-        LivingScheme(name: "Sofa on the end wall toward the dining area, TV by the stairs", sofaSide: 0, sofaAlong: 150, tvFirst: false, tvAlong: 0)
+        LivingScheme(name: "Sofa as a divider by the end wall, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0, edge: 114, passage: 1)
     ]
 
     private struct Cast {
@@ -674,7 +685,7 @@ enum Rearranger {
             case .plant:
                 if inMainRoom(p) || bad(p) || !nearWall(p, rules: rules) { c.plants.append(p); take(p) }
             case .storage:
-                if bad(p) || wallGap(p, rules: rules) > 6 || (floor == .main && inMainRoom(p)) { c.walls.append(p); take(p) }
+                if bad(p) || wallGap(p, rules: rules) > 12.5 || (floor == .main && inMainRoom(p)) { c.walls.append(p); take(p) }
             case .other:
                 if bad(p) || !nearWall(p, rules: rules) || (floor == .main && inMainRoom(p)) { c.others.append(p); take(p) }
             }
@@ -968,10 +979,10 @@ enum Rearranger {
     // (not against the closet wall's doors: z 3–38 on that wall slides open)
     private static let bedSpots: [WallSpot] = [
         WallSpot(name: "Bed against the back wall", side: 2, edge: 0, along: 63, lo: 0, hi: 126.5),
-        WallSpot(name: "Bed against the back wall, toward the end wall", side: 2, edge: 0, along: 47, lo: 0, hi: 126.5),
+        WallSpot(name: "Bed against the back wall", side: 2, edge: 0, along: 47, lo: 0, hi: 126.5),
         WallSpot(name: "Bed on the end wall", side: 0, edge: 0, along: 62, lo: 0, hi: 132.5),
-        WallSpot(name: "Bed against the back wall, toward the closet", side: 2, edge: 0, along: 82, lo: 0, hi: 126.5),
-        WallSpot(name: "Bed on the end wall, toward the rail", side: 0, edge: 0, along: 84, lo: 0, hi: 132.5)
+        WallSpot(name: "Bed against the back wall", side: 2, edge: 0, along: 82, lo: 0, hi: 126.5),
+        WallSpot(name: "Bed on the end wall", side: 0, edge: 0, along: 84, lo: 0, hi: 132.5)
     ]
     private static let deskSpots: [WallSpot] = [
         WallSpot(name: "desk on the end wall", side: 0, edge: 0, along: 100, lo: 0, hi: 132.5),

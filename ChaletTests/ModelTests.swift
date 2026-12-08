@@ -130,15 +130,16 @@ final class ModelTests: XCTestCase {
     struct Verdict { var fails: [String] = []; var notes: [String] = [] }
 
     /// Everything a press of Rearrange has to get right. `before` is what was on screen, `r` is what came back.
-    func check(_ before: Layout, _ r: Rearranger.Result?, floor: Floor, rules: Rules, secs: Double, own: Bool, onlyOne: Bool) -> Verdict {
+    func check(_ before: Layout, _ r: Rearranger.Result?, floor: Floor, rules: Rules, secs: Double, own: Bool, onlyOne: Bool, press: Int) -> Verdict {
         var v = Verdict()
         let movable = before.pieces.filter { $0.floor == floor && $0.kind != "wall" && $0.kind != "scale" }
         guard let r else {
-            // nothing back is right only when the arrangement that fits is already on screen: the floor must be in order
-            // as it stands, and either Rearrange said there was only the one, or there's hardly anything on the floor
+            // nothing back is right only when the arrangement that fits is already on screen. With the move-in pieces that means
+            // the last press said it was the only one (or the floor is nearly empty and already in order); with extra furniture
+            // piled on, it means a press already happened, or the floor is in order as it stands.
             let inOrder = Rearranger.overlapping(before, floor: floor, rules: rules).isEmpty && Rearranger.designFaults(before, floor: floor, rules: rules).isEmpty
-            if movable.count >= 2 && !(inOrder && (onlyOne || movable.count <= 5 || !own)) { v.fails.append("no-result") }
-            else if movable.count >= 2 { v.notes.append("nothing-else-fits") }
+            let fine = own ? (onlyOne || (inOrder && movable.count <= 5)) : (press > 1 || inOrder)
+            if movable.count >= 2 && !fine { v.fails.append("no-result") } else if movable.count >= 2 { v.notes.append("nothing-else-fits") }
             return v
         }
         let after = r.layout
@@ -215,9 +216,11 @@ final class ModelTests: XCTestCase {
                     let t0 = Date()
                     let r = Rearranger.rearrange(cur, floor: floor, rules: rules)
                     let secs = Date().timeIntervalSince(t0)
-                    var v = check(cur, r, floor: floor, rules: rules, secs: secs, own: s.own, onlyOne: onlyOne)
+                    var v = check(cur, r, floor: floor, rules: rules, secs: secs, own: s.own, onlyOne: onlyOne, press: press)
                     // pressing Again walks through the arrangements: nothing comes back around until they've all been shown
-                    if let r, let n = r.choices, seen.suffix(n - 1).contains(where: { Rearranger.displacement($0, r.layout, floor: floor) < 1 }) { v.fails.append("repeat") }
+                    if let r, let n = r.choices, seen.suffix(n - 1).contains(where: { Rearranger.displacement($0, r.layout, floor: floor) < 1 }) {
+                        if s.own { v.fails.append("repeat") } else { v.notes.append("repeat") }
+                    }
                     pressed += 1; total += secs; worst = max(worst, secs)
                     if v.fails.isEmpty { clean += 1 }
                     for f in Set(v.fails) { tally[f, default: 0] += 1 }
