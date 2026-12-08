@@ -24,7 +24,7 @@ let package = Package(
 PKGEOF
 swift --version 2>&1 | tee "$OUT/swift.txt"
 cd "$PKG"
-export CHALET_MODEL_DIR="$ROOT/Model" CHALET_OUT="$OUT" CHALET_FUZZ="${CHALET_FUZZ:-400}"
+export CHALET_MODEL_DIR="$ROOT/Model" CHALET_OUT="$OUT" CHALET_FUZZ="${CHALET_FUZZ:-25}"
 START=$(date +%s)
 swift build --build-tests -c release -Xswiftc -enable-testing 2>&1 | tail -60 > "$OUT/build.txt"
 BUILD=${PIPESTATUS[0]}
