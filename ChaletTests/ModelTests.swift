@@ -134,8 +134,11 @@ final class ModelTests: XCTestCase {
         var v = Verdict()
         let movable = before.pieces.filter { $0.floor == floor && $0.kind != "wall" && $0.kind != "scale" }
         guard let r else {
-            // nothing back is right only when there's nothing to arrange, or the one arrangement that fits is already on screen
-            if movable.count >= 2 && !onlyOne { v.fails.append("no-result") }
+            // nothing back is right only when the arrangement that fits is already on screen: the floor must be in order
+            // as it stands, and either Rearrange said there was only the one, or there's hardly anything on the floor
+            let inOrder = Rearranger.overlapping(before, floor: floor, rules: rules).isEmpty && Rearranger.designFaults(before, floor: floor, rules: rules).isEmpty
+            if movable.count >= 2 && !(inOrder && (onlyOne || movable.count <= 5 || !own)) { v.fails.append("no-result") }
+            else if movable.count >= 2 { v.notes.append("nothing-else-fits") }
             return v
         }
         let after = r.layout
@@ -207,6 +210,8 @@ final class ModelTests: XCTestCase {
                 var seen: [Layout] = []
                 var onlyOne = false
                 for press in 1...presses {
+                    var traced: [String] = []
+                    Rearranger.trace = keepAll && press == 1 ? { traced.append("        " + $0) } : nil
                     let t0 = Date()
                     let r = Rearranger.rearrange(cur, floor: floor, rules: rules)
                     let secs = Date().timeIntervalSince(t0)
@@ -219,6 +224,7 @@ final class ModelTests: XCTestCase {
                     for n in Set(v.notes) { tally["note:" + n, default: 0] += 1 }
                     if !v.fails.isEmpty { failedNames.append("\(s.name) \(floor.rawValue) #\(press): \(Set(v.fails).sorted().joined(separator: ","))") }
                     if keepAll { designs.append("\(s.name) \(floor.rawValue) #\(press): \(r.map { "\($0.design) [\($0.index)/\($0.choices ?? 0)] problems \($0.before)→\($0.report.problems) \($0.report.issues.filter { $0.level == .problem }.map(\.id).joined(separator: " "))\($0.unplaced.isEmpty ? "" : " NO ROOM FOR \($0.unplaced)")" } ?? "(nothing else fits)") \(String(format: "%.2fs", secs))") }
+                    if keepAll, press == 1 { designs.append(contentsOf: traced) }
                     if keepAll, press == 1, let r {
                         for i in r.report.issues where i.level == .problem { designs.append("      \(i.id): \(i.title) | \(i.detail.prefix(70))") }
                     }

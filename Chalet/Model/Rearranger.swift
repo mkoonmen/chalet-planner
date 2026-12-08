@@ -200,7 +200,10 @@ enum Rearranger {
     /// The next arrangement for this floor: the best one if the floor isn't one of them yet, otherwise the one after
     /// the arrangement on screen (so pressing Again walks through them and comes back around).
     /// Nil only when there's nothing to arrange (fewer than two movable pieces) or no other arrangement fits.
-    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64 = 0, budget: TimeInterval = 4) -> Result? {
+    /// Set by the tests to see every design that was considered and how it scored.
+    nonisolated(unsafe) static var trace: ((String) -> Void)?
+
+    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64 = 0, budget: TimeInterval = 2.5) -> Result? {
         guard movable(l, floor: floor).count >= 2 else { return nil }
         let start = Date()
         let deadline = start.addingTimeInterval(budget * 0.5)
@@ -219,8 +222,11 @@ enum Rearranger {
                 return ["heat", "door", "landing", "head"].contains(Fixer.kind(i.id)) && i.level == .problem && l.piece(i.pieceID ?? "") != q && !atHome(q)
             }.count
             let faults = designFaults(cand, floor: floor, rules: rules).count
+            // a blocked way through the apartment is the worst kind of problem, so walkway problems count double
+            let routes = rep.issues.filter { $0.level == .problem && Fixer.kind($0.id) == "route" }.count
             return Scored(layout: cand, report: rep, name: d.name, clean: bad.isEmpty && unsafe == 0, faults: faults,
-                          key: Double(bad.count) * 5000 + Double(d.unplaced.count) * 2500 + Double(unsafe) * 1000 + Double(faults) * 600 + Double(rep.problems) * 100 + rep.cost,
+                          key: Double(bad.count) * 5000 + Double(unsafe) * 1000 + Double(faults) * 400 + Double(d.unplaced.count) * 300
+                              + Double(routes) * 150 + Double(rep.problems) * 100 + rep.cost,
                           unplaced: d.unplaced)
         }
         var all: [Scored] = []
@@ -232,23 +238,24 @@ enum Rearranger {
         all.sort { $0.key < $1.key }
         // tidy the best few with the one-tap fixer: only what the design itself moved, only this floor, and never what you've accepted
         let skip = Set(l.accepted ?? [])
-        for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget {
+        for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
             let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
             let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
             let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced), fixed)
             if s.clean && s.faults <= all[i].faults && s.key < all[i].key { all[i] = s }
         }
         all.sort { $0.key < $1.key }
-        // what's worth showing: clean designs that read as a room and come within two issues of the best one (six at most)
-        var pool = all.filter { $0.clean && $0.faults == 0 && $0.unplaced.isEmpty }
-        if pool.isEmpty { pool = all.filter { $0.clean && $0.unplaced.isEmpty } }
-        if pool.isEmpty { pool = all.filter(\.clean) }
+        // what's worth showing: clean designs that come close to the best one (six at most, two at least when there are two)
+        var pool = all.filter(\.clean)
         if pool.isEmpty { pool = Array(all.prefix(1)) }
-        if let best = pool.first?.report.problems {
-            let close = pool.filter { $0.report.problems <= best + 2 }
+        if let best = pool.first?.key {
+            let close = pool.filter { $0.key <= best + 260 }
             pool = close.count >= 2 ? close : Array(pool.prefix(2))
         }
         pool = Array(pool.prefix(6))
+        if let trace = Rearranger.trace {
+            for s in all { trace("\(pool.contains { $0.name == s.name } ? "*" : " ") \(Int(s.key)) \(s.name) clean=\(s.clean) faults=\(designFaults(s.layout, floor: floor, rules: rules)) unplaced=\(s.unplaced) problems=\(s.report.issues.filter { $0.level == .problem }.map(\.id))") }
+        }
         // two that ended up the same after tidying count once
         var distinct: [Scored] = []
         for s in pool where !distinct.contains(where: { displacement($0.layout, s.layout, floor: floor) < 3 }) { distinct.append(s) }
@@ -741,6 +748,14 @@ enum Rearranger {
         let range: (Int) -> (Double, Double) = { side in side < 2 ? (Zone.living.z0, side == 1 ? 205.5 : Zone.living.z1) : (Zone.living.x0, Zone.living.x1) }
         var placedSofa: Piece?, placedTV: Piece?
         let sofaEdge = s.edge ?? wallEdge(s.sofaSide)
+        // the shoe cabinet goes first, on the stairs side just inside the door (on the front wall it squeezes the way in);
+        // when the sofa takes the stairs side it waits for whatever wall is left
+        if s.sofaSide != 1 {
+            for e in c.entry {
+                let eh = rules.hull(e), len = max(eh.w, eh.d)
+                b.against(e, side: 1, edge: 178, along: 197 - len / 2, slide: 10, lo: 104.5, hi: 205.5)
+            }
+        }
         if s.tvFirst, let tv = c.tv {
             let r = range(tvSide)
             placedTV = b.against(tv, side: tvSide, edge: wallEdge(tvSide), along: s.tvAlong, slide: 24, lo: r.0, hi: r.1)
@@ -842,7 +857,7 @@ enum Rearranger {
         }
         // shoe cabinet and the like by the door: the front wall beside it, then the stairs side, then anywhere on a wall
         for e in c.entry where !b.has(e.id) {
-            let tries: [(Int, Double, Double, Double, Double, Double)] = [(3, 234, 150, 16, 0, 172), (1, 178, 125, 20, 104.5, 205.5), (3, 234, 40, 40, 0, 172)]
+            let tries: [(Int, Double, Double, Double, Double, Double)] = [(1, 178, 181, 40, 104.5, 205.5), (0, 0, 205, 30, 104.5, 234), (3, 234, 40, 40, 0, 172), (3, 234, 150, 16, 0, 172)]
             if !tries.contains(where: { b.against(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, lo: $0.4, hi: $0.5) != nil }) { b.settle(e, wall: true) }
         }
         // desks: against a living room wall with the chair tucked in and room to pull it out
@@ -854,8 +869,9 @@ enum Rearranger {
                                                                  (1, 178, 150, 104.5, 205.5), (3, 234, 120, 0, 172)]
             if !spots.contains(where: { b.against(d, side: $0.0, edge: $0.1, along: $0.2, slide: 30, lo: $0.3, hi: $0.4, view: true, extra: extra) != nil }) {
                 if b.toWall(d, rooms: ["living", "dining"], extra: extra) == nil {
-                    if !loose { return false }
-                    b.settle(d, wall: true)
+                    // no free wall for it in this arrangement: it stays as near as it can to where it was, and the result says so
+                    b.settle(d)
+                    if !b.unplaced.contains(d.id) { b.unplaced.append(d.id) }
                     if let chair { b.settle(chair) }
                 }
             }
