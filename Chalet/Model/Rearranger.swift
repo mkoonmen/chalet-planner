@@ -208,7 +208,7 @@ enum Rearranger {
         let start = Date()
         let deadline = start.addingTimeInterval(budget * 0.5)
         let designs = floor == .main ? mainDesigns(l, rules: rules, deadline: deadline) : loftDesigns(l, rules: rules, deadline: deadline)
-        struct Scored { var layout: Layout; var report: FitReport; let name: String; var clean: Bool; var faults: Int; var key: Double; let unplaced: [String] }
+        struct Scored { var layout: Layout; var report: FitReport; let name: String; var clean: Bool; var faults: Int; var key: Double; let unplaced: [String]; let turned: Bool }
         let wasBad = Set(overlapping(l, floor: floor, rules: rules))
         let homes = rules.catalog.defaultPieces()
         func atHome(_ p: Piece?) -> Bool { p.map { q in homes.contains { $0.id == q.id && $0.floor == q.floor && abs($0.x - q.x) < 0.5 && abs($0.z - q.z) < 0.5 && $0.rot == q.rot } } ?? false }
@@ -226,8 +226,8 @@ enum Rearranger {
             let routes = rep.issues.filter { $0.level == .problem && Fixer.kind($0.id) == "route" }.count
             return Scored(layout: cand, report: rep, name: d.name, clean: bad.isEmpty && unsafe == 0, faults: faults,
                           key: Double(bad.count) * 5000 + Double(unsafe) * 1000 + Double(faults) * 400 + Double(d.unplaced.count) * 300
-                              + Double(routes) * 150 + Double(rep.problems) * 100 + rep.cost,
-                          unplaced: d.unplaced)
+                              + Double(routes) * 150 + Double(rep.problems) * 100 + rep.cost + (d.turned ? 350 : 0),   // your table's direction comes first
+                          unplaced: d.unplaced, turned: d.turned)
         }
         var all: [Scored] = []
         for d in designs {
@@ -241,17 +241,15 @@ enum Rearranger {
         for i in all.indices.prefix(4) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 0.8 {
             let movedIDs = Set(all[i].layout.pieces.filter { p in p.floor == floor && p.kind != "wall" && l.piece(p.id) != p }.map(\.id))
             let fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip, floors: [floor], only: movedIDs).layout
-            let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced), fixed)
+            let s = score(Design(name: all[i].name, layout: fixed, unplaced: all[i].unplaced, turned: all[i].turned), fixed)
             if s.clean && s.faults <= all[i].faults && s.key < all[i].key { all[i] = s }
         }
         all.sort { $0.key < $1.key }
         // what's worth showing: clean designs that come close to the best one (six at most, two at least when there are two)
         var pool = all.filter(\.clean)
         if pool.isEmpty { pool = Array(all.prefix(1)) }
-        if let best = pool.first?.key {
-            let close = pool.filter { $0.key <= best + 260 }
-            pool = close.count >= 2 ? close : Array(pool.prefix(2))
-        }
+        // (an arrangement that's far worse than the best one, say with the way to the kitchen blocked, isn't offered at all)
+        if let best = pool.first?.key { pool = pool.filter { $0.key <= best + 560 } }
         pool = Array(pool.prefix(6))
         if let trace = Rearranger.trace {
             for s in all { trace("\(pool.contains { $0.name == s.name } ? "*" : " ") \(Int(s.key)) \(s.name) clean=\(s.clean) faults=\(designFaults(s.layout, floor: floor, rules: rules)) unplaced=\(s.unplaced) problems=\(s.report.issues.filter { $0.level == .problem }.map(\.id))") }
@@ -282,7 +280,7 @@ enum Rearranger {
     }
 
     /// One finished arrangement of a floor.
-    private struct Design { let name: String; let layout: Layout; let unplaced: [String] }
+    private struct Design { let name: String; let layout: Layout; let unplaced: [String]; var turned = false }
 
     // MARK: - building
 
@@ -506,14 +504,14 @@ enum Rearranger {
             }
         }
 
-        func design(_ name: String, like l: Layout) -> Design {
+        func design(_ name: String, like l: Layout, turned: Bool = false) -> Design {
             var out = cur.inOrder(of: l), name = name
             for (id, by) in raised.sorted(by: { $0.key < $1.key }) where by > 0 {
                 guard let i = out.pieces.firstIndex(where: { $0.id == id }) else { continue }
                 out.pieces[i].lift = (out.pieces[i].lift ?? 0) + by
                 name += " (\(FitCheck.isTV(out.pieces[i]) ? "wall TV" : Rules.niceName(out.pieces[i].name).dropFirst(4)) raised \(Int(by))″)"
             }
-            return Design(name: name, layout: out, unplaced: unplaced)
+            return Design(name: name, layout: out, unplaced: unplaced, turned: turned)
         }
 
         // MARK: chairs
@@ -590,19 +588,25 @@ enum Rearranger {
 
     // MARK: - main floor
 
-    private struct LivingScheme { let name: String; let sofaSide: Int; let sofaAlong: Double; let tvFirst: Bool; let tvAlong: Double; var edge: Double? = nil }
+    /// One way of setting up the living room. `passage`: a divider sofa leaves a 30″ way through to the dining area on that side
+    /// (0 = the end-wall side, 1 = the kitchen-wall side) instead of sitting at a fixed spot.
+    private struct LivingScheme {
+        let name: String; let sofaSide: Int; let sofaAlong: Double; let tvFirst: Bool; let tvAlong: Double
+        var edge: Double? = nil
+        var passage: Int? = nil
+    }
 
     private static func wallEdge(_ side: Int) -> Double { [Zone.living.x0, Zone.living.x1, Zone.living.z0, Zone.living.z1][side] }
     private static func opposite(_ side: Int) -> Int { [1, 0, 3, 2][side] }
 
     private static let livingSchemes: [LivingScheme] = [
-        LivingScheme(name: "Sofa on the end wall, TV by the stairs", sofaSide: 0, sofaAlong: 160, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa as a divider facing the window, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0, edge: 114),
+        // (169 keeps a long sectional 6″ off the front heater and 30″ clear of the dining chairs)
+        LivingScheme(name: "Sofa on the end wall, TV by the stairs", sofaSide: 0, sofaAlong: 169, tvFirst: false, tvAlong: 0),
+        LivingScheme(name: "Sofa as a divider facing the window, TV under the window", sofaSide: 2, sofaAlong: 89, tvFirst: false, tvAlong: 0, edge: 114, passage: 0),
         LivingScheme(name: "Sofa against the stairs, TV on the end wall", sofaSide: 1, sofaAlong: 155, tvFirst: false, tvAlong: 0),
         LivingScheme(name: "Sofa under the window, TV on the kitchen wall", sofaSide: 3, sofaAlong: 120, tvFirst: true, tvAlong: 151),
-        LivingScheme(name: "Sofa on the end wall by the window, TV by the stairs", sofaSide: 0, sofaAlong: 176, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa as a divider in the middle, TV under the window", sofaSide: 2, sofaAlong: 86, tvFirst: false, tvAlong: 0, edge: 110),
-        LivingScheme(name: "Sofa as a divider against the dining area, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0)
+        LivingScheme(name: "Sofa as a divider by the end wall, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0, edge: 114, passage: 1),
+        LivingScheme(name: "Sofa on the end wall toward the dining area, TV by the stairs", sofaSide: 0, sofaAlong: 150, tvFirst: false, tvAlong: 0)
     ]
 
     private struct Cast {
@@ -662,18 +666,21 @@ enum Rearranger {
         return c
     }
 
-    /// The dining set in the dining area: the table the way it's turned now (the long way if it isn't in the dining area),
-    /// chairs seated around it. The other way round only when that way doesn't fit.
-    private static func diningSet(_ b: Builder, cast c: Cast) -> (name: String, group: [Piece], seats: [String: String], left: [Piece])? {
-        guard let t = c.table else { return nil }
+    typealias DiningWay = (name: String, turned: Bool, group: [Piece], seats: [String: String], left: [Piece])
+
+    /// The dining set in the dining area, chairs seated around the table: the way the table is turned now first
+    /// (the long way if it isn't in the dining area at the moment), then the other way round.
+    private static func diningWays(_ b: Builder, cast c: Cast) -> [DiningWay] {
+        guard let t = c.table else { return [] }
         let rules = b.rules, h = rules.hull(t)
         let inDining = rules.room(t) == "dining"
         let keepLong = inDining ? h.w >= h.d : true
+        var out: [DiningWay] = []
         for long in [keepLong, !keepLong] {
             let rot = (h.w >= h.d) == long ? t.rot : (t.rot + 90).truncatingRemainder(dividingBy: 360)
             var spots: [V] = long ? [V(75, 65.76), V(76, 62), V(72, 60), V(78, 56)] : [V(74, 58), V(77, 58), V(71, 60), V(80, 56)]
             if inDining && long == keepLong { spots.insert(V(h.cx, h.cz), at: 0) }
-            for ends in [true, false] {
+            search: for ends in [true, false] {
                 for s in spots {
                     var r = 0.0
                     while r <= 18 {
@@ -685,8 +692,9 @@ enum Rearranger {
                             if ch.x0 < Zone.dining.x0 || ch.x1 > Zone.dining.x1 + 30 || ch.z1 > Zone.dining.z1 - 2 { continue }
                             let seated = b.seats(around: cand, chairs: c.diningChairs, ends: ends)
                             if b.valid([cand] + seated.pieces, seats: seated.seats) {
-                                let name = long == keepLong ? "" : (long ? "table the long way" : "table turned")
-                                return (name, [cand] + seated.pieces, seated.seats, seated.left)
+                                let turned = long != keepLong
+                                out.append((turned ? (long ? "table the long way" : "table turned") : "", turned, [cand] + seated.pieces, seated.seats, seated.left))
+                                break search
                             }
                         }
                         r += 3
@@ -694,18 +702,18 @@ enum Rearranger {
                 }
             }
         }
-        return nil
+        return out
     }
 
     private static func mainDesigns(_ l: Layout, rules: Rules, deadline: Date) -> [Design] {
         let c = cast(l, floor: .main, rules: rules)
         var out: [Design] = []
         // cabinets and shelves from the move-in plan go back to their own spots first, then the dining set
-        func begin() -> (Builder, [Piece]) {
+        func begin(_ way: DiningWay?) -> (Builder, [Piece]) {
             let b = Builder(l, floor: .main, rules: rules, movers: c.movers)
             b.goHome(c.walls)
             var left = c.diningChairs
-            if let way = diningSet(b, cast: c) {
+            if let way {
                 b.commit(way.group, seats: way.seats)
                 left = way.left
             } else if let t = c.table {
@@ -717,24 +725,26 @@ enum Rearranger {
             }
             return (b, left)
         }
-        let first = begin()
-        let wayName = c.table.flatMap { t in first.0.cur.piece(t.id).map { p in
-            let was = rules.hull(t), now = rules.hull(p)
-            return rules.room(t) == "dining" && (was.w >= was.d) != (now.w >= now.d) ? (now.w >= now.d ? "table the long way" : "table turned") : ""
-        } } ?? ""
+        let probe = Builder(l, floor: .main, rules: rules, movers: c.movers)
+        probe.goHome(c.walls)
+        let found = diningWays(probe, cast: c)
+        let ways: [DiningWay?] = found.isEmpty ? [nil] : found.map { $0 }
         let hasLiving = c.sofa != nil || c.tv != nil
-        for (i, s) in livingSchemes.enumerated() {
-            if out.count >= 2 && Date() > deadline { break }
-            let (b, left) = i == 0 ? first : begin()
-            guard livingRoom(b, scheme: s, cast: c), finishMain(b, cast: c, leftChairs: left) else { continue }
-            var name = hasLiving ? s.name : ""
-            if !wayName.isEmpty { name = name.isEmpty ? wayName.prefix(1).uppercased() + wayName.dropFirst() : "\(name) · \(wayName)" }
-            out.append(b.design(name.isEmpty ? "Tidied up" : name, like: l))
-            if !hasLiving { break }      // without a sofa or TV the living room only has the one arrangement
+        // every living room with your table the way it is, then the same again with the table turned
+        for way in ways {
+            for s in livingSchemes {
+                if out.count >= 2 && Date() > deadline { break }
+                let (b, left) = begin(way)
+                guard livingRoom(b, scheme: s, cast: c), finishMain(b, cast: c, leftChairs: left) else { continue }
+                var name = hasLiving ? s.name : ""
+                if let w = way, !w.name.isEmpty { name = name.isEmpty ? w.name.prefix(1).uppercased() + w.name.dropFirst() : "\(name) · \(w.name)" }
+                out.append(b.design(name.isEmpty ? "Tidied up" : name, like: l, turned: way?.turned ?? false))
+                if !hasLiving { break }      // without a sofa or TV the living room only has the one arrangement
+            }
         }
         if out.isEmpty {
             // nothing worked as a designed room (say, a sofa too big for every wall): seat the chairs, clear the overlaps, everything to the nearest spot that works
-            let (b, left) = begin()
+            let (b, left) = begin(ways[0])
             _ = finishMain(b, cast: c, leftChairs: left, loose: true)
             out.append(b.design("Tidied up", like: l))
         }
@@ -767,8 +777,15 @@ enum Rearranger {
             }
         } else {
             if let sofa = c.sofa {
-                let r = range(s.sofaSide)
-                placedSofa = b.against(sofa, side: s.sofaSide, edge: sofaEdge, along: s.sofaAlong, slide: 30, lo: r.0, hi: r.1)
+                var r = range(s.sofaSide), along = s.sofaAlong, slide = 30.0
+                if let passage = s.passage {
+                    // a divider leaves a 30″ way through between the living room and the dining area
+                    let w = max(rules.hull(sofa).w, rules.hull(sofa).d)
+                    if passage == 0 { r.0 = 33; along = 33 + w / 2 } else { r.1 = 94; along = 94 - w / 2 }
+                    slide = 12
+                    if r.1 - r.0 < w { return false }
+                }
+                placedSofa = b.against(sofa, side: s.sofaSide, edge: sofaEdge, along: along, slide: slide, lo: r.0, hi: r.1)
                 if placedSofa == nil { return false }
             }
             if let tv = c.tv {
@@ -887,7 +904,8 @@ enum Rearranger {
         }
         // beside the sofa's ends, beside the TV, then the room's corners: side tables first, then lamps, then plants
         var spots: [V] = []
-        if let sofa = c.sofa.flatMap({ b.cur.piece($0.id) }) {
+        // (not beside a divider sofa: that's the way through to the dining area)
+        if let sofa = c.sofa.flatMap({ b.cur.piece($0.id) }), wallGap(sofa, rules: rules) <= 14 {
             let sh = rules.hull(sofa), back = -facing(sofa, rules: rules), alongX = abs(back.y) > 0.5
             let backLine = alongX ? (back.y < 0 ? sh.z0 + 9 : sh.z1 - 9) : (back.x < 0 ? sh.x0 + 9 : sh.x1 - 9)
             for sgn in [-1.0, 1.0] {
