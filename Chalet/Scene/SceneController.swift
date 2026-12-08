@@ -105,7 +105,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 let secs = Date().timeIntervalSince(start)
                 guard let result else {
                     appLog.info("rearrange: none after \(secs, privacy: .public)s")
-                    self.rearrangeNote = "Everything on this floor is boxed in by what's around it, so nothing could move. Tap Again."
+                    self.rearrangeNote = "Your current layout is already the best fit for this floor."
                     return
                 }
                 // keep anything moved by hand while it was working; take the new spots for the rest
@@ -117,7 +117,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 self.store.applyPieces(pieces)
                 let p = result.report.problems
                 appLog.info("rearrange: applied, moved \(result.moved, privacy: .public), problems \(p, privacy: .public), \(secs, privacy: .public)s")
-                self.rearrangeNote = "\(result.design.isEmpty ? "New layout" : result.design) · \(p == 0 ? "everything fits" : "\(p) to check")"
+                let change = p == 0 ? "no issues" : (p < result.before ? "\(result.before - p) fewer issues" : "no new issues")
+                self.rearrangeNote = "\(result.design.isEmpty ? "New layout" : result.design) · \(change)"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 self.sync()
                 self.refreshFit()

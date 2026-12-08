@@ -14,7 +14,11 @@ import simd
 /// ranked by the fit check and each press shows a different one, never the arrangement you're looking at.
 /// Wall-hung pieces, the kitchen and the closets stay as they are.
 enum Rearranger {
-    struct Result { let layout: Layout; let moved: Int; let report: FitReport; var design: String = "" }
+    struct Result {
+        let layout: Layout; let moved: Int; let report: FitReport; var design: String = ""
+        /// Problems on this floor before the press (so the note can say what got better).
+        var before: Int = 0
+    }
 
     typealias V = SIMD2<Double>
 
@@ -94,16 +98,34 @@ enum Rearranger {
             seen.append(s.layout)
             return true
         }
-        // never worse than what you have: no more problems than now (or than the best design manages)
-        let cap = max(FitCheck.run(l, rules: rules, floors: [floor]).problems, ranked.filter(\.clean).map(\.report.problems).min() ?? 0)
-        let clean = ranked.filter { $0.clean && $0.report.problems <= cap }
+        // tidy the best designs with the one-tap fixer (only this floor moves; issues you've accepted are left alone)
+        let skip = Set(l.accepted ?? [])
+        var polished: [Scored] = []
+        for s in ranked {
+            guard s.clean, polished.count < 6, Date().timeIntervalSince(start) < budget * 2 else { polished.append(s); continue }
+            var fixed = Fixer.fixAll(s.layout, rules: rules, limit: 6, skip: skip).layout
+            for i in fixed.pieces.indices where fixed.pieces[i].floor != floor { fixed.pieces[i] = s.layout.pieces[i] }
+            let rep = FitCheck.run(fixed, rules: rules, floors: [floor])
+            let newClash = fixed.pieces.contains { q in q.floor == floor && l.piece(q.id) != q && !rules.clashes(q, in: fixed).isEmpty }
+            if !newClash && rep.problems <= s.report.problems && rep.cost <= s.report.cost {
+                polished.append(Scored(score: rep.cost, layout: fixed, report: rep, name: s.name, clean: true))
+            } else {
+                polished.append(s)
+            }
+        }
+        // never worse than what you have: no more problems than now, and the fewest problems any design manages first
+        let nowProblems = FitCheck.run(l, rules: rules, floors: [floor]).problems
+        let fewest = polished.filter(\.clean).map(\.report.problems).min() ?? 0
+        let clean = polished.filter { $0.clean && $0.report.problems <= max(fewest, min(nowProblems, fewest + 1)) }
+            .sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }
         // a real change each press: the big pieces move (not just the table turning), when there's a design like that
         let big = clean.filter { displacement(l, $0.layout, floor: floor) >= 12 }
-        let pool = clean.isEmpty ? Array(ranked.prefix(2)) : Array((big.isEmpty ? clean : big).prefix(8))
+        let pool = clean.isEmpty ? Array(ranked.prefix(1)) : Array((big.isEmpty ? clean : big).prefix(6))
         guard !pool.isEmpty else { return nil }
         let pick = pool[Int((seed / 7) % UInt64(pool.count))]
         let moved = zip(l.pieces, pick.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
-        return Result(layout: pick.layout, moved: moved, report: pick.report, design: pick.name)
+        return Result(layout: pick.layout, moved: moved, report: pick.report, design: pick.name,
+                      before: FitCheck.run(l, rules: rules, floors: [floor]).problems)
     }
 
     /// How many pieces on this floor overlap something.
@@ -459,19 +481,20 @@ enum Rearranger {
     // MARK: - loft
 
     private struct BedScheme { let name: String; let side: Int; let edge: Double; let along: Double }
+    // (not against the closet wall: the loft closet's sliding doors are on it)
     private static let bedSchemes: [BedScheme] = [
         BedScheme(name: "Bed against the back wall", side: 2, edge: 0, along: 63),
-        BedScheme(name: "Bed against the back wall, toward the closet", side: 2, edge: 0, along: 84),
-        BedScheme(name: "Bed on the end wall", side: 0, edge: 8.8, along: 92),
-        BedScheme(name: "Bed against the closet wall", side: 1, edge: 126.5, along: 35)
+        BedScheme(name: "Bed against the back wall, off the heater", side: 2, edge: 0, along: 46),
+        BedScheme(name: "Bed on the end wall", side: 0, edge: 8.8, along: 60),
+        BedScheme(name: "Bed on the end wall, toward the back", side: 0, edge: 8.8, along: 52)
     ]
     private struct DeskSpot { let name: String; let side: Int; let edge: Double; let along: Double }
     private static let deskSpots: [DeskSpot] = [
         DeskSpot(name: "desk at the rail", side: 3, edge: 132.5, along: 60),
-        DeskSpot(name: "desk at the rail by the stairs", side: 3, edge: 132.5, along: 100),
-        DeskSpot(name: "desk on the end wall", side: 0, edge: 2.8, along: 100),
-        DeskSpot(name: "desk on the back wall", side: 2, edge: 0, along: 100),
-        DeskSpot(name: "desk on the closet wall", side: 1, edge: 126.5, along: 38)
+        DeskSpot(name: "desk at the rail, left", side: 3, edge: 132.5, along: 36),
+        DeskSpot(name: "desk at the rail by the stairs", side: 3, edge: 132.5, along: 108),
+        DeskSpot(name: "desk on the end wall", side: 0, edge: 2.8, along: 104),
+        DeskSpot(name: "desk on the back wall", side: 2, edge: 0, along: 100)
     ]
 
     private static func loftDesigns(_ l: Layout, rules: Rules) -> [(String, Layout)] {

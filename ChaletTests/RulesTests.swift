@@ -450,7 +450,7 @@ final class RulesTests: XCTestCase {
                     let r = Rearranger.rearrange(cur, floor: floor, rules: rules, seed: UInt64(press * 31 + name.count))
                     let secs = Date().timeIntervalSince(t0)
                     let got = try XCTUnwrap(r, "\(name) \(floor) press \(press): no result")
-                    log.append("\(name) \(floor) #\(press): \(got.design) — moved \(got.moved), problems \(got.report.problems), \(String(format: "%.1f", secs))s")
+                    log.append("\(name) \(floor) #\(press): \(got.design) — moved \(got.moved), problems \(got.report.problems) \(got.report.issues.filter { $0.level == .problem }.map(\.id)), \(String(format: "%.1f", secs))s")
                     XCTAssertFalse(got.design.isEmpty)
                     if floor == .main, name != "messy",
                        let tv = got.layout.pieces.first(where: { $0.floor == .main && FitCheck.isTV($0) && $0.kind != "wall" }),
