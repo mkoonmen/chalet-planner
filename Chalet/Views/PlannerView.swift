@@ -119,17 +119,21 @@ struct PlannerView: View {
             }
         }
         .sheet(item: $sheet) { kind in
-            switch kind {
-            case .add: AddSheet(store: store, scene: scene)
-            case .outlets: OutletsSheet(store: store, scene: scene)
-            case .shop: ShopSheet(store: store, scene: scene)
-            case .layouts: LayoutsSheet(store: store)
-            case .ar: ARSheet(store: store, scene: scene)
-            case .fit: FitSheet(store: store, scene: scene)
-            case .tips: TipsSheet()
-            case .pieces: PiecesSheet(store: store, scene: scene)
-            case .movein: MoveInSheet(store: store, scene: scene)
+            Group {
+                switch kind {
+                case .add: AddSheet(store: store, scene: scene)
+                case .outlets: OutletsSheet(store: store, scene: scene)
+                case .shop: ShopSheet(store: store, scene: scene)
+                case .layouts: LayoutsSheet(store: store)
+                case .ar: ARSheet(store: store, scene: scene)
+                case .fit: FitSheet(store: store, scene: scene)
+                case .tips: TipsSheet()
+                case .pieces: PiecesSheet(store: store, scene: scene)
+                case .movein: MoveInSheet(store: store, scene: scene)
+                }
             }
+            // a solid backing: at half height the default glass lets the plan and the toolbar show through the text
+            .presentationBackground(.thickMaterial)
         }
         .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
         .onChange(of: scene.requestSheet) { _, next in

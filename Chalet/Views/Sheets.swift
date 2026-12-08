@@ -305,24 +305,36 @@ struct ShopSheet: View {
         }
     }
 
+    /// The same product bought several times (six dining chairs) is one line with a count.
+    private struct Line: Identifiable { let id: String; var items: [Piece] }
+    private func lines(_ items: [Piece]) -> [Line] {
+        var out: [Line] = [], at: [String: Int] = [:]
+        for p in items {
+            let key = "\(p.name)|\(p.model)|\(p.price ?? -1)|\(p.store ?? "")|\(p.link ?? "")|\(p.sx)|\(p.sz)"
+            if let i = at[key] { out[i].items.append(p) } else { at[key] = out.count; out.append(Line(id: p.id, items: [p])) }
+        }
+        return out
+    }
+
     @ViewBuilder private func list(_ title: String, _ items: [Piece]) -> some View {
         if !items.isEmpty {
             Section(title) {
-                ForEach(items) { p in
+                ForEach(lines(items)) { line in
+                    let p = line.items[0], n = line.items.count
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.name).font(.subheadline.weight(.semibold))
+                            Text(n > 1 ? "\(p.name) × \(n)" : p.name).font(.subheadline.weight(.semibold))
                             let s = store.rules.size(p)
-                            Text("\(feetInches(s.w)) × \(feetInches(s.d))\(p.store.map { " · " + $0 } ?? "")").font(.caption).foregroundStyle(.secondary)
+                            Text("\(feetInches(s.w)) × \(feetInches(s.d))\(p.store.map { " · " + $0 } ?? "")\(n > 1 && p.price != nil ? " · \(money(p.price ?? 0)) each" : "")").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if let price = p.price { Text(money(price)).monospacedDigit().font(.subheadline) }
+                        if let price = p.price { Text(money(price * Double(n))).monospacedDigit().font(.subheadline) }
                         if let s = p.link, let url = URL(string: s), url.scheme != nil {
                             Link(destination: url) { Image(systemName: "safari") }.buttonStyle(.borderless)
                         }
                         Menu {
                             ForEach(PieceStatus.allCases) { st in
-                                Button(st.label) { store.updatePiece(p.id) { $0.status = st } }
+                                Button(n > 1 ? "\(st.label) (all \(n))" : st.label) { for q in line.items { store.updatePiece(q.id) { $0.status = st } } }
                             }
                             Button("Show it") { store.selection = .piece(p.id); dismiss() }
                         } label: { Image(systemName: "ellipsis.circle") }
