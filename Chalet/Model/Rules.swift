@@ -167,8 +167,15 @@ struct Rules {
         return (n.contains("table") || n.contains("desk")) && !isSeat(p)
     }
 
+    /// How far a chair may reach under a table or desk and still count as tucked in.
+    static let tuckDepth: Double = 16.5
+
+    /// A chair tucked a little way under a table or desk doesn't count as bumping it. One shoved right through it does.
     private func tucks(_ a: Piece, _ b: Piece) -> Bool {
-        (Rules.isSeat(a) && Rules.isTop(b)) || (Rules.isSeat(b) && Rules.isTop(a))
+        guard (Rules.isSeat(a) && Rules.isTop(b)) || (Rules.isSeat(b) && Rules.isTop(a)) else { return false }
+        let ha = hull(a), hb = hull(b)
+        let ow = min(ha.x1, hb.x1) - max(ha.x0, hb.x0), od = min(ha.z1, hb.z1) - max(ha.z0, hb.z0)
+        return min(ow, od) <= Rules.tuckDepth
     }
 
     /// Chairs and stools tucked against this table or desk: they move with it.

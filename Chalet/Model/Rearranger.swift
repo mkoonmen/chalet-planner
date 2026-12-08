@@ -5,42 +5,34 @@ import simd
 
 /// "Rearrange": a new, designed arrangement of one floor at the press of a button.
 ///
-/// It doesn't try random spots. It builds whole layouts the way you'd set up each room, then fit-checks them:
-/// - Living room: the sofa against a wall (or backing onto the dining area as a divider), the TV straight across
-///   from it at a sensible viewing distance, the coffee table in front of the sofa with the rug centered under it,
-///   the shoe cabinet by the door, plants in free corners and beside the sofa.
-/// - Dining: the table with its chairs, the long way or turned (three chairs a side).
-/// - Loft: the bed's headboard against a wall, the TV-free walls for the desk (its chair comes with it),
-///   nightstands beside the bed, plants in corners.
-/// Designs with overlaps or anything unsafe (heater, door swing, stairs, low ceiling) are dropped; the rest are
-/// ranked by the fit check and each press shows a different one, never the arrangement you're looking at.
-/// Wall-hung pieces, the kitchen and the closets stay as they are.
+/// It works from what each piece IS, not from where it happens to be standing, so it also straightens out a floor
+/// that's been dragged into a mess:
+/// - the dining table goes in the dining area and every dining chair is seated around it;
+/// - the sofa goes against a wall (or backs onto the dining area as a divider) with the TV straight across from it,
+///   the coffee table in front of the seat and the rug centered under it;
+/// - a desk goes against a wall with its chair tucked in and room to pull it out; a bed gets its headboard on a wall
+///   with nightstands beside it;
+/// - cabinets, shelves and the like that are already against a wall stay exactly where they are; floating ones go
+///   back to a wall; lamps, side tables and plants go beside the sofa, the TV, or in corners.
+/// Every spot is checked while it's being built (no overlaps, a chair only under its own table, 6″ off the heaters,
+/// clear of the door swing, the stair landing and the wall AC). The finished designs go through the fit check and
+/// the one-tap fixer, and are ranked. Each press shows the next one; pressing Again walks through them in order.
+/// Wall-hung pieces and the other floor are never touched. ChaletTests/ModelTests.swift runs this on thousands of
+/// random layouts.
 enum Rearranger {
     struct Result {
-        let layout: Layout; let moved: Int; let report: FitReport; var design: String = ""
+        let layout: Layout
+        let moved: Int
+        let report: FitReport
+        var design: String = ""
         /// Problems on this floor before the press (so the note can say what got better).
         var before: Int = 0
+        /// How many arrangements there are to step through, and which one this is (1-based).
         var choices: Int? = nil
+        var index: Int = 1
     }
-    static func overlapping(_ l: Layout, floor: Floor, rules: Rules) -> [String] {
-        l.pieces.filter { $0.floor == floor && !rules.clashes($0, in: l).isEmpty }.map(\.id)
-    }
-    static func designFaults(_ l: Layout, floor: Floor, rules: Rules) -> [String] { [] }
 
     typealias V = SIMD2<Double>
-
-    /// A small seeded random generator (kept for callers that want repeatable variety).
-    struct Rand {
-        var s: UInt64
-        mutating func next() -> Double {
-            s &+= 0x9E37_79B9_7F4A_7C15
-            var z = s
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return Double((z ^ (z >> 31)) >> 11) / Double(1 << 53)
-        }
-        mutating func range(_ a: Double, _ b: Double) -> Double { a + (b - a) * next() }
-    }
 
     /// 0 = toward x = 0 (the sofa wall / loft end wall), 1 = toward +x (stairs / closet side), 2 = toward the back, 3 = toward the front.
     static let dirs: [V] = [V(-1, 0), V(1, 0), V(0, -1), V(0, 1)]
@@ -51,19 +43,43 @@ enum Rearranger {
         return V(v.x * c - v.y * s, v.x * s + v.y * c)
     }
 
-    /// Which side of a piece is its back (local vector), judged from where it stands: the side right up against a wall or a built-in.
-    static func back(of p: Piece, in l: Layout, rules: Rules) -> V? {
-        let walls = Set(Plan.sideNames(p.floor) + Plan.fixed(p.floor).map(\.name))
-        let gaps = rules.clearances(p, in: l)
-        guard let g = gaps.filter({ $0.dist < 3 && walls.contains($0.name) }).min(by: { $0.dist < $1.dist }) else { return nil }
-        let local = world(dirs[g.dir], rot: -p.rot)
-        return V(local.x.rounded(), local.y.rounded())
+    static func dirIndex(_ v: V) -> Int { abs(v.x) > abs(v.y) ? (v.x > 0 ? 1 : 0) : (v.y > 0 ? 3 : 2) }
+
+    // MARK: - what each piece is
+
+    enum Role { case sofa, accent, tv, coffee, rug, entry, plant, lamp, sideTable, diningTable, diningChair, desk, deskChair, bed, nightstand, storage, other }
+
+    static func role(_ p: Piece) -> Role {
+        if p.kind == "rug" { return .rug }
+        if p.kind == "plant" { return .plant }
+        let n = p.name.lowercased()
+        func has(_ words: String...) -> Bool { words.contains { n.contains($0) } }
+        if has("nightstand", "night stand", "bedside") { return .nightstand }
+        if FitCheck.isTV(p) { return .tv }
+        if has("coffee") { return .coffee }
+        if has("side table", "end table") { return .sideTable }
+        if has("desk chair", "office chair", "gaming chair") { return .deskChair }
+        if has("desk") { return .desk }
+        if has("armchair", "recliner", "bean bag", "beanbag", "ottoman", "bench", "pouf") { return .accent }
+        if has("sofa", "sectional", "couch", "loveseat") { return .sofa }
+        if has("console", "sideboard", "credenza", "buffet") { return .storage }
+        if has("bar cart", "plant stand") { return .other }
+        if has("table") { return .diningTable }
+        if has("chair", "stool") { return .diningChair }
+        if has("lamp") { return .lamp }
+        if has("shoe", "boot", "coat", "entry") { return .entry }
+        if has("bed") { return .bed }
+        if has("cabinet", "shelv", "shelf", "bookcase", "dresser", "wardrobe", "mirror", "fridge", "tent", "pantry", "green wall", "tote",
+               "rack", "hutch", "chest", "armoire") { return .storage }
+        return .other
     }
 
     /// Which side of each of Michael's own pieces is its back, as modeled (it doesn't change when the piece is moved).
     static let ownBacks: [String: V] = [
         "p_bar": V(0, -1), "p_corner": V(1, 0), "p_tent": V(-1, 0), "p_pantry": V(-1, 0), "p_greenwall": V(-1, 0),
-        "p_tv": V(1, 0), "p_shoe": V(1, 0), "p_sofa": V(-1, 0), "p_bed": V(0, -1), "p_desk": V(0, 1), "p_swivel": V(-1, 0)
+        "p_tv": V(1, 0), "p_shoe": V(1, 0), "p_sofa": V(-1, 0), "p_bed": V(0, -1), "p_desk": V(0, 1), "p_swivel": V(-1, 0),
+        "p_chairN0": V(0, -1), "p_chairN1": V(0, -1), "p_chairN2": V(0, -1),
+        "p_chairS0": V(0, 1), "p_chairS1": V(0, 1), "p_chairS2": V(0, 1), "p_deskchair": V(0, -1)
     ]
 
     /// A piece's back side (local): known for the move-in pieces; for a sectional, the side all its parts line up on;
@@ -80,76 +96,86 @@ enum Rearranger {
         return V(0, -1)
     }
 
-    // MARK: - choosing
+    /// The way a piece faces right now (world).
+    static func facing(_ p: Piece, rules: Rules) -> V { -world(backSide(p, rules: rules), rot: p.rot) }
 
-    /// Builds every design for the floor, drops the ones that don't fit, and returns one that differs from `l`.
-    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64, attempts: Int = 10, budget: TimeInterval = 2.5) -> Result? {
-        let designs = floor == .main ? mainDesigns(l, rules: rules) : loftDesigns(l, rules: rules)
-        struct Scored { let score: Double; let layout: Layout; let report: FitReport; let name: String; let clean: Bool }
-        var all: [Scored] = []
-        let start = Date()
-        for (name, cand) in designs {
-            if Date().timeIntervalSince(start) > budget * 2 && !all.isEmpty { break }
-            if displacement(l, cand, floor: floor) < 3 { continue }      // that's the layout you already have
-            let rep = FitCheck.run(cand, rules: rules, floors: [floor])
-            // overlaps among the pieces this design moved (one that was already there and wasn't touched doesn't count)
-            let clashes = cand.pieces.filter { q in q.floor == floor && l.piece(q.id) != q && !rules.clashes(q, in: cand).isEmpty }.count
-            let unsafe = rep.issues.filter { ["heat", "door", "landing", "head"].contains(Fixer.kind($0.id)) && $0.level == .problem }.count
-            all.append(Scored(score: rep.cost + Double(clashes) * 2000 + Double(unsafe) * 400, layout: cand, report: rep, name: name,
-                              clean: clashes == 0 && unsafe == 0))
-        }
-        // one entry per distinct result (two designs can land the same)
-        var seen: [Layout] = []
-        let ranked = all.sorted { $0.score < $1.score }.filter { s in
-            if seen.contains(where: { displacement($0, s.layout, floor: floor) < 3 }) { return false }
-            seen.append(s.layout)
-            return true
-        }
-        // tidy the best designs with the one-tap fixer (only this floor moves; issues you've accepted are left alone)
-        let skip = Set(l.accepted ?? [])
-        var polished: [Scored] = []
-        var tidied = 0
-        let polishStart = Date()
-        for s in ranked {
-            guard s.clean, tidied < 3, Date().timeIntervalSince(polishStart) < 2.5 else { polished.append(s); continue }
-            tidied += 1
-            var fixed = Fixer.fixAll(s.layout, rules: rules, limit: 4, skip: skip).layout
-            for i in fixed.pieces.indices where fixed.pieces[i].floor != floor { fixed.pieces[i] = s.layout.pieces[i] }
-            let rep = FitCheck.run(fixed, rules: rules, floors: [floor])
-            let newClash = fixed.pieces.contains { q in q.floor == floor && l.piece(q.id) != q && !rules.clashes(q, in: fixed).isEmpty }
-            if !newClash && rep.problems <= s.report.problems && rep.cost <= s.report.cost && displacement(l, fixed, floor: floor) >= 3 {
-                polished.append(Scored(score: rep.cost, layout: fixed, report: rep, name: s.name, clean: true))
-            } else {
-                polished.append(s)
-            }
-        }
-        // never worse than what you have: designs with no more issues than now (or the fewest any design manages), fewest first
-        let nowProblems = FitCheck.run(l, rules: rules, floors: [floor]).problems
-        let candidates = polished.filter(\.clean).sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }
-        // the designs with the fewest issues; one with more issues than you have now only when there's nothing as good
-        let fewest = candidates.first?.report.problems ?? 0
-        let clean = candidates.filter { $0.report.problems == fewest || $0.report.problems <= min(fewest, nowProblems) }
-        _ = nowProblems
-        // a real change each press: the big pieces move (not just the table turning), when there's a design like that
-        let big = clean.filter { displacement(l, $0.layout, floor: floor) >= 12 }
-        let fallback = candidates.isEmpty ? Array(polished.sorted { ($0.report.problems, $0.score) < ($1.report.problems, $1.score) }.prefix(1)) : Array(candidates.prefix(1))
-        let pool = clean.isEmpty ? fallback : Array((big.isEmpty ? clean : big).prefix(6))
-        guard !pool.isEmpty else { return nil }
-        let pick = pool[Int((seed / 7) % UInt64(pool.count))]
-        let moved = zip(l.pieces, pick.layout.pieces).filter { $0.0.floor == floor && ($0.0.x != $0.1.x || $0.0.z != $0.1.z || $0.0.rot != $0.1.rot) }.count
-        return Result(layout: pick.layout, moved: moved, report: pick.report, design: pick.name,
-                      before: FitCheck.run(l, rules: rules, floors: [floor]).problems)
+    /// The turn that makes a piece face `dir` (world).
+    static func turn(_ p: Piece, toFace dir: V, rules: Rules) -> Double {
+        let f = -backSide(p, rules: rules)
+        for r in [0.0, 90, 180, 270] where simd_length(world(f, rot: r) - dir) < 0.1 { return r }
+        return p.rot
     }
 
-    /// How many pieces on this floor overlap something.
-    static func clashCount(_ l: Layout, floor: Floor, rules: Rules) -> Int {
-        l.pieces.filter { $0.floor == floor && !rules.clashes($0, in: l).isEmpty }.count
+    /// Clear distance behind a piece to the nearest wall, built-in or piece.
+    static func backGap(_ p: Piece, in l: Layout, rules: Rules) -> Double {
+        rules.clearances(p, in: l)[dirIndex(-facing(p, rules: rules))].dist
+    }
+
+    static func area(_ p: Piece, _ rules: Rules) -> Double { let h = rules.hull(p); return h.w * h.d }
+
+    static func movable(_ l: Layout, floor: Floor) -> [Piece] { l.pieces.filter { $0.floor == floor && $0.kind != "wall" && $0.kind != "scale" } }
+
+    /// Whether a chair is properly seated at a table or desk: tucked a little way under an edge and facing it.
+    static func isSeated(_ chair: Piece, at top: Piece, rules: Rules) -> Bool {
+        let c = rules.hull(chair), t = rules.hull(top)
+        let ow = min(c.x1, t.x1) - max(c.x0, t.x0), od = min(c.z1, t.z1) - max(c.z0, t.z0)
+        guard ow > 0.5, od > 0.5, min(ow, od) <= Rules.tuckDepth else { return false }
+        let f = facing(chair, rules: rules)
+        let to = V(t.cx - c.cx, t.cz - c.cz)
+        // faces the table across the edge it's tucked under
+        return abs(f.x) > 0.5 ? (to.x * f.x > 0 && od >= min(c.d, t.d) * 0.6) : (to.y * f.y > 0 && ow >= min(c.w, t.w) * 0.6)
+    }
+
+    // MARK: - judging a layout (also used by the tests)
+
+    /// Pieces on this floor that overlap a wall, a built-in or another piece (a chair shoved through a table counts).
+    static func overlapping(_ l: Layout, floor: Floor, rules: Rules) -> [String] {
+        l.pieces.filter { $0.floor == floor && !rules.clashes($0, in: l).isEmpty }.map(\.id)
+    }
+
+    /// What's wrong with a floor as an arrangement (empty = it reads as a proper room).
+    static func designFaults(_ l: Layout, floor: Floor, rules: Rules) -> [String] {
+        var out: [String] = []
+        let ps = movable(l, floor: floor)
+        func biggest(_ r: Role) -> Piece? { ps.filter { role($0) == r }.max { area($0, rules) < area($1, rules) } }
+        let sofa = biggest(.sofa), tv = biggest(.tv), table = biggest(.diningTable), bed = biggest(.bed)
+        if let sofa, let tv, floor == .main {
+            let sh = rules.hull(sofa), th = rules.hull(tv)
+            let to = V(sh.cx - th.cx, sh.cz - th.cz), d = max(1, simd_length(to))
+            if simd_dot(facing(tv, rules: rules), to / d) < 0.8 { out.append("tv-not-facing-sofa") }
+            if simd_dot(facing(sofa, rules: rules), -to / d) < 0.8 { out.append("sofa-not-facing-tv") }
+            if rectGap(sh, th) < 36 { out.append("tv-too-close") }
+            if let c = biggest(.coffee) {
+                let ch = rules.hull(c)
+                let a = simd_length(V(ch.cx - sh.cx, ch.cz - sh.cz)), b = simd_length(V(ch.cx - th.cx, ch.cz - th.cz))
+                if a + b > d * 1.35 { out.append("coffee-not-between") }
+            }
+        }
+        if let sofa, floor == .main {
+            let sh = rules.hull(sofa), back = -facing(sofa, rules: rules)
+            let divider = back.y < -0.5 && abs(sh.z0 - Zone.livingZ0) <= 24
+            if backGap(sofa, in: l, rules: rules) > 14 && !divider { out.append("sofa-floating") }
+        }
+        if let table, floor == .main {
+            if rules.room(table) != "dining" { out.append("table-not-in-dining") }
+            let chairs = ps.filter { role($0) == .diningChair }
+            let seated = chairs.filter { isSeated($0, at: table, rules: rules) }.count
+            if seated < min(chairs.count, seatCount(table, chairs: chairs, rules: rules)) { out.append("chairs-not-at-table") }
+        }
+        let desks = ps.filter { role($0) == .desk }, deskChairs = ps.filter { role($0) == .deskChair }
+        for d in desks where backGap(d, in: l, rules: rules) > 14 { out.append("desk-floating"); break }
+        if !desks.isEmpty {
+            let seated = deskChairs.filter { c in desks.contains { isSeated(c, at: $0, rules: rules) } }.count
+            if seated < min(desks.count, deskChairs.count) { out.append("desk-chair-not-at-desk") }
+        }
+        if let bed, backGap(bed, in: l, rules: rules) > 14 { out.append("bed-floating") }
+        return out
     }
 
     /// Average distance the floor's pieces moved, in inches.
     static func displacement(_ a: Layout, _ b: Layout, floor: Floor) -> Double {
         var total = 0.0, n = 0
-        for p in a.pieces where p.floor == floor && p.blocksFloor {
+        for p in a.pieces where p.floor == floor && p.kind != "wall" && p.kind != "scale" {
             guard let q = b.piece(p.id) else { continue }
             total += hypot(p.x - q.x, p.z - q.z) + (abs(p.rot - q.rot).truncatingRemainder(dividingBy: 360) > 1 ? 18 : 0)
             n += 1
@@ -157,410 +183,726 @@ enum Rearranger {
         return n == 0 ? 0 : total / Double(n)
     }
 
+    // MARK: - choosing
+
+    /// The next arrangement for this floor: the best one if the floor isn't one of them yet, otherwise the one after
+    /// the arrangement on screen (so pressing Again walks through them and comes back around).
+    /// Nil only when there's nothing to arrange (fewer than two movable pieces) or no other arrangement fits.
+    static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64 = 0, budget: TimeInterval = 4) -> Result? {
+        guard movable(l, floor: floor).count >= 2 else { return nil }
+        let start = Date()
+        let designs = floor == .main ? mainDesigns(l, rules: rules) : loftDesigns(l, rules: rules)
+        struct Scored { var layout: Layout; var report: FitReport; let name: String; var clean: Bool; var faults: Int; var key: Double }
+        let wasBad = Set(overlapping(l, floor: floor, rules: rules))
+        func score(_ name: String, _ cand: Layout) -> Scored {
+            let rep = FitCheck.run(cand, rules: rules, floors: [floor])
+            // overlaps that this design made or left on a piece it moved (one that was there before and wasn't touched doesn't count)
+            let bad = overlapping(cand, floor: floor, rules: rules).filter { id in !wasBad.contains(id) || l.piece(id) != cand.piece(id) }
+            let unsafe = rep.issues.filter { i in
+                ["heat", "door", "landing", "head"].contains(Fixer.kind(i.id)) && i.level == .problem && l.piece(i.pieceID ?? "") != cand.piece(i.pieceID ?? "")
+            }.count
+            let faults = designFaults(cand, floor: floor, rules: rules).count
+            return Scored(layout: cand, report: rep, name: name, clean: bad.isEmpty && unsafe == 0, faults: faults,
+                          key: Double(bad.count) * 5000 + Double(unsafe) * 1000 + Double(faults) * 600 + Double(rep.problems) * 100 + rep.cost)
+        }
+        var all: [Scored] = []
+        for (name, cand) in designs {
+            if all.contains(where: { displacement($0.layout, cand, floor: floor) < 1.5 }) { continue }   // two designs can land the same
+            all.append(score(name, cand))
+            if Date().timeIntervalSince(start) > budget && all.count >= 3 { break }
+        }
+        all.sort { $0.key < $1.key }
+        // tidy the best few with the one-tap fixer (only this floor moves; what you've accepted is left alone)
+        let skip = Set(l.accepted ?? [])
+        for i in all.indices.prefix(3) where all[i].clean && all[i].report.problems > 0 && Date().timeIntervalSince(start) < budget * 2 {
+            var fixed = Fixer.fixAll(all[i].layout, rules: rules, limit: 4, skip: skip).layout
+            for j in fixed.pieces.indices where fixed.pieces[j].floor != floor || fixed.pieces[j].kind == "wall" { fixed.pieces[j] = all[i].layout.pieces[j] }
+            let s = score(all[i].name, fixed)
+            if s.clean && s.faults <= all[i].faults && s.key < all[i].key { all[i] = s }
+        }
+        all.sort { $0.key < $1.key }
+        // what's worth showing: clean designs that read as a room, the best six
+        var pool = all.filter { $0.clean && $0.faults == 0 }
+        if pool.isEmpty { pool = all.filter(\.clean) }
+        if pool.isEmpty { pool = Array(all.prefix(1)) }
+        pool = Array(pool.prefix(6))
+        guard !pool.isEmpty else { return nil }
+        // the one after what's on screen
+        var pick = 0
+        let gaps = pool.map { displacement($0.layout, l, floor: floor) }
+        if let cur = gaps.indices.min(by: { gaps[$0] < gaps[$1] }), gaps[cur] < 3 {
+            if pool.count == 1 { return nil }
+            pick = (cur + 1) % pool.count
+        }
+        let p = pool[pick]
+        let moved = zip(l.pieces, p.layout.pieces).filter { $0.0.floor == floor && $0.0 != $0.1 }.count
+        return Result(layout: p.layout, moved: moved, report: p.report, design: p.name,
+                      before: FitCheck.run(l, rules: rules, floors: [floor]).problems, choices: pool.count, index: pick + 1)
+    }
+
     // MARK: - building
 
+    /// The open floor of each room, and the walls furniture can stand against (side, where the wall is, the stretch of it).
+    enum Zone {
+        static let livingZ0 = 104.5
+        static let living = Rect(x0: 0, z0: 104.5, x1: 178, z1: 234)
+        static let dining = Rect(x0: 27.5, z0: 0, x1: 124, z1: 104.5)
+        static let bedroom = Rect(x0: 0, z0: 0, x1: 151, z1: 132.5)
+        struct Wall { let side: Int; let edge: Double; let lo: Double; let hi: Double; let room: String }
+        static let main: [Wall] = [
+            Wall(side: 0, edge: 0, lo: 104.5, hi: 234, room: "living"), Wall(side: 3, edge: 234, lo: 0, hi: 172, room: "living"),
+            Wall(side: 1, edge: 178, lo: 104.5, hi: 205.5, room: "living"), Wall(side: 2, edge: 104.5, lo: 124, hi: 178, room: "living"),
+            Wall(side: 2, edge: 0, lo: 27.5, hi: 124, room: "dining"), Wall(side: 0, edge: 0, lo: 71.5, hi: 104.5, room: "dining"),
+            Wall(side: 1, edge: 124, lo: 0, hi: 25, room: "dining"),
+            Wall(side: 0, edge: 0, lo: 0, hi: 68, room: "closet"), Wall(side: 2, edge: 0, lo: 0, hi: 26, room: "closet")
+        ]
+        static let loft: [Wall] = [
+            Wall(side: 2, edge: 0, lo: 0, hi: 126.5, room: "bedroom"), Wall(side: 0, edge: 0, lo: 0, hi: 132.5, room: "bedroom"),
+            Wall(side: 3, edge: 132.5, lo: 0, hi: 137, room: "bedroom"), Wall(side: 1, edge: 126.5, lo: 38, hi: 70, room: "bedroom"),
+            Wall(side: 1, edge: 151, lo: 70, hi: 104, room: "bedroom")
+        ]
+    }
+
+    /// How many chairs a table seats along its two long sides and its ends.
+    static func seatCount(_ table: Piece, chairs: [Piece], rules: Rules) -> Int {
+        guard let c = chairs.first, let inf = rules.info(c) else { return 0 }
+        let h = rules.hull(table), cw = inf.w * c.sx + 2
+        let perSide = max(1, Int((max(h.w, h.d) - 3) / cw))
+        return perSide * 2 + (min(h.w, h.d) >= cw + 2 ? 2 : 0)
+    }
+
     /// Places pieces one group at a time against what's already there.
-    private struct Builder {
+    private final class Builder {
         let rules: Rules
+        let floor: Floor
         let start: Layout
         var cur: Layout
-        let backs: [String: V]
-        let followerOf: [String: String]
-        let rooms: [String: String]
-        /// Floor kept clear by every design: the landing inside the front door, at the foot of the stairs.
-        let keepOut: [Rect]
+        /// chair → the table or desk it's seated at
+        var seatOf: [String: String] = [:]
+        var zones: [FitCheck.ViewZone] = []
+        static let offs: [Double] = [0, 1, 2, 3.5, 5, 6.5, 8.8, 9.5, 12]
 
         init(_ l: Layout, floor: Floor, rules: Rules, movers: Set<String>) {
             self.rules = rules
+            self.floor = floor
             start = l
-            var fo: [String: String] = [:]
-            for p in l.pieces where p.floor == floor && Rules.isTop(p) { for f in rules.followers(of: p, in: l) { fo[f] = p.id } }
-            followerOf = fo
-            var bk: [String: V] = [:], rm: [String: String] = [:]
-            for p in l.pieces where p.floor == floor {
-                rm[p.id] = rules.room(p)
-                bk[p.id] = Rearranger.backSide(p, rules: rules)
-            }
-            backs = bk
-            rooms = rm
-            keepOut = floor == .main ? [Rect(x0: 160, z0: 205.5, x1: 210, z1: 234)] : []
             var c = l
-            let all = movers.union(fo.filter { movers.contains($0.value) }.map(\.key))
-            c.pieces.removeAll { all.contains($0.id) }
+            c.pieces.removeAll { movers.contains($0.id) }
             cur = c
         }
 
-        func piece(_ id: String) -> Piece? { start.piece(id) }
-        func riders(_ lead: Piece) -> [Piece] { start.pieces.filter { followerOf[$0.id] == lead.id } }
-        func hasBack(_ p: Piece) -> Bool { p.kind != "plant" && !Rules.isSeat(p) && !Rules.isTop(p) && !p.name.lowercased().contains("coffee") }
+        func has(_ id: String) -> Bool { cur.piece(id) != nil }
 
-        /// The turn that puts the piece's back toward side `d`.
-        func turned(_ p: Piece, backToward d: Int) -> Double {
-            let b = backs[p.id] ?? V(0, -1)
-            for r in [0.0, 90, 180, 270] where simd_length(Rearranger.world(b, rot: r) - dirs[d]) < 0.1 { return r }
-            return p.rot
-        }
-
-        /// The piece and its tucked-in chairs, moved together so the piece ends up as `to`.
-        func carry(_ lead: Piece, to: Piece) -> [Piece] {
-            let dRot = to.rot - lead.rot
-            return [to] + riders(lead).map { f in
-                var q = f
-                let off = Rearranger.world(V(f.x - lead.x, f.z - lead.z), rot: dRot)
-                q.x = to.x + off.x
-                q.z = to.z + off.y
-                q.rot = (f.rot + dRot + 720).truncatingRemainder(dividingBy: 360)
-                return q
-            }
-        }
-
-        func fits(_ group: [Piece]) -> Bool {
-            let ids = Set(group.map(\.id))
-            var l = cur
-            l.pieces.removeAll { ids.contains($0.id) }
-            return group.allSatisfy { q in
-                rules.clashes(q, in: l).isEmpty && rules.room(q) == rooms[q.id]
-                    && (start.piece(q.id).map { $0 == q } ?? false || !keepOut.contains { k in rules.rects(q).contains { $0.overlaps(k) } })
-            }
-        }
-
-        mutating func commit(_ group: [Piece]) {
-            let ids = Set(group.map(\.id))
-            cur.pieces.removeAll { ids.contains($0.id) }
-            cur.pieces.append(contentsOf: group)
-        }
-
-        /// Back against side `d` with the back edge on `edge` and the middle at `along`; eased off the wall (up to `off`)
-        /// and along it (up to `slide`) until it fits. Commits and returns the piece where it landed.
-        @discardableResult
-        mutating func wall(_ p: Piece, side d: Int, edge: Double, along: Double, slide: Double = 24, off: Double = 8) -> Piece? {
-            var q = p
-            q.rot = turned(p, backToward: d)
-            let h = rules.hull(q)
-            var steps: [Double] = [0]
-            var s = 2.0
-            while s <= slide { steps += [s, -s]; s += 2 }
-            for o in stride(from: 0.0, through: off, by: 1) {
-                for st in steps {
-                    var t = q
-                    if d < 2 {
-                        t.z += along + st - h.cz
-                        t.x += (d == 0 ? edge - h.x0 + o : edge - h.x1 - o)
-                    } else {
-                        t.x += along + st - h.cx
-                        t.z += (d == 2 ? edge - h.z0 + o : edge - h.z1 - o)
-                    }
-                    let g = carry(p, to: t)
-                    if fits(g) { commit(g); return t }
-                }
-            }
-            return nil
-        }
-
-        /// Free-standing: as close to (x, z) as it fits, within `reach`. Commits and returns it.
-        @discardableResult
-        mutating func near(_ p: Piece, x: Double, z: Double, rot: Double? = nil, reach: Double = 30) -> Piece? {
+        /// `p` turned to `rot` with the middle of its footprint at (x, z).
+        func at(_ p: Piece, rot: Double? = nil, x: Double, z: Double) -> Piece {
             var q = p
             if let rot { q.rot = rot }
             let h = rules.hull(q)
-            for r in stride(from: 0.0, through: reach, by: 3) {
-                let n = r == 0 ? 1 : 16
-                for k in 0..<n {
-                    let a = Double(k) / Double(n) * 2 * .pi
+            q.x += x - h.cx
+            q.z += z - h.cz
+            return q
+        }
+
+        /// Whether these pieces can stand where they are, given everything placed so far.
+        func valid(_ group: [Piece], seats: [String: String] = [:], view: Bool = false) -> Bool {
+            let ids = Set(group.map(\.id))
+            var l = cur
+            l.pieces.removeAll { ids.contains($0.id) }
+            l.pieces.append(contentsOf: group)
+            var seat = seatOf
+            for (k, v) in seats { seat[k] = v }
+            let B = Plan.bound(floor)
+            for q in group {
+                let h = rules.hull(q)
+                if h.x0 < B.x0 - 0.5 || h.z0 < B.z0 - 0.5 || h.x1 > B.x1 + 0.5 || h.z1 > B.z1 + 0.5 { return false }
+                if q.ignoresBumps { continue }
+                if !Fixer.baseOK(q, in: l, rules: rules, zones: view ? zones : []) { return false }
+                // a chair only goes under the table or desk it's seated at
+                if Rules.isSeat(q) {
+                    for t in l.pieces where t.id != q.id && t.floor == floor && Rules.isTop(t) && seat[q.id] != t.id && rules.hull(t).overlaps(h) { return false }
+                } else if Rules.isTop(q) {
+                    for s in l.pieces where s.id != q.id && s.floor == floor && Rules.isSeat(s) && seat[s.id] != q.id && rules.hull(s).overlaps(h) { return false }
+                }
+            }
+            return true
+        }
+
+        func commit(_ group: [Piece], seats: [String: String] = [:]) {
+            let ids = Set(group.map(\.id))
+            cur.pieces.removeAll { ids.contains($0.id) }
+            cur.pieces.append(contentsOf: group)
+            for (k, v) in seats { seatOf[k] = v }
+        }
+
+        typealias Extra = (Piece) -> (pieces: [Piece], seats: [String: String])?
+
+        /// Back against side `d`: the back edge on `edge` (eased off it when the heater or something else is there), the
+        /// middle at `along`, slid up to `slide` either way, staying between `lo` and `hi`. `extra` adds what comes with it.
+        @discardableResult
+        func against(_ p: Piece, side d: Int, edge: Double, along: Double, slide: Double = 24, lo: Double = -.infinity, hi: Double = .infinity,
+                     view: Bool = false, extra: Extra? = nil) -> Piece? {
+            var q = p
+            q.rot = Rearranger.turn(p, toFace: -Rearranger.dirs[d], rules: rules)
+            let h = rules.hull(q), half = (d < 2 ? h.d : h.w) / 2
+            var steps = [0.0]
+            var s = 2.0
+            while s <= slide { steps += [s, -s]; s += 2 }
+            let target = min(max(along, lo + half), max(lo + half, hi - half))
+            for off in Builder.offs {
+                for st in steps {
+                    let a = target + st
+                    if a - half < lo - 0.01 || a + half > hi + 0.01 { continue }
                     var t = q
-                    t.x += x - h.cx + cos(a) * r
-                    t.z += z - h.cz + sin(a) * r
-                    let g = carry(p, to: t)
-                    if fits(g) { commit(g); return t }
+                    if d < 2 { t.z += a - h.cz; t.x += d == 0 ? edge - h.x0 + off : edge - h.x1 - off }
+                    else { t.x += a - h.cx; t.z += d == 2 ? edge - h.z0 + off : edge - h.z1 - off }
+                    var group = [t], seats: [String: String] = [:]
+                    if let extra { guard let e = extra(t) else { continue }; group += e.pieces; seats = e.seats }
+                    if valid(group, seats: seats, view: view) { commit(group, seats: seats); return t }
                 }
             }
             return nil
         }
 
-        /// Puts back anything the design didn't place: where it was if that's still free, else the nearest free spot.
-        /// Then anything else on the floor that bumps into something (say, a cabinet pushed against the heater) is eased
-        /// to the nearest free spot in its room.
-        mutating func settleRest(_ ids: [String], floor: Floor) {
-            for id in ids where cur.piece(id) == nil {
-                guard let p = piece(id) else { continue }
-                let h = rules.hull(p)
-                if near(p, x: h.cx, z: h.cz, reach: 60) == nil { commit(carry(p, to: p)) }
+        /// Free-standing: as close to (x, z) as it fits, within `reach`, staying inside `zone` when one is given.
+        @discardableResult
+        func near(_ p: Piece, x: Double, z: Double, rot: Double? = nil, reach: Double = 30, step: Double = 3, zone: Rect? = nil,
+                  view: Bool = false, extra: Extra? = nil) -> Piece? {
+            var r = 0.0
+            while r <= reach {
+                let n = r == 0 ? 1 : max(8, Int(r * 0.9))
+                for k in 0..<n {
+                    let a = Double(k) / Double(n) * 2 * .pi
+                    let t = at(p, rot: rot, x: x + cos(a) * r, z: z + sin(a) * r)
+                    if let zone {
+                        let h = rules.hull(t)
+                        if h.x0 < zone.x0 - 0.5 || h.x1 > zone.x1 + 0.5 || h.z0 < zone.z0 - 0.5 || h.z1 > zone.z1 + 0.5 { continue }
+                    }
+                    var group = [t], seats: [String: String] = [:]
+                    if let extra { guard let e = extra(t) else { continue }; group += e.pieces; seats = e.seats }
+                    if valid(group, seats: seats, view: view) { commit(group, seats: seats); return t }
+                }
+                r += step
             }
-            for p in cur.pieces where p.floor == floor && p.blocksFloor && followerOf[p.id] == nil && !rules.clashes(p, in: cur).isEmpty {
-                guard let orig = piece(p.id), orig == p else { continue }
-                let h = rules.hull(p)
-                near(orig, x: h.cx, z: h.cz, reach: 30)
-            }
+            return nil
         }
 
-        /// Where a piece's footprint ends along a direction, measured across the parts that sit on its middle line.
-        func seatFront(_ p: Piece, facing f: V) -> Double {
+        /// Against whichever wall is nearest to where it stands now (or to `from`), in the given rooms.
+        @discardableResult
+        func toWall(_ p: Piece, rooms: Set<String>, from: V? = nil, extra: Extra? = nil) -> Piece? {
+            let h = rules.hull(p), c = from ?? V(h.cx, h.cz)
+            let walls = (floor == .main ? Zone.main : Zone.loft).filter { rooms.contains($0.room) }
+            let ranked = walls.map { w -> (Zone.Wall, Double) in
+                let a = min(max(w.side < 2 ? c.y : c.x, w.lo), w.hi)
+                let d = w.side < 2 ? hypot(c.x - w.edge, c.y - a) : hypot(c.x - a, c.y - w.edge)
+                return (w, d)
+            }.sorted { $0.1 < $1.1 }
+            for (w, _) in ranked {
+                if let t = against(p, side: w.side, edge: w.edge, along: w.side < 2 ? c.y : c.x, slide: 90, lo: w.lo, hi: w.hi, extra: extra) { return t }
+            }
+            return nil
+        }
+
+        /// Stays where it is if that works; otherwise the nearest spot that does (against a wall for pieces that belong on one).
+        func settle(_ p: Piece, wall: Bool = false) {
+            guard !has(p.id) else { return }
+            if valid([p]) { commit([p]); return }
             let h = rules.hull(p)
-            let parts = rules.rects(p).filter { r in abs(f.x) > 0.5 ? (r.z0 <= h.cz && r.z1 >= h.cz) : (r.x0 <= h.cx && r.x1 >= h.cx) }
-            let rs = parts.isEmpty ? [h] : parts
-            if f.x > 0.5 { return rs.map(\.x1).max()! }
-            if f.x < -0.5 { return rs.map(\.x0).min()! }
-            if f.y > 0.5 { return rs.map(\.z1).max()! }
-            return rs.map(\.z0).min()!
+            if wall, toWall(p, rooms: [rules.room(p), "living", "dining", "bedroom"]) != nil { return }
+            if near(p, x: h.cx, z: h.cz, reach: 90, step: 4) != nil { return }
+            if !wall, toWall(p, rooms: ["living", "dining", "bedroom"]) != nil { return }
+            commit([p])   // nowhere at all: it stays put (the fit check will say so)
+        }
+
+        // MARK: chairs
+
+        /// Chairs set around a table: split between its two long sides, facing in and tucked under the edge; then the ends.
+        func seats(around t: Piece, chairs: [Piece]) -> (pieces: [Piece], seats: [String: String], left: [Piece]) {
+            guard let first = chairs.first, let inf = rules.info(first) else { return ([], [:], chairs) }
+            let h = rules.hull(t), longX = h.w >= h.d
+            let cw = inf.w * first.sx, len = longX ? h.w : h.d, short = longX ? h.d : h.w
+            let perSide = max(1, Int((len - 3) / (cw + 2)))
+            let onSides = min(chairs.count, perSide * 2)
+            let nA = (onSides + 1) / 2, nB = onSides / 2
+            var out: [Piece] = [], map: [String: String] = [:]
+            var ia = 0, ib = 0
+            func seat(_ c: Piece, dir: V, along: Double, edge: Double, tuck: Double) -> Piece {
+                var q = c
+                q.rot = Rearranger.turn(c, toFace: dir, rules: rules)
+                let ch = rules.hull(q), depth = abs(dir.x) > 0.5 ? ch.w : ch.d
+                // the chair's front edge reaches `tuck` past the table edge
+                let centre = edge + (dir.x + dir.y) * (tuck - depth / 2)
+                return abs(dir.x) > 0.5 ? at(q, x: centre, z: along) : at(q, x: along, z: centre)
+            }
+            let tuck = min(13.6, short / 2 - 2)
+            for (k, c) in chairs.prefix(onSides).enumerated() {
+                let sideA = k % 2 == 0
+                let i = sideA ? ia : ib, m = sideA ? nA : nB
+                if sideA { ia += 1 } else { ib += 1 }
+                let along = (longX ? h.x0 : h.z0) + 1.5 + (Double(i) + 0.5) * (len - 3) / Double(max(1, m))
+                let dir = longX ? V(0, sideA ? 1 : -1) : V(sideA ? 1 : -1, 0)
+                let edge = longX ? (sideA ? h.z0 : h.z1) : (sideA ? h.x0 : h.x1)
+                out.append(seat(c, dir: dir, along: along, edge: edge, tuck: tuck))
+                map[c.id] = t.id
+            }
+            var left = Array(chairs.dropFirst(onSides))
+            // one more at each end when the table is wide enough
+            if short >= cw + 4 {
+                for end in 0..<2 where !left.isEmpty {
+                    let c = left.removeFirst()
+                    let dir = longX ? V(end == 0 ? 1 : -1, 0) : V(0, end == 0 ? 1 : -1)
+                    let edge = longX ? (end == 0 ? h.x0 : h.x1) : (end == 0 ? h.z0 : h.z1)
+                    out.append(seat(c, dir: dir, along: longX ? h.cz : h.cx, edge: edge, tuck: min(9, len / 2 - 2)))
+                    map[c.id] = t.id
+                }
+            }
+            return (out, map, left)
+        }
+
+        /// A chair at the front of a desk, tucked in. `pulled` is the same chair slid back out, to check there's room to sit down.
+        func deskSeat(_ desk: Piece, chair: Piece) -> (seated: Piece, pulled: Piece) {
+            let f = Rearranger.facing(desk, rules: rules), h = rules.hull(desk)
+            var q = chair
+            q.rot = Rearranger.turn(chair, toFace: -f, rules: rules)
+            let ch = rules.hull(q), depth = abs(f.x) > 0.5 ? ch.w : ch.d
+            let tuck = min(14, (abs(f.x) > 0.5 ? h.w : h.d) / 2 - 1)
+            let front = abs(f.x) > 0.5 ? (f.x > 0 ? h.x1 : h.x0) : (f.y > 0 ? h.z1 : h.z0)
+            let centre = front + (f.x + f.y) * (depth / 2 - tuck)
+            let seated = abs(f.x) > 0.5 ? at(q, x: centre, z: h.cz) : at(q, x: h.cx, z: centre)
+            var pulled = seated
+            pulled.x += f.x * (tuck + 6)
+            pulled.z += f.y * (tuck + 6)
+            return (seated, pulled)
+        }
+
+        /// What goes with a desk at a candidate spot: its chair, as long as it can also be pulled out.
+        func deskExtra(_ chair: Piece?) -> Extra {
+            { [unowned self] desk in
+                guard let chair else { return ([], [:]) }
+                let s = self.deskSeat(desk, chair: chair)
+                guard self.valid([desk, s.pulled]) else { return nil }
+                return ([s.seated], [chair.id: desk.id])
+            }
         }
     }
 
     // MARK: - main floor
 
-    private struct LivingScheme { let name: String; let sofaSide: Int; let sofaAlong: Double; let tvFirst: Bool; let tvAlong: Double }
+    private struct LivingScheme { let name: String; let sofaSide: Int; let sofaAlong: Double; let tvFirst: Bool; let tvAlong: Double; var edge: Double? = nil }
 
-    /// The living room is the open floor from the dining edge (z 104.5) to the front wall, between the end wall and the stairs (x 178).
-    /// The end wall and the front wall have baseboard heaters, so furniture lines up 6″ off them (FitCheck.Places.heaterGap).
-    private static let LX0 = 8.8, LX1 = 178.0, LZ0 = 104.5, LZ1 = 225.0
-
-    private static func edge(_ side: Int) -> Double { [LX0, LX1, LZ0, LZ1][side] }
+    private static func wallEdge(_ side: Int) -> Double { [Zone.living.x0, Zone.living.x1, Zone.living.z0, Zone.living.z1][side] }
     private static func opposite(_ side: Int) -> Int { [1, 0, 3, 2][side] }
 
     private static let livingSchemes: [LivingScheme] = [
-        LivingScheme(name: "Sofa on the end wall, TV on the stairs side", sofaSide: 0, sofaAlong: 158, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa on the end wall toward the window, TV on the stairs side", sofaSide: 0, sofaAlong: 182, tvFirst: false, tvAlong: 0),
+        LivingScheme(name: "Sofa on the end wall, TV by the stairs", sofaSide: 0, sofaAlong: 160, tvFirst: false, tvAlong: 0),
+        LivingScheme(name: "Sofa as a divider facing the window, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0, edge: 114),
         LivingScheme(name: "Sofa against the stairs, TV on the end wall", sofaSide: 1, sofaAlong: 155, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa as a divider facing the window, TV under the window", sofaSide: 2, sofaAlong: 62, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa as a divider in the middle, TV under the window", sofaSide: 2, sofaAlong: 85, tvFirst: false, tvAlong: 0),
-        LivingScheme(name: "Sofa under the window, TV on the kitchen wall", sofaSide: 3, sofaAlong: 120, tvFirst: true, tvAlong: 150)
+        LivingScheme(name: "Sofa under the window, TV on the kitchen wall", sofaSide: 3, sofaAlong: 120, tvFirst: true, tvAlong: 151),
+        LivingScheme(name: "Sofa on the end wall by the window, TV by the stairs", sofaSide: 0, sofaAlong: 176, tvFirst: false, tvAlong: 0),
+        LivingScheme(name: "Sofa as a divider in the middle, TV under the window", sofaSide: 2, sofaAlong: 86, tvFirst: false, tvAlong: 0, edge: 110),
+        LivingScheme(name: "Sofa as a divider against the dining area, TV under the window", sofaSide: 2, sofaAlong: 64, tvFirst: false, tvAlong: 0)
     ]
 
+    private struct Cast {
+        var sofa: Piece?, tv: Piece?, table: Piece?
+        var coffee: [Piece] = [], rug: Piece?, entry: [Piece] = [], lamps: [Piece] = [], sideTables: [Piece] = [], accents: [Piece] = []
+        var plants: [Piece] = [], diningChairs: [Piece] = [], desks: [Piece] = [], deskChairs: [Piece] = [], beds: [Piece] = []
+        var nightstands: [Piece] = [], walls: [Piece] = [], others: [Piece] = []
+        var movers: Set<String> = []
+    }
+
+    /// Sorts the floor's pieces into what gets arranged (by what they are) and what stays exactly where it is.
+    private static func cast(_ l: Layout, floor: Floor, rules: Rules) -> Cast {
+        var c = Cast()
+        let ps = movable(l, floor: floor)
+        func take(_ p: Piece) { c.movers.insert(p.id) }
+        func biggest(_ r: Role) -> Piece? { ps.filter { role($0) == r }.max { area($0, rules) < area($1, rules) } }
+        c.sofa = biggest(.sofa)
+        c.tv = biggest(.tv)
+        c.table = floor == .main ? biggest(.diningTable) : nil
+        let rugs = ps.filter { $0.kind == "rug" }
+        let inMainRoom: (Piece) -> Bool = { p in floor == .loft ? rules.room(p) == "bedroom" : rules.hull(p).cz >= 102 }
+        c.rug = rugs.filter(inMainRoom).max { area($0, rules) < area($1, rules) } ?? (rugs.count == 1 ? rugs.first : nil)
+        // what's standing in a bad spot now (through a wall, a built-in or another piece; heater closeness is the fit check's business)
+        var solid = l
+        solid.pieces.removeAll { $0.floor != floor }
+        func bad(_ p: Piece) -> Bool { !rules.clashes(p, in: solid).filter { $0 != Places.heater }.isEmpty }
+        for p in ps {
+            if p.id == c.sofa?.id || p.id == c.tv?.id || p.id == c.table?.id || p.id == c.rug?.id { take(p); continue }
+            switch role(p) {
+            case .rug: break                                    // other rugs stay where they are
+            case .sofa, .accent: c.accents.append(p); take(p)   // a second sofa counts as extra seating
+            case .tv: c.walls.append(p); take(p)
+            case .coffee: c.coffee.append(p); take(p)
+            case .entry:
+                if floor == .main { c.entry.append(p) } else { c.walls.append(p) }
+                take(p)
+            case .lamp: c.lamps.append(p); take(p)
+            case .sideTable: c.sideTables.append(p); take(p)
+            case .diningTable: c.others.append(p); take(p)      // a second table
+            case .diningChair: c.diningChairs.append(p); take(p)
+            case .desk: c.desks.append(p); take(p)
+            case .deskChair: c.deskChairs.append(p); take(p)
+            case .bed: c.beds.append(p); take(p)
+            case .nightstand: c.nightstands.append(p); take(p)
+            case .plant:
+                if inMainRoom(p) || bad(p) { c.plants.append(p); take(p) }
+            case .storage:
+                // against a wall and not in anything's way: it stays exactly there
+                if bad(p) || backGap(p, in: solid, rules: rules) > 6 { c.walls.append(p); take(p) }
+            case .other:
+                if bad(p) { c.others.append(p); take(p) }
+            }
+        }
+        c.coffee.sort { area($0, rules) > area($1, rules) }
+        c.beds.sort { area($0, rules) > area($1, rules) }
+        return c
+    }
+
     private static func mainDesigns(_ l: Layout, rules: Rules) -> [(String, Layout)] {
-        let living = l.pieces.filter { $0.floor == .main && $0.kind != "wall" && $0.kind != "scale" && rules.room($0) == "living" }
-        let table = l.pieces.first { $0.floor == .main && Rules.isTop($0) && rules.room($0) == "dining" && !rules.followers(of: $0, in: l).isEmpty }
-        let movers = Set(living.map(\.id) + (table.map { [$0.id] } ?? []))
+        let c = cast(l, floor: .main, rules: rules)
         var out: [(String, Layout)] = []
-        let tableWays = diningWays(l, rules: rules, table: table)
-        for s in livingSchemes {
-            for (tName, tSpots) in tableWays {
-                var b = Builder(l, floor: .main, rules: rules, movers: movers)
-                // the dining set first (its spots are worked out ahead of time)
-                if let t = table {
-                    if let spots = tSpots, let lead = spots.first(where: { $0.id == t.id }) {
-                        if b.fits(spots) { b.commit(spots) } else { b.near(t, x: b.rules.hull(lead).cx, z: b.rules.hull(lead).cz, rot: lead.rot, reach: 18) }
-                    } else {
-                        b.commit(b.carry(t, to: t))
+        // the dining set: the table the long way and turned, chairs seated around it
+        var ways: [(name: String, group: [Piece], seats: [String: String], left: [Piece])] = []
+        if let t = c.table {
+            let b = Builder(l, floor: .main, rules: rules, movers: c.movers)
+            let h = rules.hull(t), longNow = h.w >= h.d
+            for long in [longNow, !longNow] {
+                let rot = long == longNow ? t.rot : (t.rot + 90).truncatingRemainder(dividingBy: 360)
+                let spots: [V] = long ? [V(75, 65.76), V(76, 62), V(72, 60), V(78, 56)] : [V(74, 58), V(77, 58), V(71, 60), V(80, 56)]
+                var found: (Piece, [Piece], [String: String], [Piece])?
+                search: for s in spots {
+                    var r = 0.0
+                    while r <= 18 {
+                        let n = r == 0 ? 1 : 12
+                        for k in 0..<n {
+                            let a = Double(k) / Double(n) * 2 * .pi
+                            let cand = b.at(t, rot: rot, x: s.x + cos(a) * r, z: s.y + sin(a) * r)
+                            let ch = rules.hull(cand)
+                            if ch.x0 < Zone.dining.x0 || ch.x1 > Zone.dining.x1 + 30 || ch.z1 > Zone.dining.z1 - 2 { continue }
+                            let seated = b.seats(around: cand, chairs: c.diningChairs)
+                            if b.valid([cand] + seated.pieces, seats: seated.seats) { found = (cand, seated.pieces, seated.seats, seated.left); break search }
+                        }
+                        r += 3
                     }
                 }
-                guard livingRoom(&b, scheme: s, pieces: living) else { continue }
-                b.settleRest(Array(movers), floor: .main)
-                out.append(("\(s.name)\(tName.isEmpty ? "" : " · \(tName)")", b.cur.inOrder(of: l)))
+                if let f = found { ways.append((long ? "table the long way" : "table turned", [f.0] + f.1, f.2, f.3)) }
             }
+        }
+        let hasWays = !ways.isEmpty
+        if !hasWays { ways = [("", [], [:], c.diningChairs)] }
+        let livingOnly = c.sofa != nil || c.tv != nil
+        for way in ways {
+            for s in livingSchemes {
+                let b = Builder(l, floor: .main, rules: rules, movers: c.movers)
+                if hasWays {
+                    b.commit(way.group, seats: way.seats)
+                } else if let t = c.table {
+                    // no proper spot in the dining area: the table goes to the nearest free spot and the chairs go around it
+                    let h = rules.hull(t)
+                    let extra: Builder.Extra = { cand in let s = b.seats(around: cand, chairs: c.diningChairs); return (s.pieces, s.seats) }
+                    if b.near(t, x: h.cx, z: h.cz, reach: 60, step: 4, extra: extra) == nil { b.settle(t) }
+                }
+                guard livingRoom(b, scheme: s, cast: c) else { continue }
+                finishMain(b, cast: c, leftChairs: way.left)
+                var name = livingOnly ? s.name : ""
+                if !way.name.isEmpty { name = name.isEmpty ? way.name.prefix(1).uppercased() + way.name.dropFirst() : "\(name) · \(way.name)" }
+                out.append((name.isEmpty ? "Tidied up" : name, b.cur.inOrder(of: l)))
+                if !livingOnly { break }      // without a sofa or TV the living room has one arrangement per table way
+            }
+        }
+        if out.isEmpty {
+            // nothing worked as a designed room (say, a sofa too big for every wall): at least seat the chairs and clear the overlaps
+            let b = Builder(l, floor: .main, rules: rules, movers: c.movers)
+            if let w = ways.first, hasWays { b.commit(w.group, seats: w.seats) }
+            finishMain(b, cast: c, leftChairs: ways.first?.left ?? c.diningChairs, loose: true)
+            out.append(("Tidied up", b.cur.inOrder(of: l)))
         }
         return out
     }
 
-    /// The table both ways: as it is, and turned (three chairs a side) or back the long way.
-    private static func diningWays(_ l: Layout, rules: Rules, table: Piece?) -> [(String, [Piece]?)] {
-        guard let t = table else { return [("", nil)] }
-        let ids = [t.id] + rules.followers(of: t, in: l)
-        let turned = LayoutIdea.turnTable
-        let isTurned = turned.matches(l)
-        var ways: [(String, [Piece]?)] = [("", nil)]
-        if isTurned {
-            // back to the long way, as in the move-in plan
-            let defaults = rules.catalog.defaultPieces()
-            let spots = ids.compactMap { id -> Piece? in
-                guard var p = l.piece(id), let d = defaults.first(where: { $0.id == id }) else { return nil }
-                p.x = d.x; p.z = d.z; p.rot = d.rot
-                return p
-            }
-            if spots.count == ids.count { ways.append(("table the long way", spots)) }
-        } else if ids.allSatisfy({ id in turned.spots.contains { $0.id == id } }) {
-            let a = turned.applied(to: l)
-            ways.append(("table turned", ids.compactMap { a.piece($0) }))
-        }
-        return ways
-    }
-
     /// Lays out the living room around the sofa and TV. False when this scheme doesn't work with these pieces.
-    private static func livingRoom(_ b: inout Builder, scheme s: LivingScheme, pieces: [Piece]) -> Bool {
+    private static func livingRoom(_ b: Builder, scheme s: LivingScheme, cast c: Cast) -> Bool {
         let rules = b.rules
-        let sofas = pieces.filter { FitCheck.isViewSeat($0) && !Rules.isSeat($0) && !$0.name.lowercased().contains("arm") }
-        let sofa = sofas.max { rules.hull($0).w * rules.hull($0).d < rules.hull($1).w * rules.hull($1).d }
-        let tv = pieces.first { FitCheck.isTV($0) }
-        let coffee = pieces.first { $0.name.lowercased().contains("coffee") }
-        let rug = pieces.first { $0.kind == "rug" }
-        let entry = pieces.filter { p in ["shoe", "boot", "coat", "entry"].contains { p.name.lowercased().contains($0) } }
-        let plants = pieces.filter { $0.kind == "plant" }
-        let used = Set([sofa?.id, tv?.id, coffee?.id, rug?.id].compactMap { $0 } + entry.map(\.id) + plants.map(\.id))
-        guard let sofa else { return false }
         let tvSide = opposite(s.sofaSide)
-        let facing = -dirs[s.sofaSide]
-
-        // sofa and TV straight across from each other
+        let range: (Int) -> (Double, Double) = { side in side < 2 ? (Zone.living.z0, side == 1 ? 205.5 : Zone.living.z1) : (Zone.living.x0, Zone.living.x1) }
         var placedSofa: Piece?, placedTV: Piece?
-        if s.tvFirst, let tv {
-            placedTV = b.wall(tv, side: tvSide, edge: edge(tvSide), along: s.tvAlong, slide: 20)
+        let sofaEdge = s.edge ?? wallEdge(s.sofaSide)
+        if s.tvFirst, let tv = c.tv {
+            let r = range(tvSide)
+            placedTV = b.against(tv, side: tvSide, edge: wallEdge(tvSide), along: s.tvAlong, slide: 24, lo: r.0, hi: r.1)
             guard let t = placedTV else { return false }
-            let c = s.sofaSide < 2 ? rules.hull(t).cz : rules.hull(t).cx
-            placedSofa = b.wall(sofa, side: s.sofaSide, edge: edge(s.sofaSide), along: c, slide: 40, off: 10)
+            if let sofa = c.sofa {
+                let th = rules.hull(t), r2 = range(s.sofaSide)
+                placedSofa = b.against(sofa, side: s.sofaSide, edge: sofaEdge, along: s.sofaSide < 2 ? th.cz : th.cx, slide: 40, lo: r2.0, hi: r2.1)
+                if placedSofa == nil { return false }
+            }
         } else {
-            placedSofa = b.wall(sofa, side: s.sofaSide, edge: edge(s.sofaSide), along: s.sofaAlong, slide: 30, off: 10)
-            if let tv, let ps = placedSofa {
-                let c = s.sofaSide < 2 ? rules.hull(ps).cz : rules.hull(ps).cx
-                placedTV = b.wall(tv, side: tvSide, edge: edge(tvSide), along: c, slide: 30, off: 6)
+            if let sofa = c.sofa {
+                let r = range(s.sofaSide)
+                placedSofa = b.against(sofa, side: s.sofaSide, edge: sofaEdge, along: s.sofaAlong, slide: 30, lo: r.0, hi: r.1)
+                if placedSofa == nil { return false }
+            }
+            if let tv = c.tv {
+                let r = range(tvSide)
+                let along = placedSofa.map { s.sofaSide < 2 ? rules.hull($0).cz : rules.hull($0).cx } ?? (r.0 + r.1) / 2
+                placedTV = b.against(tv, side: tvSide, edge: wallEdge(tvSide), along: along, slide: c.sofa == nil ? 50 : 26, lo: r.0, hi: r.1)
                 if placedTV == nil { return false }
             }
         }
-        guard let ps = placedSofa else { return false }
-        let sh = rules.hull(ps)
-        // a sensible viewing distance: at least 4 ft from the front of the sofa to the TV
-        if let t = placedTV {
-            let th = rules.hull(t)
+        // a sensible viewing distance, and the TV really is across from the seat
+        if let ps = placedSofa, let pt = placedTV {
+            let sh = rules.hull(ps), th = rules.hull(pt)
             let gap = s.sofaSide < 2 ? max(th.x0 - sh.x1, sh.x0 - th.x1) : max(th.z0 - sh.z1, sh.z0 - th.z1)
-            if gap < 40 { return false }
+            if gap < 44 { return false }
+            let offCentre = abs(s.sofaSide < 2 ? sh.cz - th.cz : sh.cx - th.cx)
+            if offCentre > (s.sofaSide < 2 ? sh.d : sh.w) * 0.35 { return false }
         }
+        b.zones = FitCheck.viewZones(b.cur, rules: rules, floor: .main)
+        guard let ps = placedSofa else { return true }
+        let sh = rules.hull(ps), facing = -dirs[s.sofaSide], sign = facing.x + facing.y
+        let alongX = s.sofaSide >= 2            // the sofa runs along x
+        let mid = alongX ? sh.cx : sh.cz
+        // where the seat ends (a sectional's arms stick out past it)
+        let seatParts = rules.rects(ps).filter { r in alongX ? (r.x0 <= mid && r.x1 >= mid) : (r.z0 <= mid && r.z1 >= mid) }
+        let parts = seatParts.isEmpty ? [sh] : seatParts
+        let front: Double = {
+            if facing.x > 0.5 { return parts.map(\.x1).max()! }
+            if facing.x < -0.5 { return parts.map(\.x0).min()! }
+            if facing.y > 0.5 { return parts.map(\.z1).max()! }
+            return parts.map(\.z0).min()!
+        }()
         // coffee table in front of the seat, rug centered under it
-        let front = b.seatFront(ps, facing: facing)
-        let mid = s.sofaSide < 2 ? sh.cz : sh.cx
-        var centre = V(0, 0)
-        if let c = coffee {
-            let d = s.sofaSide < 2 ? rules.hull(c).w : rules.hull(c).d
-            let along = front + (s.sofaSide == 0 || s.sofaSide == 2 ? 1 : -1) * (16 + d / 2)
-            centre = s.sofaSide < 2 ? V(along, mid) : V(mid, along)
-            guard let pc = b.near(c, x: centre.x, z: centre.y, rot: nil, reach: 10) else { return false }
-            let h = rules.hull(pc)
-            centre = V(h.cx, h.cz)
-        } else {
-            let along = front + (s.sofaSide == 0 || s.sofaSide == 2 ? 1 : -1) * 30
-            centre = s.sofaSide < 2 ? V(along, mid) : V(mid, along)
+        var centre = alongX ? V(mid, front + sign * 32) : V(front + sign * 32, mid)
+        if let coffee = c.coffee.first {
+            let ch = rules.hull(coffee), depth = alongX ? ch.d : ch.w
+            for gap in [16.0, 14, 18, 12, 20] {
+                let a = front + sign * (gap + depth / 2)
+                if let pc = b.near(coffee, x: alongX ? mid : a, z: alongX ? a : mid, reach: 9, step: 3, zone: Zone.living) {
+                    let h = rules.hull(pc)
+                    centre = V(h.cx, h.cz)
+                    break
+                }
+            }
         }
-        if let r = rug {
-            // long side along the sofa
-            var q = r
-            let lengthAlongX = s.sofaSide >= 2
+        if let rug = c.rug {
+            var q = rug
             for rot in [0.0, 90] {
                 q.rot = rot
                 let h = rules.hull(q)
-                if (h.w >= h.d) == lengthAlongX { break }
+                if (h.w >= h.d) == alongX { break }
             }
-            let h = rules.hull(q)
-            q.x += centre.x - h.cx
-            q.z += centre.y - h.cz
-            b.commit([q])
+            var placed = b.at(q, x: centre.x, z: centre.y)
+            rules.clamp(&placed)
+            // keep it on the living room floor, off the dining edge and the heaters
+            var h = rules.hull(placed)
+            if h.z0 < Zone.living.z0 + 1 { placed.z += Zone.living.z0 + 1 - h.z0 }
+            if h.x1 > Zone.living.x1 - 1 { placed.x -= h.x1 - (Zone.living.x1 - 1) }
+            if h.x0 < 4 { placed.x += 4 - h.x0 }
+            h = rules.hull(placed)
+            if h.z1 > 230 { placed.z -= h.z1 - 230 }
+            b.commit([placed])
         }
-        // shoe cabinet and the like by the door (stairs side, nearest the door, else the front wall by the door)
-        for e in entry {
-            // by the door: the stairs side, then the front wall beside the door, then the end of the dining edge, then anywhere along a wall
-            // (front wall beside the door first: on the stairs side it narrows the way in)
-            let tries: [(Int, Double, Double, Double)] = [(3, LZ1, 150, 14), (1, LX1, 125, 20), (3, LZ1, 30, 30), (0, LX0, 200, 40)]
-            if !tries.contains(where: { b.wall(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, off: 2) != nil }) {
-                let h = rules.hull(e)
-                b.near(e, x: h.cx, z: h.cz, reach: 48)
-            }
-        }
-        // plants: beside the sofa's ends and the TV's ends, then the room's corners
-        let sl = s.sofaSide < 2 ? sh.d : sh.w
-        var spots: [V] = []
-        let backLine = s.sofaSide < 2 ? sh.cx : sh.cz
-        for sgn in [-1.0, 1.0] {
-            let a = mid + sgn * (sl / 2 + 10)
-            spots.append(s.sofaSide < 2 ? V(backLine, a) : V(a, backLine))
-        }
-        if let t = placedTV {
-            let th = rules.hull(t)
-            let tl = s.sofaSide < 2 ? th.d : th.w, tm = s.sofaSide < 2 ? th.cz : th.cx, tb = s.sofaSide < 2 ? th.cx : th.cz
-            for sgn in [-1.0, 1.0] { let a = tm + sgn * (tl / 2 + 10); spots.append(s.sofaSide < 2 ? V(tb, a) : V(a, tb)) }
-        }
-        spots += [V(LX0 + 10, LZ1 - 10), V(100, LZ1 - 10), V(LX0 + 10, LZ0 + 10), V(LX1 - 10, LZ0 + 10)]
-        var taken: [V] = []
-        for p in plants {
-            var done = false
-            // never in the way in from the front door
-            for sp in spots where !taken.contains(where: { simd_length($0 - sp) < 14 }) && !(sp.x > 125 && sp.y > 175) {
-                if b.near(p, x: sp.x, z: sp.y, reach: 6) != nil { taken.append(sp); done = true; break }
-            }
-            if !done { let h = rules.hull(p); b.near(p, x: h.cx, z: h.cz, reach: 60) }
-        }
-        // everything else in the living room: against the nearest free wall if it stands against one, else near where it was
-        for p in pieces where !used.contains(p.id) && b.cur.piece(p.id) == nil {
-            let h = rules.hull(p)
-            if b.hasBack(p) {
-                let options = (0..<4).map { side -> (Int, Double) in
-                    let dist = [h.x0 - LX0, LX1 - h.x1, h.z0 - LZ0, LZ1 - h.z1][side]
-                    return (side, dist)
-                }.sorted { $0.1 < $1.1 }
-                var ok = false
-                for (side, _) in options {
-                    if b.wall(p, side: side, edge: edge(side), along: side < 2 ? h.cz : h.cx, slide: 60, off: 4) != nil { ok = true; break }
-                }
-                if !ok { b.near(p, x: h.cx, z: h.cz, reach: 60) }
-            } else {
-                b.near(p, x: h.cx, z: h.cz, reach: 60)
+        // more seating: either side of the coffee table, turned to face it
+        let across = alongX ? V(1, 0) : V(0, 1)
+        for (i, a) in c.accents.enumerated() {
+            let sgn = i % 2 == 0 ? 1.0 : -1.0
+            let ah = rules.hull(a), reachOut = 30 + max(ah.w, ah.d) / 2
+            let spot = centre + across * sgn * reachOut
+            let rot = turn(a, toFace: -across * sgn, rules: rules)
+            if b.near(a, x: spot.x, z: spot.y, rot: rot, reach: 14, step: 3.5, zone: Zone.living, view: true) == nil {
+                // no room beside the table: a free wall of the living room
+                if b.toWall(a, rooms: ["living"], from: centre + across * sgn * 70) == nil { b.settle(a) }
             }
         }
         return true
     }
 
+    /// Everything after the sofa and TV: entry pieces, desks, side tables, lamps, plants, whatever's left.
+    private static func finishMain(_ b: Builder, cast c: Cast, leftChairs: [Piece], loose: Bool = false) {
+        let rules = b.rules
+        if loose {
+            for p in [c.sofa, c.tv].compactMap({ $0 }) { b.settle(p, wall: true) }
+            for p in c.coffee + c.accents { b.settle(p) }
+            if let r = c.rug { b.commit([r]) }
+        }
+        // shoe cabinet and the like by the door: the front wall beside it, then the stairs side, then anywhere on a wall
+        for e in c.entry where !b.has(e.id) {
+            let tries: [(Int, Double, Double, Double, Double, Double)] = [(3, 234, 150, 16, 0, 172), (1, 178, 125, 20, 104.5, 205.5), (3, 234, 40, 40, 0, 172)]
+            if !tries.contains(where: { b.against(e, side: $0.0, edge: $0.1, along: $0.2, slide: $0.3, lo: $0.4, hi: $0.5) != nil }) { b.settle(e, wall: true) }
+        }
+        // desks: against a living room wall with the chair tucked in and room to pull it out
+        var chairs = c.deskChairs
+        for d in c.desks where !b.has(d.id) {
+            let chair = chairs.isEmpty ? nil : chairs.removeFirst()
+            let extra = b.deskExtra(chair)
+            let spots: [(Int, Double, Double, Double, Double)] = [(3, 234, 60, 0, 172), (0, 0, 205, 104.5, 234), (0, 0, 130, 104.5, 234), (2, 104.5, 151, 124, 178),
+                                                                 (1, 178, 150, 104.5, 205.5), (3, 234, 120, 0, 172)]
+            if !spots.contains(where: { b.against(d, side: $0.0, edge: $0.1, along: $0.2, slide: 30, lo: $0.3, hi: $0.4, view: true, extra: extra) != nil }) {
+                if b.toWall(d, rooms: ["living", "dining"], extra: extra) == nil {
+                    b.settle(d, wall: true)
+                    if let chair { b.settle(chair) }
+                }
+            }
+        }
+        // beds and second TVs down here, and cabinets that were floating: against a wall (their own spot from the move-in plan if it's free)
+        for p in c.beds + c.walls where !b.has(p.id) {
+            let home = rules.catalog.defaultPieces().first { $0.id == p.id && $0.floor == .main }
+            if let home, b.valid([home]) {
+                var q = p
+                q.x = home.x; q.z = home.z; q.rot = home.rot
+                b.commit([q])
+                continue
+            }
+            let living = rules.hull(p).cz >= 102
+            if b.toWall(p, rooms: living ? ["living"] : [rules.room(p), "dining"]) == nil { b.settle(p, wall: true) }
+        }
+        // beside the sofa's ends, beside the TV, then the room's corners: side tables first, then lamps, then plants
+        var spots: [V] = []
+        if let sofa = c.sofa.flatMap({ b.cur.piece($0.id) }) {
+            let sh = rules.hull(sofa), back = -facing(sofa, rules: rules), alongX = abs(back.y) > 0.5
+            let backLine = alongX ? (back.y < 0 ? sh.z0 + 9 : sh.z1 - 9) : (back.x < 0 ? sh.x0 + 9 : sh.x1 - 9)
+            for sgn in [-1.0, 1.0] {
+                let a = (alongX ? sh.cx : sh.cz) + sgn * ((alongX ? sh.w : sh.d) / 2 + 10)
+                spots.append(alongX ? V(a, backLine) : V(backLine, a))
+            }
+        }
+        if let tv = c.tv.flatMap({ b.cur.piece($0.id) }) {
+            let th = rules.hull(tv), alongX = th.w >= th.d
+            for sgn in [-1.0, 1.0] {
+                let a = (alongX ? th.cx : th.cz) + sgn * ((alongX ? th.w : th.d) / 2 + 10)
+                spots.append(alongX ? V(a, th.cz) : V(th.cx, a))
+            }
+        }
+        spots += [V(18, 216), V(96, 216), V(18, 114), V(168, 114), V(140, 216)]
+        var taken: [V] = []
+        for p in c.sideTables + c.lamps + c.plants where !b.has(p.id) {
+            var done = false
+            // never in the way in from the front door
+            for sp in spots where !taken.contains(where: { simd_length($0 - sp) < 15 }) && !(sp.x > 128 && sp.y > 178) {
+                if b.near(p, x: sp.x, z: sp.y, reach: 7, step: 3.5, zone: Zone.living, view: true) != nil { taken.append(sp); done = true; break }
+            }
+            if !done { b.settle(p) }
+        }
+        // chairs with no seat at the table: where they are if that's free, else along a wall, out of the way
+        for ch in leftChairs + chairs where !b.has(ch.id) {
+            if b.valid([ch]) { b.commit([ch]) } else if b.toWall(ch, rooms: ["dining", "living"]) == nil { b.settle(ch) }
+        }
+        for p in c.nightstands where !b.has(p.id) { b.settle(p, wall: true) }
+        for p in c.coffee.dropFirst() + c.others where !b.has(p.id) { b.settle(p) }
+        // anything not placed yet
+        for id in c.movers.sorted() where !b.has(id) { if let p = b.start.piece(id) { b.settle(p) } }
+    }
+
     // MARK: - loft
 
-    private struct BedScheme { let name: String; let side: Int; let edge: Double; let along: Double }
-    // (not against the closet wall: the loft closet's sliding doors are on it)
-    private static let bedSchemes: [BedScheme] = [
-        BedScheme(name: "Bed against the back wall", side: 2, edge: 0, along: 63),
-        BedScheme(name: "Bed against the back wall, off the heater", side: 2, edge: 0, along: 46),
-        BedScheme(name: "Bed against the back wall, desk room by the end wall", side: 2, edge: 0, along: 66),
-        BedScheme(name: "Bed on the end wall", side: 0, edge: 8.8, along: 60),
-        BedScheme(name: "Bed on the end wall, toward the back", side: 0, edge: 8.8, along: 52)
+    private struct WallSpot { let name: String; let side: Int; let edge: Double; let along: Double; let lo: Double; let hi: Double }
+    // (not against the closet wall's doors: z 3–38 on that wall slides open)
+    private static let bedSpots: [WallSpot] = [
+        WallSpot(name: "Bed against the back wall", side: 2, edge: 0, along: 63, lo: 0, hi: 126.5),
+        WallSpot(name: "Bed against the back wall, toward the end wall", side: 2, edge: 0, along: 47, lo: 0, hi: 126.5),
+        WallSpot(name: "Bed on the end wall", side: 0, edge: 0, along: 62, lo: 0, hi: 132.5),
+        WallSpot(name: "Bed against the back wall, toward the closet", side: 2, edge: 0, along: 82, lo: 0, hi: 126.5),
+        WallSpot(name: "Bed on the end wall, toward the rail", side: 0, edge: 0, along: 84, lo: 0, hi: 132.5)
     ]
-    private struct DeskSpot { let name: String; let side: Int; let edge: Double; let along: Double }
-    private static let deskSpots: [DeskSpot] = [
-        DeskSpot(name: "desk at the rail", side: 3, edge: 132.5, along: 60),
-        DeskSpot(name: "desk at the rail, left", side: 3, edge: 132.5, along: 36),
-        DeskSpot(name: "desk at the rail by the stairs", side: 3, edge: 132.5, along: 108),
-        DeskSpot(name: "desk on the end wall", side: 0, edge: 0, along: 100),
-        DeskSpot(name: "desk on the back wall", side: 2, edge: 0, along: 100)
+    private static let deskSpots: [WallSpot] = [
+        WallSpot(name: "desk on the end wall", side: 0, edge: 0, along: 100, lo: 0, hi: 132.5),
+        WallSpot(name: "desk at the rail", side: 3, edge: 132.5, along: 60, lo: 0, hi: 137),
+        WallSpot(name: "desk at the rail by the stairs", side: 3, edge: 132.5, along: 104, lo: 0, hi: 137),
+        WallSpot(name: "desk on the back wall", side: 2, edge: 0, along: 100, lo: 0, hi: 126.5),
+        WallSpot(name: "desk at the rail, left", side: 3, edge: 132.5, along: 34, lo: 0, hi: 137),
+        WallSpot(name: "desk by the closet", side: 1, edge: 126.5, along: 54, lo: 38, hi: 70)
     ]
 
     private static func loftDesigns(_ l: Layout, rules: Rules) -> [(String, Layout)] {
-        let room = l.pieces.filter { $0.floor == .loft && $0.kind != "wall" && $0.kind != "scale" && rules.room($0) == "bedroom" }
-        let bed = room.filter { $0.name.lowercased().contains("bed") && !$0.name.lowercased().contains("side") }
-            .max { rules.hull($0).w * rules.hull($0).d < rules.hull($1).w * rules.hull($1).d }
-        let desk = room.first { Rules.isTop($0) && $0.name.lowercased().contains("desk") }
-        let nights = room.filter { p in ["nightstand", "night stand", "bedside"].contains { p.name.lowercased().contains($0) } }
-        let plants = room.filter { $0.kind == "plant" }
+        var c = cast(l, floor: .loft, rules: rules)
+        // up here every free-standing piece is part of the one room
+        for p in movable(l, floor: .loft) where !c.movers.contains(p.id) && rules.room(p) == "bedroom" && p.kind != "rug" {
+            c.movers.insert(p.id)
+            if role(p) == .storage { c.walls.append(p) } else { c.others.append(p) }
+        }
         let wallTVs = l.pieces.filter { $0.floor == .loft && $0.kind == "wall" && FitCheck.isTV($0) }
-        guard let bed else { return [] }
-        let movers = Set(room.map(\.id))
+        let bed = c.beds.first, desk = c.desks.first
         var out: [(String, Layout)] = []
-        for s in bedSchemes {
-            for d in deskSpots where d.side != s.side {
-                var b = Builder(l, floor: .loft, rules: rules, movers: movers)
-                guard let pb = b.wall(bed, side: s.side, edge: s.edge, along: s.along, slide: 16, off: 3) else { continue }
-                let bh = rules.hull(pb)
-                // not with a wall-mounted TV hanging over the headboard
-                if wallTVs.contains(where: { tv in
-                    let th = rules.hull(tv)
-                    return th.overlaps(Rect(x0: bh.x0 - 2, z0: bh.z0 - 2, x1: bh.x1 + 2, z1: bh.z1 + 2), tol: 0)
-                }) { continue }
-                // nightstands either side of the headboard
-                let along = s.side < 2 ? bh.cz : bh.cx, len = s.side < 2 ? bh.d : bh.w
-                for (i, n) in nights.enumerated() {
-                    let sgn = i % 2 == 0 ? -1.0 : 1.0
-                    let nl = s.side < 2 ? rules.hull(n).d : rules.hull(n).w
-                    if b.wall(n, side: s.side, edge: s.edge, along: along + sgn * (len / 2 + nl / 2 + 1), slide: 4, off: 3) == nil {
-                        let h = rules.hull(n)
-                        b.near(n, x: h.cx, z: h.cz, reach: 40)
+        let beds: [WallSpot?] = bed == nil ? [nil] : bedSpots.map { $0 }
+        let desks: [WallSpot?] = desk == nil ? [nil] : deskSpots.map { $0 }
+        for bs in beds {
+            for ds in desks {
+                if let bs, let ds, bs.side == ds.side, abs(bs.along - ds.along) < 50 { continue }
+                let b = Builder(l, floor: .loft, rules: rules, movers: c.movers)
+                var name = ""
+                if let bed, let bs {
+                    guard let pb = b.against(bed, side: bs.side, edge: bs.edge, along: bs.along, slide: 10, lo: bs.lo, hi: bs.hi) else { continue }
+                    let bh = rules.hull(pb)
+                    // not with a wall-mounted TV hanging over the bed
+                    if wallTVs.contains(where: { rules.hull($0).overlaps(Rect(x0: bh.x0 - 2, z0: bh.z0 - 2, x1: bh.x1 + 2, z1: bh.z1 + 2), tol: 0) }) { continue }
+                    name = bs.name
+                    // nightstands either side of the headboard
+                    let along = bs.side < 2 ? bh.cz : bh.cx, len = bs.side < 2 ? bh.d : bh.w
+                    for (i, n) in c.nightstands.enumerated() {
+                        let sgn = i % 2 == 0 ? -1.0 : 1.0, nh = rules.hull(n), nl = bs.side < 2 ? nh.d : nh.w
+                        if b.against(n, side: bs.side, edge: bs.edge, along: along + sgn * (len / 2 + nl / 2 + 1), slide: 4, lo: bs.lo, hi: bs.hi) == nil,
+                           b.against(n, side: bs.side, edge: bs.edge, along: along - sgn * (len / 2 + nl / 2 + 1), slide: 4, lo: bs.lo, hi: bs.hi) == nil {
+                            b.settle(n, wall: true)
+                        }
                     }
                 }
-                var name = s.name
-                if let desk {
-                    guard b.wall(desk, side: d.side, edge: d.edge, along: d.along, slide: 30, off: 3) != nil else { continue }
-                    name += ", \(d.name)"
+                var chairs = c.deskChairs
+                if let desk, let ds {
+                    let chair = chairs.isEmpty ? nil : chairs.removeFirst()
+                    guard b.against(desk, side: ds.side, edge: ds.edge, along: ds.along, slide: 24, lo: ds.lo, hi: ds.hi, extra: b.deskExtra(chair)) != nil else { continue }
+                    name += name.isEmpty ? ds.name.prefix(1).uppercased() + ds.name.dropFirst() : ", \(ds.name)"
                 }
-                // plants in the corners
-                let corners = [V(12, 10), V(115, 10), V(12, 122), V(120, 122), V(12, 66)]
-                for p in plants {
-                    var done = false
-                    for c in corners where b.near(p, x: c.x, z: c.y, reach: 8) != nil { done = true; break }
-                    if !done { let h = rules.hull(p); b.near(p, x: h.cx, z: h.cz, reach: 60) }
-                }
-                b.settleRest(Array(movers), floor: .loft)
-                out.append((name, b.cur.inOrder(of: l)))
+                finishLoft(b, cast: c, extraDesks: Array(c.desks.dropFirst()), chairs: chairs)
+                out.append((name.isEmpty ? "Tidied up" : name, b.cur.inOrder(of: l)))
             }
         }
+        if out.isEmpty {
+            let b = Builder(l, floor: .loft, rules: rules, movers: c.movers)
+            for p in c.beds { b.settle(p, wall: true) }
+            finishLoft(b, cast: c, extraDesks: c.desks, chairs: c.deskChairs)
+            out.append(("Tidied up", b.cur.inOrder(of: l)))
+        }
         return out
+    }
+
+    private static func finishLoft(_ b: Builder, cast c: Cast, extraDesks: [Piece], chairs: [Piece]) {
+        let rules = b.rules
+        var chairs = chairs
+        for d in extraDesks where !b.has(d.id) {
+            let chair = chairs.isEmpty ? nil : chairs.removeFirst()
+            if b.toWall(d, rooms: ["bedroom"], extra: b.deskExtra(chair)) == nil {
+                b.settle(d, wall: true)
+                if let chair { b.settle(chair) }
+            }
+        }
+        // sofas, TV stands, dressers, shelves, extra beds: against a wall, nearest to where they stand
+        let wallPieces: [Piece] = Array(c.beds.dropFirst()) + [c.sofa, c.tv].compactMap { $0 } + c.walls + c.entry
+        for p in wallPieces where !b.has(p.id) {
+            let home = rules.catalog.defaultPieces().first { $0.id == p.id && $0.floor == .loft }
+            if let home, b.valid([home]) {
+                var q = p
+                q.x = home.x; q.z = home.z; q.rot = home.rot
+                b.commit([q])
+                continue
+            }
+            if b.valid([p]) && backGap(p, in: b.cur, rules: rules) <= 6 { b.commit([p]); continue }
+            if b.toWall(p, rooms: ["bedroom"]) == nil { b.settle(p, wall: true) }
+        }
+        for p in c.nightstands where !b.has(p.id) { b.settle(p, wall: true) }
+        // lamps, side tables and plants in the corners
+        let corners: [V] = [V(14, 12), V(116, 12), V(14, 122), V(124, 122), V(14, 66), V(140, 92)]
+        var taken: [V] = []
+        for p in c.sideTables + c.lamps + c.plants where !b.has(p.id) {
+            var done = false
+            for sp in corners where !taken.contains(where: { simd_length($0 - sp) < 15 }) {
+                if b.near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: Zone.bedroom) != nil { taken.append(sp); done = true; break }
+            }
+            if !done { b.settle(p) }
+        }
+        let rest: [Piece] = c.accents + c.coffee + chairs + c.diningChairs + c.others
+        for p in rest where !b.has(p.id) { b.settle(p) }
+        if let r = c.rug, !b.has(r.id) { b.commit([r]) }
+        for id in c.movers.sorted() where !b.has(id) { if let p = b.start.piece(id) { b.settle(p) } }
     }
 }
 
