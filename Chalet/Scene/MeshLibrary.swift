@@ -20,8 +20,8 @@ final class MeshLibrary {
     private var surfaces: [String: TextureResource] = [:]
     private var shadowMat: RealityKit.Material?
     /// Surface classes that carry a normal map (their meshes need tangents).
-    private static let bumpy: Set<String> = ["fabric", "rug", "leather", "wood", "carpet", "tile",
-                                             "siding", "shingle", "grass", "asphalt", "leaf", "bark", "paint"]
+    private static let bumpy: Set<String> = ["fabric", "velvet", "rug", "leather", "wood", "carpet", "tile",
+                                             "siding", "shingle", "grass", "asphalt", "concrete", "leaf", "bark", "paint"]
 
     init(manifest: Manifest) throws {
         self.manifest = manifest
@@ -134,8 +134,9 @@ final class MeshLibrary {
     /// A generated surface texture from Model/ (normal maps, wood grain, the contact shadow).
     private func surface(_ name: String, _ semantic: TextureResource.Semantic) -> TextureResource? {
         if let t = surfaces[name] { return t }
-        let url = folder.appendingPathComponent(name + ".png")
-        guard let img = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+        // (scanned materials are JPEGs, the few made by hand are PNGs)
+        let jpg = folder.appendingPathComponent(name + ".jpg"), png = folder.appendingPathComponent(name + ".png")
+        guard let img = (UIImage(contentsOfFile: jpg.path) ?? UIImage(contentsOfFile: png.path))?.cgImage else { return nil }
         var opts = TextureResource.CreateOptions(semantic: semantic)
         opts.mipmapsMode = .allocateAndGenerateAll
         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
@@ -201,14 +202,40 @@ final class MeshLibrary {
         return MaterialParameters.Texture.Sampler(s)
     }()
 
+    /// The scanned colour layers average 0.8 (so their light parts have room): the tint makes up for it.
+    private static let gain = 1.25
+
+    /// A scanned (or made) surface: its colour detail tinted with `c`, and its relief.
+    private func scanned(_ pb: inout PhysicallyBasedMaterial, _ c: [Double], albedo: String?, normal: String?, rough: Float, gain: Double = MeshLibrary.gain) {
+        pb.roughness = .init(floatLiteral: rough)
+        if let albedo, let a = surface(albedo, .color) {
+            pb.baseColor = .init(tint: MeshLibrary.linear(c.map { $0 * gain }), texture: MeshLibrary.tex(a))
+        } else {
+            pb.baseColor = .init(tint: MeshLibrary.linear(c))
+        }
+        if let normal, let n = surface(normal, .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+    }
+
     func material(_ i: Int) -> RealityKit.Material {
         if let m = materials[i] { return m }
         guard i >= 0, i < manifest.mats.count else { return SimpleMaterial() }
         let m = manifest.mats[i]
         let color = MeshLibrary.linear(m.c)
+        let cl = m.cl ?? ""
         let tex = m.tx >= 0 ? texture(m.tx) : nil
+        // the colour a drawn texture averaged to, times the material's own colour: what a scanned stand-in is tinted with
+        var drawn = m.c
+        if m.tx >= 0, let avg = manifest.texAvg, m.tx < avg.count, avg[m.tx].count == 3, m.c.count == 3 { drawn = zip(m.c, avg[m.tx]).map { $0 * $1 } }
         let made: RealityKit.Material
-        if m.k == "unlit" {
+        if cl == "screen" {
+            // a TV that's off: black glass that mirrors the room
+            var pb = PhysicallyBasedMaterial()
+            pb.baseColor = .init(tint: MeshLibrary.linear([0.012, 0.013, 0.016]))
+            pb.roughness = .init(floatLiteral: 0.07)
+            pb.clearcoat = .init(floatLiteral: 1)
+            pb.clearcoatRoughness = .init(floatLiteral: 0.03)
+            made = pb
+        } else if m.k == "unlit" {
             var u = UnlitMaterial()
             if let tex {
                 u.color = .init(tint: color, texture: MeshLibrary.tex(tex))
@@ -232,42 +259,57 @@ final class MeshLibrary {
                 if gray && m.sh >= 50 && avg > 0.55 && avg < 0.86 { pb.metallic = .init(floatLiteral: 0.85); pb.roughness = .init(floatLiteral: 0.3) }
                 if gray && m.sh >= 85 && avg >= 0.86 { pb.metallic = .init(floatLiteral: 1); pb.roughness = .init(floatLiteral: 0.04) } // mirror
             } else {
-                pb.roughness = .init(floatLiteral: 0.82)
+                // paint, laminate, plastic, powder-coated steel: a satin finish that takes a soft highlight (chalk-flat reads as a toy)
+                pb.roughness = .init(floatLiteral: 0.58)
                 pb.metallic = .init(floatLiteral: 0)
             }
             // real surfaces: weave, grain and pile catch the light
-            switch m.cl ?? "" {
-            case "fabric", "rug":
-                pb.roughness = .init(floatLiteral: 0.95)
-                pb.sheen = .init(tint: UIColor(white: 0.32, alpha: 1))
-                if let n = surface("n_fabric", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+            switch cl {
+            case "fabric":
+                scanned(&pb, m.c, albedo: "a_fabric", normal: "n_fabric", rough: 0.93)
+                pb.sheen = .init(tint: UIColor(white: 0.3, alpha: 1))
+            case "velvet":
+                scanned(&pb, m.c, albedo: "a_velvet", normal: "n_velvet", rough: 0.85)
+                pb.sheen = .init(tint: UIColor(white: 0.55, alpha: 1))
+            case "rug":
+                // the area rug is a woven picture of its own (when it came with a drawn one); a plain rug is fabric
+                if tex != nil, let a = surface("a_rug", .color) {
+                    pb.baseColor = .init(tint: .white, texture: MeshLibrary.tex(a))
+                    pb.roughness = .init(floatLiteral: 0.96)
+                } else {
+                    scanned(&pb, m.c, albedo: "a_fabric", normal: "n_fabric", rough: 0.95)
+                }
+                pb.sheen = .init(tint: UIColor(white: 0.25, alpha: 1))
             case "leather":
-                pb.roughness = .init(floatLiteral: 0.46)
-                if let n = surface("n_leather", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+                scanned(&pb, m.c, albedo: "a_leather", normal: "n_leather", rough: 0.44)
             case "wood":
-                pb.roughness = .init(floatLiteral: 0.5)
-                if tex == nil, let a = surface("a_wood", .color) { pb.baseColor = .init(tint: color, texture: MeshLibrary.tex(a)) }
-                if let n = surface("n_wood", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+                scanned(&pb, m.c, albedo: "a_wood", normal: "n_wood", rough: 0.44)
+                pb.clearcoat = .init(floatLiteral: 0.25)
+                pb.clearcoatRoughness = .init(floatLiteral: 0.35)
             case "carpet":
-                pb.roughness = .init(floatLiteral: 1)
-                pb.sheen = .init(tint: UIColor(white: 0.18, alpha: 1))
-                if let n = surface("n_carpet", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+                scanned(&pb, drawn, albedo: "a_carpet", normal: "n_carpet", rough: 1)
+                pb.sheen = .init(tint: UIColor(white: 0.16, alpha: 1))
             case "tile":
-                pb.roughness = .init(floatLiteral: 0.36)
-                if let n = surface("n_tile", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
-            // outside surfaces and painted walls: a near-white colour layer times the material's own colour, plus relief
+                scanned(&pb, drawn, albedo: "a_tile", normal: "n_tile", rough: 0.3)
+            case "marble":
+                // a honed white slab: the picture is the stone itself; glossy enough to mirror the window
+                if let a = surface("a_marble", .color) { pb.baseColor = .init(tint: .white, texture: MeshLibrary.tex(a)) }
+                pb.roughness = .init(floatLiteral: 0.16)
+                pb.clearcoat = .init(floatLiteral: 0.6)
+                pb.clearcoatRoughness = .init(floatLiteral: 0.08)
+                pb.metallic = .init(floatLiteral: 0)
+            // outside surfaces and painted walls
             case "siding": layered(&pb, color, "a_siding", "n_siding", rough: 0.55)
-            case "shingle": layered(&pb, color, "a_shingle", "n_shingle", rough: 0.92)
-            case "grass": layered(&pb, color, "a_grass", "n_grass", rough: 1)
-            case "asphalt": layered(&pb, color, "a_asphalt", "n_asphalt", rough: 0.95)
-            case "concrete": layered(&pb, color, "a_concrete", nil, rough: 0.9)
+            case "shingle": scanned(&pb, m.c, albedo: "a_shingle", normal: "n_shingle", rough: 0.9)
+            case "grass": scanned(&pb, m.c, albedo: "a_grass", normal: "n_grass", rough: 1)
+            case "asphalt": scanned(&pb, m.c, albedo: "a_asphalt", normal: "n_asphalt", rough: 0.92)
+            case "concrete": scanned(&pb, m.c, albedo: "a_concrete", normal: "n_concrete", rough: 0.88)
             case "leaf":
                 layered(&pb, color, "a_leaf", "n_leaf", rough: 0.75)
                 pb.sheen = .init(tint: UIColor(white: 0.12, alpha: 1))
             case "bark": layered(&pb, color, "a_bark", "n_bark", rough: 0.95)
             case "paint":
-                pb.roughness = .init(floatLiteral: 0.78)
-                if let n = surface("n_paint", .normal) { pb.normal = .init(texture: MeshLibrary.tex(n)) }
+                scanned(&pb, m.c, albedo: "a_paint", normal: "n_paint", rough: 0.74)
             default:
                 break
             }

@@ -32,7 +32,7 @@ for src,dst in [('empty_approved_local.html','planner_local.html'),('empty_appro
         global t
         assert a in t, a[:60]; t=t.replace(a,b,1)
     rep("/* ---------- merge for speed",pieces+"/* ---------- merge for speed")
-    for fn,args,cls in (("speckT","rx,ry,base","carpet"),("tileT","rx,ry,base","tile"),("rugT","a,b,d","rug")):
+    for fn,args,cls in (("speckT","rx,ry,base","carpet"),("tileT","rx,ry,base","tile"),("rugT","a,b,d","rug"),("marbleT","","marble"),("tvT","","screen")):
         rep("function %s(%s){ return tex("%(fn,args),"function %s(%s){ var t=%s0(%s); t.cls='%s'; return t; }\nfunction %s0(%s){ return tex("%(fn,args,fn,args,cls,fn,args))
     rep("bake(G); bake(GL);","bake(G); bake(GL); bake(D0); bake(D1);")
     rep("<title>The Chalet Empty</title>",HEAD)

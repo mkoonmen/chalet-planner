@@ -286,6 +286,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 let e = lib.entity(name)
                 e.name = name
                 parent.addChild(e)
+                addPlants(unit: name, to: e)
                 await Task.yield()
             }
             // the real setting: neighbours, golf course, trees, parking lot, road
@@ -295,11 +296,11 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             sitePivot.addChild(env)
             if let real, let trees = lib.manifest.trees { env.addChild(real.trees(trees)) }
             await Task.yield()
-            if let url = Bundle.main.url(forResource: "sky", withExtension: "png", subdirectory: "Model"),
+            if let url = Bundle.main.url(forResource: "sky", withExtension: "jpg", subdirectory: "Model"),
                let cg = UIImage(contentsOfFile: url.path)?.cgImage {
                 sky = try? await EnvironmentResource(equirectangular: cg, withName: "sky")
             }
-            if let url = Bundle.main.url(forResource: "room-light", withExtension: "png", subdirectory: "Model"),
+            if let url = Bundle.main.url(forResource: "room-light", withExtension: "jpg", subdirectory: "Model"),
                let cg = UIImage(contentsOfFile: url.path)?.cgImage {
                 roomLight = try? await EnvironmentResource(equirectangular: cg, withName: "room-light")
             }
@@ -334,6 +335,19 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     private var layout: Layout { store.current }
 
+    /// Real scanned plants wherever a part has a small pot standing on it (the model only marks where, and how big).
+    private func addPlants(unit: String, to parent: Entity) {
+        guard let real, let marks = lib?.manifest.units[unit]?.pl, !marks.isEmpty else { return }
+        Task { @MainActor in
+            for (i, m) in marks.enumerated() where m.count >= 5 {
+                guard let e = await real.plant(named: RealModels.small, height: Float(m[3]) * 1.5) else { continue }
+                e.position = SIMD3(Float(m[0]), Float(m[1]), Float(m[2]))
+                e.orientation = simd_quatf(angle: Float(i) * 2.1 + Float(m[0]) * 0.37, axis: SIMD3(0, 1, 0))
+                parent.addChild(e)
+            }
+        }
+    }
+
     func sync(force: Bool = false) {
         refreshVisibility()
         guard let lib else { return }
@@ -346,6 +360,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 node?.wrap.removeFromParent()
                 let n = PieceNode(model: lib.entity(p.model), key: p.model)
                 n.wrap.name = "piece:" + p.id
+                addPlants(unit: p.model, to: n.model)
                 nodes[p.id] = n
                 node = n
                 // a real scanned plant in place of the built-in one, once it has loaded
@@ -552,7 +567,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         let v = Views.preset(id)
         let wasOutdoor = outdoorView
         viewID = id
-        if outdoorView != wasOutdoor, arMode == .off, let sky { arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky) }
+        if outdoorView != wasOutdoor, arMode == .off, let sky {
+            arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky)
+            updateSun()   // (the level for the room light and the sky differ)
+        }
         if let lv = v.loft { setLoft(lv) } else if !loftVisible { setLoft(true) }
         roofOn = v.roof
         refreshVisibility()
@@ -1059,6 +1077,14 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     // MARK: sun
 
+    /// How strongly the surroundings light the model, from night (k = 0) to full daylight (k = 1). The photographed room
+    /// and sky are exposed darker than a flat backdrop would be (their windows and clouds need the headroom), so they are
+    /// turned up to match: indoors a little more than outdoors.
+    private func envExponent(_ k: Double) -> Float {
+        let top: Double = sky == nil ? -0.25 : ((outdoorView || roomLight == nil) ? 0.7 : 1.1)
+        return Float(-2.6 + (top + 2.6) * k)
+    }
+
     func updateSun() {
         let pos = SunPath.position(on: sunDate, minutes: sunMinutes)
         let toward = SunPath.toward(elevation: pos.elevation, azimuth: pos.azimuth, frontFaces: layout.frontFaces)
@@ -1073,7 +1099,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         if arMode == .off {
             // daylight fades through dusk; at night the sky goes dark and the lamps carry the room
             let k = max(0, min(1, (pos.elevation + 6) / 12))
-            arView.environment.lighting.intensityExponent = Float(-2.6 + (sky == nil ? 2.35 : 2.95) * k)
+            arView.environment.lighting.intensityExponent = envExponent(k)
             if let sky, k > 0.45 {
                 arView.environment.background = .skybox(sky)
             } else {
@@ -1117,7 +1143,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             if let sky {
                 arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky)
                 arView.environment.background = .skybox(sky)
-                arView.environment.lighting.intensityExponent = 0.35
+                arView.environment.lighting.intensityExponent = envExponent(1)
             } else {
                 arView.environment.background = .color(MeshLibrary.linear([0.70, 0.79, 0.84]))
                 arView.environment.lighting.intensityExponent = -0.25

@@ -10,10 +10,44 @@ var BLK=0x232427, FR=0xfbfbfa;
 /* anything built with soft() (cushions, mattresses, pillows, seats) is upholstery: tagged so the app gives it a fabric surface */
 var FABM={}; function FAB(c){ if(!FABM[c]){ FABM[c]=new T.MeshLambertMaterial({color:c}); FABM[c].userData.cls='fabric'; } return FABM[c]; }
 var soft0=soft; soft=function(g,w,h,d,x,y,z,c,r){ return soft0(g,w,h,d,x,y,z,typeof c==='number'?FAB(c):c,r); };
+/* ---- finer furniture (the room itself is built before this point and is untouched) ----
+   Round things are round: cylinders and balls get enough sides that they don't read as low-poly. */
+var cyl0=cyl; cyl=function(g,rb,h,x,y,z,c,rt,sg){ var r=Math.max(rb,rt===undefined?rb:rt); return cyl0(g,rb,h,x,y,z,c,rt,Math.max(sg||0,r>=3?36:(r>=1?24:14))); };
+ball=function(g,r,x,y,z,c,sx,sy,sz){ var m=new T.Mesh(new T.IcosahedronGeometry(r,r>=2?3:2), typeof c==='number'?M(c):c); m.position.set(x,y,z); m.scale.set(sx||1,sy||1,sz||1); return add(g,m); };
+var seg0=seg; seg=function(g,a,b,r,c){ var A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length(); var m=new T.Mesh(new T.CylinderGeometry(r,r,L,r>=.3?14:8),M(c)); m.position.copy(A).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()); return add(g,m); };
+/* Hard edges are eased: a box of furniture gets a narrow chamfer on every edge whose normals blend from one face to the
+   next, so the edge catches the light like a real rounded-over edge (44 triangles instead of 12). Thin strips, glass and
+   anything carrying a picture stay plain boxes. */
+function bevelGeo(w,h,d,r){ var e=[w/2,h/2,d/2], P=[],N=[],U=[];
+  function v(p,n){ P.push(p[0],p[1],p[2]); N.push(n[0],n[1],n[2]); U.push(0,0); }
+  function tri(a,na,b,nb,c,nc){ var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    var gx=uy*vz-uz*vy,gy=uz*vx-ux*vz,gz=ux*vy-uy*vx, mx=na[0]+nb[0]+nc[0],my=na[1]+nb[1]+nc[1],mz=na[2]+nb[2]+nc[2];
+    if(gx*mx+gy*my+gz*mz<0){ v(a,na); v(c,nc); v(b,nb); } else { v(a,na); v(b,nb); v(c,nc); } }
+  function quad(a,na,b,nb,c,nc,q,nq){ tri(a,na,b,nb,c,nc); tri(a,na,c,nc,q,nq); }
+  function nrm(ax,s){ var n=[0,0,0]; n[ax]=s; return n; }
+  function pt(ax,s,t1,t2){ var p=[0,0,0], o1=(ax+1)%3, o2=(ax+2)%3; p[ax]=s*e[ax]; p[o1]=t1*(e[o1]-r); p[o2]=t2*(e[o2]-r); return p; }
+  for(var ax=0;ax<3;ax++){ [-1,1].forEach(function(s){ var n=nrm(ax,s); quad(pt(ax,s,-1,-1),n,pt(ax,s,1,-1),n,pt(ax,s,1,1),n,pt(ax,s,-1,1),n); }); }
+  for(var i=0;i<3;i++){ for(var j=i+1;j<3;j++){ (function(i,j){ var k=3-i-j; [-1,1].forEach(function(si){ [-1,1].forEach(function(sj){
+    function onA(tk){ var p=[0,0,0]; p[i]=si*e[i]; p[j]=sj*(e[j]-r); p[k]=tk*(e[k]-r); return p; }
+    function onB(tk){ var p=[0,0,0]; p[j]=sj*e[j]; p[i]=si*(e[i]-r); p[k]=tk*(e[k]-r); return p; }
+    var nA=nrm(i,si), nB=nrm(j,sj); quad(onA(-1),nA,onA(1),nA,onB(1),nB,onB(-1),nB); }); }); })(i,j); } }
+  [-1,1].forEach(function(sx){ [-1,1].forEach(function(sy){ [-1,1].forEach(function(sz){
+    tri([sx*e[0],sy*(e[1]-r),sz*(e[2]-r)],[sx,0,0],[sx*(e[0]-r),sy*e[1],sz*(e[2]-r)],[0,sy,0],[sx*(e[0]-r),sy*(e[1]-r),sz*e[2]],[0,0,sz]); }); }); });
+  var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T.Float32BufferAttribute(N,3)); g.setAttribute('uv',new T.Float32BufferAttribute(U,2)); return g; }
+var box0=box; box=function(g,w,h,d,x,y,z,c,o){ var mn=Math.min(w,h,d);
+  if((o&&o<1)||mn<.9||(typeof c!=='number'&&c&&c.map)){ return box0(g,w,h,d,x,y,z,c,o); }
+  var m=new T.Mesh(bevelGeo(w,h,d,Math.min(.28,Math.max(.07,mn*.09))), typeof c==='number'?M(c,o):c); m.position.set(x+w/2,y+h/2,z+d/2); add(g,m); return m; };
+/* Small potted plants on furniture are real scanned plants in the app. Here the drawn plant is still built (so every
+   piece keeps exactly the size, centre and random details it had), but as a "ghost" the exporter leaves out, with a note of
+   where it stands, how big it is and which kind (0 fern, 1 herb). */
+var fern0=fern, herb0=herb, GHOST=true;   /* (off while a piece that IS a plant is being built) */
+function ghostPlant(g,build,x,y,z,s,kind){ var q=new T.Group(); q.userData.plant=[kind,s,x,y,z]; g.add(q); build(q); q.traverse(function(o){ if(o.isMesh){ o.userData.keep=true; o.userData.ghost=true; } }); }
+fern=function(g,x,z,y,s){ if(!GHOST){ return fern0(g,x,z,y,s); } ghostPlant(g,function(q){ fern0(q,x,z,y,s); },x,y,z,s,0); };
+herb=function(g,x,z,y,s){ if(!GHOST){ return herb0(g,x,z,y,s); } ghostPlant(g,function(q){ herb0(q,x,z,y,s); },x,y,z,s,1); };
 var PIECES={}, LIST=[];
 /* fp = footprint rectangles [x0,z0,x1,z1] in apartment coordinates, used for bumping and clearances */
 function makePiece(id,name,floor,watts,fn,fp,kind){
-  var inner=new T.Group(); fn(inner); bake(inner); inner.updateMatrixWorld(true);
+  var inner=new T.Group(); GHOST=kind!=='plant'; fn(inner); GHOST=true; bake(inner); inner.updateMatrixWorld(true);
   var bb=new T.Box3().setFromObject(inner), c=bb.getCenter(new T.Vector3());
   if(!fp){ fp=kind==='plant'?[[c.x-7,c.z-7,c.x+7,c.z+7]]:[[bb.min.x,bb.min.z,bb.max.x,bb.max.z]]; }
   var wrap=new T.Group(); inner.position.set(-c.x,0,-c.z); wrap.add(inner); wrap.position.set(c.x,0,c.z); (floor==='loft'?F1:F0).add(wrap);

@@ -3,7 +3,8 @@ import Foundation
 // Shapes of Model/manifest.json, written by tools/export_native.js from the approved 3D model.
 struct Manifest: Decodable {
     struct Sub: Decodable { let m: Int; let s: Bool; let vc: Int; let ic: Int; let p: Int; let n: Int; let u: Int; let i: Int }
-    struct Unit: Decodable { let subs: [Sub]; let bb: [Double] }
+    /// `pl`: small potted plants standing on this part, drawn as real scanned plants: [x, y, z, size, kind] in its own frame.
+    struct Unit: Decodable { let subs: [Sub]; let bb: [Double]; let pl: [[Double]]? }
     struct Mat: Decodable { let k: String; let c: [Double]; let o: Double; let t: Bool; let d: Bool; let sh: Double; let tx: Int; let mt: Double?; let cl: String? }
     struct PieceInfo: Decodable { let id: String; let name: String; let floor: String; let watts: Double; let kind: String; let x: Double; let z: Double; let fp: [[Double]]; let bb: [Double] }
     struct CatInfo: Decodable { let key: String; let name: String; let watts: Double; let kind: String; let fp: [[Double]]; let bb: [Double] }
@@ -12,6 +13,8 @@ struct Manifest: Decodable {
     let catalog: [CatInfo]
     let mats: [Mat]
     let texCount: Int
+    /// The average colour (linear) of each drawn texture, for tinting the scanned material that replaces it.
+    let texAvg: [[Double]]?
     /// Trees outside, drawn as real photo cards: [x, z, height, kind (0 pine, 1 leafy)] in inches.
     let trees: [[Double]]?
 }

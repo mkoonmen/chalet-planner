@@ -28,6 +28,14 @@ final class RealModels {
     /// A real plant, scaled so it's `height` inches tall, standing on its base at the origin. Nil if there isn't one.
     func plant(for model: String, height: Float) async -> Entity? {
         guard let name = RealModels.plantFor[model] else { return nil }
+        return await plant(named: name, height: height)
+    }
+
+    /// The small scanned succulent that stands in for every little pot on a table, shelf or cabinet.
+    static let small = "potted_plant_04"
+
+    /// A real plant by file name, scaled so it's `height` inches tall, standing on its base at the origin.
+    func plant(named name: String, height: Float) async -> Entity? {
         if plants[name] == nil {
             let url = folder.appendingPathComponent(name + ".usdz")
             guard let e = try? await Entity(contentsOf: url) else { return nil }

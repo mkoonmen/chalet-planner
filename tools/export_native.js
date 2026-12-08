@@ -187,15 +187,20 @@ function siteEnv(g){
     var s=S(q[0],q[1]); tree(g,s[0],s[1],rr(380,560),j%2?'pine':'fall'); });
   return i;
 }
+var boxFine=box; box=box0;   /* the neighbourhood stays plain boxes: an eased edge can't be seen from that far */
 var siteB=new T.Group(); scene.add(siteB); siteBuild(siteB); bake(siteB);
 var siteE=new T.Group(); scene.add(siteE); siteEnv(siteE); bake(siteE);
+box=boxFine;
 /* --- material + texture tables --- */
 var MATS=[], mkey={}, TEX=[], timg=new Map();
 function texId(t){ if(!t||!t.image){ return -1; } var img=t.image; if(timg.has(img)){ return timg.get(img); } var id=TEX.length; TEX.push(img.toDataURL('image/png')); timg.set(img,id); return id; }
 /* surface classes the app turns into real materials */
 var WOODS={0x8a623b:1,0xa8743a:1,0x6b4a2e:1,0x3a2f25:1,0xd9c9a8:1,0x4a3320:1,0x3a2d22:1,0xb9773f:1,0x8f5a2a:1,0xcf9550:1,0xbb7f3c:1};
 var SOFT_UNITS={p_sofa:1,c_sofa3:1,c_love:1,c_arm:1,c_lsec:1,c_recliner:1,c_ottoman:1,c_beanbag:1};
-var GEN={fabric:1/7,wood:1/28,leather:1/9,siding:1/32,shingle:1/36,grass:1/60,asphalt:1/48,concrete:1/48,leaf:1/40,bark:1/24,paint:1/24};
+/* texture repeats per inch: the real size of each scanned material's tile (see tools/make_real_textures.py) */
+var GEN={fabric:1/10.6,wood:1/72,leather:1/11.8,siding:1/32,shingle:1/315,grass:1/79,asphalt:1/118,concrete:1/79,leaf:1/40,bark:1/24,paint:1/79};
+/* surfaces that came with a drawn picture but get a scanned material laid out in real inches instead */
+var WORLD={carpet:1/23.6};
 /* outside and wall surfaces by colour (see tools/make_site_textures.py for the textures each class gets) */
 var SURF={0xa3a986:'siding',0x2a2b2e:'shingle',0x4c7526:'grass',0x4f8a2c:'grass',0x3f9a30:'grass',0x46852b:'grass',0x3d3a22:'grass',
   0x2b2c2f:'asphalt',0x1c1d20:'asphalt',0x8c8a85:'concrete',0x9a968c:'concrete',
@@ -220,13 +225,13 @@ function put(ta){ var b=new Uint8Array(ta.buffer.slice(ta.byteOffset,ta.byteOffs
 /* gather meshes under root (filter decides), in the frame of `ref` (inverse world of ref; null = world) */
 function unit(root,ref,filter,unitName,tri){ root.updateMatrixWorld(true); var inv=new T.Matrix4(); if(ref){ ref.updateMatrixWorld(true); inv.copy(ref.matrixWorld).invert(); }
   var by={}, bb=new T.Box3();
-  root.traverse(function(o){ if(!o.isMesh||o.isSprite){ return; } if(filter&&!filter(o)){ return; }
+  root.traverse(function(o){ if(!o.isMesh||o.isSprite||o.userData.ghost){ return; } if(filter&&!filter(o)){ return; }
     var mx=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld), nm=new T.Matrix3().getNormalMatrix(mx), flip=mx.determinant()<0;
     var g=o.geometry, P=g.attributes.position, N=g.attributes.normal, U=g.attributes.uv, I=g.index, mat=Array.isArray(o.material)?o.material[0]:o.material;
-    var cls=clsOf(mat,unitName), id=matId(mat,cls), cast=o.castShadow&&!(mat.transparent&&mat.opacity<1), key=id+(cast?'s':'n'), S=by[key]||(by[key]={m:id,s:cast,tex:mat.map||null,gen:(!mat.map&&cls&&GEN[cls])||0,p:[],n:[],u:[],i:[],map:new Map()});
+    var cls=clsOf(mat,unitName), id=matId(mat,cls), cast=o.castShadow&&!(mat.transparent&&mat.opacity<1), key=id+(cast?'s':'n'), S=by[key]||(by[key]={m:id,s:cast,tex:mat.map||null,gen:((!mat.map||WORLD[cls])&&cls&&(WORLD[cls]||GEN[cls]))||0,world:!!WORLD[cls],p:[],n:[],u:[],i:[],map:new Map()});
     var v=new T.Vector3(), nn=new T.Vector3(), rep=mat.map?mat.map.repeat:null, ofs=mat.map?mat.map.offset:null;
     function vert(k){ v.fromBufferAttribute(P,k).applyMatrix4(mx); bb.expandByPoint(v); if(N){ nn.fromBufferAttribute(N,k).applyMatrix3(nm).normalize(); } else { nn.set(0,1,0); }
-      var uu=0,vv=0; if(U&&S.tex){ uu=U.getX(k)*rep.x+ofs.x; vv=U.getY(k)*rep.y+ofs.y; }
+      var uu=0,vv=0; if(U&&S.tex&&!S.world){ uu=U.getX(k)*rep.x+ofs.x; vv=U.getY(k)*rep.y+ofs.y; }
       else if(S.gen){ var ax=Math.abs(nn.x), ay=Math.abs(nn.y), az=Math.abs(nn.z);   /* box mapping: grain runs along x on tops, up the height on sides */
         if(ay>=ax&&ay>=az){ uu=v.x*S.gen; vv=v.z*S.gen; } else if(ax>=az){ uu=v.y*S.gen; vv=v.z*S.gen; } else { uu=v.y*S.gen; vv=v.x*S.gen; } }
       var h=[Math.round(v.x*200),Math.round(v.y*200),Math.round(v.z*200),Math.round(nn.x*50),Math.round(nn.y*50),Math.round(nn.z*50),Math.round(uu*500),Math.round(vv*500)].join(',');
@@ -239,7 +244,9 @@ function unit(root,ref,filter,unitName,tri){ root.updateMatrixWorld(true); var i
     if(mat.side===T.DoubleSide){ /* flagged on the material; app turns off culling */ } });
   var subs=Object.keys(by).filter(function(k){ return by[k].i.length>0; }).map(function(k){ var S=by[k], vc=S.p.length/3;
     return {m:S.m,s:S.s,vc:vc,ic:S.i.length,p:put(new Float32Array(S.p)),n:put(new Float32Array(S.n)),u:(S.tex||S.gen)?put(new Float32Array(S.u)):-1,i:put(new Uint32Array(S.i))}; });
-  return {subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; }
+  /* markers for real potted plants: [x, y, z, size, kind (0 fern, 1 herb)] in the unit's own frame */
+  var pl=[]; root.traverse(function(o){ var d=o.userData&&o.userData.plant; if(d&&(!filter||filter(o))){ var q=new T.Vector3(d[2],d[3],d[4]).applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)); pl.push([+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),+d[1].toFixed(2),d[0]]); } });
+  var out={subs:subs,bb:bb.isEmpty()?[0,0,0,0,0,0]:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map(function(x){ return +x.toFixed(2); })}; if(pl.length){ out.pl=pl; } return out; }
 
 var OUT={units:{},pieces:[],catalog:[],mats:MATS,tex:TEX,trees:TREES};
 /* The skylight's well, trim, sash and glass sit in the sloped ceiling, so they are exported with the roof and hide with it
@@ -260,7 +267,7 @@ function r2(a){ return a.map(function(x){ return +x.toFixed(2); }); }
 LIST.forEach(function(P){ if(P.added){ return; } P.wrap.position.set(P.base[0],0,P.base[1]); P.wrap.rotation.y=0; var u=unit(P.wrap,P.wrap,null,'p_'+P.id); OUT.units['p_'+P.id]=u;
   OUT.pieces.push({id:P.id,name:P.name,floor:P.floor,watts:P.watts,kind:P.kind,x:+P.base[0].toFixed(2),z:+P.base[1].toFixed(2),fp:P.fp.map(function(f){ return r2([f[0]-P.base[0],f[1]-P.base[1],f[2]-P.base[0],f[3]-P.base[1]]); }),bb:u.bb}); });
 var tmp=new T.Group(); scene.add(tmp);
-Object.keys(CAT).forEach(function(k){ var c=CAT[k], inner=new T.Group(); tmp.add(inner); c[2](inner); bake(inner); inner.updateMatrixWorld(true);
+Object.keys(CAT).forEach(function(k){ var c=CAT[k], inner=new T.Group(); tmp.add(inner); GHOST=c[3]!=='plant'; c[2](inner); GHOST=true; bake(inner); inner.updateMatrixWorld(true);
   var bb=new T.Box3().setFromObject(inner), ce=bb.getCenter(new T.Vector3()); inner.position.set(-ce.x,0,-ce.z); var u=unit(inner,tmp,null,'c_'+k); tmp.remove(inner);
   var kind=c[3]||'', fp=kind==='plant'?[-7,-7,7,7]:r2([bb.min.x-ce.x,bb.min.z-ce.z,bb.max.x-ce.x,bb.max.z-ce.z]);
   OUT.units['c_'+k]=u; OUT.catalog.push({key:k,name:c[0],watts:c[1],kind:kind,fp:[fp],bb:u.bb}); });
