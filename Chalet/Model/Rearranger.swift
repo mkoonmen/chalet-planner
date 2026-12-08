@@ -596,7 +596,7 @@ enum Rearranger {
         }
 
         /// The way in from the front door, past the foot of the stairs: nothing small gets parked there.
-        static func inDoorway(_ v: V, floor: Floor) -> Bool { floor == .main && v.x > 128 && v.y > 178 }
+        static func inDoorway(_ v: V, floor: Floor) -> Bool { floor == .main && v.x > 152 && v.y > 178 }
 
         /// Small standing things (plants, lamps, side tables): the given spots first, then along the walls of the room, then
         /// the walls of `spill`. Never out in the middle of the floor, never in the way in from the front door.
@@ -612,6 +612,8 @@ enum Rearranger {
                     taken.append(c)
                     return true
                 }
+                // already standing against a wall, clear of everything: that's your spot for it, and it keeps it
+                if open(here), Rearranger.nearWall(p, rules: rules), valid([p], view: true) { commit([p]); if take(p) { continue } }
                 // the picked spots, with a little searching around each
                 if preferred.contains(where: { sp in open(sp) && take(near(p, x: sp.x, z: sp.y, reach: 9, step: 3, zone: zone, view: true)) }) { continue }
                 // then right against a wall: its own half-width in, or just clear of a heater
