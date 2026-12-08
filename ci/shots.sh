@@ -42,14 +42,22 @@ shot() { # name, then launch arguments
 # How it looks, first and larger (published early as stage "shots1"): the rooms with the finishing pass, the occlusion on
 # its own, and one room without the pass to compare
 SIZE=1500
-WAIT=25 shot L1-living -reset -view living -sun 13:00
+# (the plain ones first, with the finishing pass off from the very start, so they exist whatever the pass does)
+WAIT=25 shot P1-living -reset -softShadingOff YES -view living -sun 13:00
+shot P4-dining -softShadingOff YES -view dining -sun 12:30
+shot P5-kitchen -softShadingOff YES -view kitchen -sun 10:00
+shot P6-loft -softShadingOff YES -view loft -sun 14:00
+shot P7-bed -softShadingOff YES -view bed -sun 11:00
+shot P8-table -softShadingOff YES -view dining -sun 12:30 -cam 128,58,112,74,26,66
+shot P9-outside -softShadingOff YES -view outside -sun 15:30
+shot P10-plan -softShadingOff YES -view planMain -sun 13:00
+shot P12-sofa -softShadingOff YES -view living -sun 15:00 -cam 150,62,200,40,24,150
+shot L1-living -view living -sun 13:00
 shot L2-living-ao -view living -sun 13:00 -fx ao
-shot L3-living-plain -view living -sun 13:00 -fx off
 shot L4-dining -view dining -sun 12:30
 shot L5-kitchen -view kitchen -sun 10:00
 shot L6-loft -view loft -sun 14:00
 shot L7-bed -view bed -sun 11:00
-shot L8-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
 shot L9-outside -view outside -sun 15:30
 shot L10-plan -view planMain -sun 13:00
 shot L11-night -view living -sun 20:30
