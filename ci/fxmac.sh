@@ -11,8 +11,8 @@ done
 cd "$W"
 swift build -c release 2>&1 | tail -40 > "$OUT/build.txt"
 echo "build exit ${PIPESTATUS[0]}" >> "$OUT/build.txt"
-# (light levels indoors and outdoors can be given to try others: FX_IN=2.4 FX_OUT=0.9)
-if [ -x .build/release/fxmac ]; then .build/release/fxmac "$OUT" "$ROOT/Model" ${FX_IN:-2.0} ${FX_OUT:-0.7} > "$OUT/run.txt" 2>&1; echo "run exit $?" >> "$OUT/run.txt"; fi
+# (light levels indoors and outdoors can be given to try others: FX_IN=3.6 FX_OUT=0.9)
+if [ -x .build/release/fxmac ]; then .build/release/fxmac "$OUT" "$ROOT/Model" ${FX_IN:-3.2} ${FX_OUT:-0.7} > "$OUT/run.txt" 2>&1; echo "run exit $?" >> "$OUT/run.txt"; fi
 echo "$GITHUB_SHA" > "$OUT/source-commit.txt"
 cd "$OUT" && git init -q && git config user.name "fx check" && git config user.email "ci@users.noreply.github.com" \
   && git add -A && git commit -qm "FX results for $GITHUB_SHA" \
