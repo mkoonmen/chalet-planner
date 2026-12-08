@@ -102,12 +102,12 @@ enum Rearranger {
         let skip = Set(l.accepted ?? [])
         var polished: [Scored] = []
         for s in ranked {
-            guard s.clean, polished.count < 6, Date().timeIntervalSince(start) < budget * 2 else { polished.append(s); continue }
-            var fixed = Fixer.fixAll(s.layout, rules: rules, limit: 6, skip: skip).layout
+            guard s.clean, polished.count < 3, Date().timeIntervalSince(start) < budget else { polished.append(s); continue }
+            var fixed = Fixer.fixAll(s.layout, rules: rules, limit: 4, skip: skip).layout
             for i in fixed.pieces.indices where fixed.pieces[i].floor != floor { fixed.pieces[i] = s.layout.pieces[i] }
             let rep = FitCheck.run(fixed, rules: rules, floors: [floor])
             let newClash = fixed.pieces.contains { q in q.floor == floor && l.piece(q.id) != q && !rules.clashes(q, in: fixed).isEmpty }
-            if !newClash && rep.problems <= s.report.problems && rep.cost <= s.report.cost {
+            if !newClash && rep.problems <= s.report.problems && rep.cost <= s.report.cost && displacement(l, fixed, floor: floor) >= 3 {
                 polished.append(Scored(score: rep.cost, layout: fixed, report: rep, name: s.name, clean: true))
             } else {
                 polished.append(s)
@@ -485,6 +485,7 @@ enum Rearranger {
     private static let bedSchemes: [BedScheme] = [
         BedScheme(name: "Bed against the back wall", side: 2, edge: 0, along: 63),
         BedScheme(name: "Bed against the back wall, off the heater", side: 2, edge: 0, along: 46),
+        BedScheme(name: "Bed against the back wall, desk room by the end wall", side: 2, edge: 0, along: 66),
         BedScheme(name: "Bed on the end wall", side: 0, edge: 8.8, along: 60),
         BedScheme(name: "Bed on the end wall, toward the back", side: 0, edge: 8.8, along: 52)
     ]
@@ -493,7 +494,7 @@ enum Rearranger {
         DeskSpot(name: "desk at the rail", side: 3, edge: 132.5, along: 60),
         DeskSpot(name: "desk at the rail, left", side: 3, edge: 132.5, along: 36),
         DeskSpot(name: "desk at the rail by the stairs", side: 3, edge: 132.5, along: 108),
-        DeskSpot(name: "desk on the end wall", side: 0, edge: 2.8, along: 104),
+        DeskSpot(name: "desk on the end wall", side: 0, edge: 0, along: 100),
         DeskSpot(name: "desk on the back wall", side: 2, edge: 0, along: 100)
     ]
 
