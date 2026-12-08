@@ -206,7 +206,7 @@ enum Rearranger {
     static func rearrange(_ l: Layout, floor: Floor, rules: Rules, seed: UInt64 = 0, budget: TimeInterval = 2.5) -> Result? {
         guard movable(l, floor: floor).count >= 2 else { return nil }
         let start = Date()
-        let deadline = start.addingTimeInterval(budget * 0.5)
+        let deadline = start.addingTimeInterval(budget * 0.7)
         let designs = floor == .main ? mainDesigns(l, rules: rules, deadline: deadline) : loftDesigns(l, rules: rules, deadline: deadline)
         struct Scored { var layout: Layout; var report: FitReport; let name: String; var clean: Bool; var faults: Int; var key: Double; let unplaced: [String]; let turned: Bool }
         let wasBad = Set(overlapping(l, floor: floor, rules: rules))
@@ -226,7 +226,7 @@ enum Rearranger {
             let routes = rep.issues.filter { $0.level == .problem && Fixer.kind($0.id) == "route" }.count
             return Scored(layout: cand, report: rep, name: d.name, clean: bad.isEmpty && unsafe == 0, faults: faults,
                           key: Double(bad.count) * 5000 + Double(unsafe) * 1000 + Double(faults) * 400 + Double(d.unplaced.count) * 300
-                              + Double(routes) * 150 + Double(rep.problems) * 100 + rep.cost + (d.turned ? 350 : 0),   // your table's direction comes first
+                              + Double(routes) * 150 + Double(rep.problems) * 100 + rep.cost,
                           unplaced: d.unplaced, turned: d.turned)
         }
         var all: [Scored] = []
@@ -265,8 +265,8 @@ enum Rearranger {
             let far = distinct.indices.max { displacement(last, distinct[$0].layout, floor: floor) < displacement(last, distinct[$1].layout, floor: floor) }!
             order.append(distinct.remove(at: far))
         }
-        // the one after what's on screen
-        var pick = 0
+        // the one after what's on screen; starting out, the best one that keeps your dining table the way it's turned
+        var pick = order.firstIndex { !$0.turned } ?? 0
         let gaps = order.map { displacement($0.layout, l, floor: floor) }
         if let cur = gaps.indices.min(by: { gaps[$0] < gaps[$1] }), gaps[cur] < 3 {
             if order.count == 1 { return nil }
@@ -374,7 +374,30 @@ enum Rearranger {
         }
 
         /// Whether these pieces can stand where they are, given everything placed so far.
-        func valid(_ group: [Piece], seats: [String: String] = [:], view: Bool = false, heaters: Bool = true) -> Bool {
+        /// One piece's own spot: no bumps, 6″ off the heaters, clear of the door swing, the stair landing, the view of the TV
+        /// and (but for `acSlack` inches) the floor in front of the wall AC, and under the ceiling.
+        func spotOK(_ q: Piece, in l: Layout, view: Bool, heaters: Bool, acSlack: Double) -> Bool {
+            if rules.clashes(q, in: l).contains(where: { heaters || $0 != Places.heater }) { return false }
+            if view, FitCheck.blockedView(q, rules: rules, zones: zones) != nil { return false }
+            let rs = rules.rects(q), size = rules.size(q)
+            if q.blocksFloor {
+                if heaters {
+                    let g = Places.heaterGap
+                    for hr in FitCheck.heaterRects(floor) where rs.contains(where: { $0.overlaps(Rect(x0: hr.x0 - g, z0: hr.z0 - g, x1: hr.x1 + g, z1: hr.z1 + g), tol: 0.2) }) { return false }
+                }
+                if floor == .main && size.h > 10 {
+                    let ac = Places.acZone
+                    for r in rs where r.overlaps(ac, tol: 0.2) && min(r.x1, ac.x1) - max(r.x0, ac.x0) > acSlack { return false }
+                }
+            }
+            if floor == .main && q.kind != "wall" {
+                if rs.contains(where: { FitCheck.touchesDoorSwing($0) }) { return false }
+                if q.kind != "rug" && rs.contains(where: { $0.overlaps(Places.stairLanding, tol: 0.2) }) { return false }
+            }
+            return size.h + (q.lift ?? 0) <= Places.ceiling(floor, z: rules.hull(q).z1) - 1
+        }
+
+        func valid(_ group: [Piece], seats: [String: String] = [:], view: Bool = false, heaters: Bool = true, acSlack: Double = 0) -> Bool {
             let ids = Set(group.map(\.id))
             var l = cur
             l.pieces.removeAll { ids.contains($0.id) }
@@ -390,11 +413,7 @@ enum Rearranger {
                 // nothing tall under a wall-hung piece (a desk gets it raised; its chair then counts on that)
                 guard let up = raises(for: q, given: pending) else { return false }
                 for (id, by) in up { pending[id, default: 0] += by }
-                if heaters {
-                    if !Fixer.baseOK(q, in: l, rules: rules, zones: view ? zones : []) { return false }
-                } else if rules.clashes(q, in: l).contains(where: { $0 != Places.heater }) {
-                    return false
-                }
+                if !spotOK(q, in: l, view: view, heaters: heaters, acSlack: acSlack) { return false }
                 // a chair only goes under the table or desk it's seated at
                 if Rules.isSeat(q) {
                     for t in l.pieces where t.id != q.id && t.floor == floor && Rules.isTop(t) && seat[q.id] != t.id && rules.hull(t).overlaps(h) { return false }
@@ -419,7 +438,7 @@ enum Rearranger {
         /// middle at `along`, slid up to `slide` either way, staying between `lo` and `hi`. `extra` adds what comes with it.
         @discardableResult
         func against(_ p: Piece, side d: Int, edge: Double, along: Double, slide: Double = 24, lo: Double = -.infinity, hi: Double = .infinity,
-                     view: Bool = false, extra: Extra? = nil) -> Piece? {
+                     view: Bool = false, acSlack: Double = 0, extra: Extra? = nil) -> Piece? {
             var q = p
             q.rot = Rearranger.turn(p, toFace: -Rearranger.dirs[d], rules: rules)
             let h = rules.hull(q), half = (d < 2 ? h.d : h.w) / 2
@@ -436,7 +455,7 @@ enum Rearranger {
                     else { t.x += a - h.cx; t.z += d == 2 ? edge - h.z0 + off : edge - h.z1 - off }
                     var group = [t], seats: [String: String] = [:]
                     if let extra { guard let e = extra(t) else { continue }; group += e.pieces; seats = e.seats }
-                    if valid(group, seats: seats, view: view) { commit(group, seats: seats); return t }
+                    if valid(group, seats: seats, view: view, acSlack: acSlack) { commit(group, seats: seats); return t }
                 }
             }
             return nil
@@ -731,16 +750,16 @@ enum Rearranger {
         let ways: [DiningWay?] = found.isEmpty ? [nil] : found.map { $0 }
         let hasLiving = c.sofa != nil || c.tv != nil
         // every living room with your table the way it is, then the same again with the table turned
-        for way in ways {
-            for s in livingSchemes {
+        for s in livingSchemes {
+            for way in ways {
                 if out.count >= 2 && Date() > deadline { break }
                 let (b, left) = begin(way)
                 guard livingRoom(b, scheme: s, cast: c), finishMain(b, cast: c, leftChairs: left) else { continue }
                 var name = hasLiving ? s.name : ""
                 if let w = way, !w.name.isEmpty { name = name.isEmpty ? w.name.prefix(1).uppercased() + w.name.dropFirst() : "\(name) · \(w.name)" }
                 out.append(b.design(name.isEmpty ? "Tidied up" : name, like: l, turned: way?.turned ?? false))
-                if !hasLiving { break }      // without a sofa or TV the living room only has the one arrangement
             }
+            if !hasLiving && !out.isEmpty { break }      // without a sofa or TV the living room only has the one arrangement
         }
         if out.isEmpty {
             // nothing worked as a designed room (say, a sofa too big for every wall): seat the chairs, clear the overlaps, everything to the nearest spot that works
@@ -791,7 +810,7 @@ enum Rearranger {
             if let tv = c.tv {
                 let r = range(tvSide)
                 let along = placedSofa.map { s.sofaSide < 2 ? rules.hull($0).cz : rules.hull($0).cx } ?? (r.0 + r.1) / 2
-                placedTV = b.against(tv, side: tvSide, edge: wallEdge(tvSide), along: along, slide: c.sofa == nil ? 50 : 26, lo: r.0, hi: r.1)
+                placedTV = b.against(tv, side: tvSide, edge: wallEdge(tvSide), along: along, slide: c.sofa == nil ? 50 : 40, lo: r.0, hi: r.1)
                 if placedTV == nil { return false }
             }
         }
@@ -885,6 +904,8 @@ enum Rearranger {
             let spots: [(Int, Double, Double, Double, Double)] = [(3, 234, 60, 0, 172), (0, 0, 205, 104.5, 234), (0, 0, 130, 104.5, 234), (2, 104.5, 151, 124, 178),
                                                                  (1, 178, 150, 104.5, 205.5), (3, 234, 120, 0, 172)]
             if !spots.contains(where: { b.against(d, side: $0.0, edge: $0.1, along: $0.2, slide: 30, lo: $0.3, hi: $0.4, view: true, extra: extra) != nil }) {
+                // under the window with its end up to 10″ in front of the wall AC (the fit check notes it), before giving up on a wall
+                if b.against(d, side: 3, edge: 234, along: 75, slide: 40, lo: 0, hi: 172, view: true, acSlack: 10, extra: extra) != nil { continue }
                 if b.toWall(d, rooms: ["living", "dining"], extra: extra) == nil {
                     // no free wall for it in this arrangement: it stays as near as it can to where it was, and the result says so
                     b.settle(d)
