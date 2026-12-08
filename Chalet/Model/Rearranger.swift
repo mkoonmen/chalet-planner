@@ -307,7 +307,8 @@ enum Rearranger {
         var pick = order.firstIndex { !$0.turned } ?? 0
         let gaps = order.map { displacement($0.layout, l, floor: floor) }
         if let cur = gaps.indices.min(by: { gaps[$0] < gaps[$1] }), gaps[cur] < 3 {
-            if order.count == 1 { return nil }
+            // nothing else to show. (Unless something has no room at all: then that's the answer, not "this is the one that fits".)
+            if order.count == 1 && order[0].unplaced.isEmpty { return nil }
             pick = (cur + 1) % order.count
         }
         let p = order[pick]

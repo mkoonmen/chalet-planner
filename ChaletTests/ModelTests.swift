@@ -155,7 +155,8 @@ final class ModelTests: XCTestCase {
             if a.sx != b.sx || a.sz != b.sz || a.model != b.model || a.name != b.name { v.fails.append("changed-piece") }
         }
         // something actually changed
-        if Rearranger.displacement(before, after, floor: floor) < 1 { v.fails.append("no-change") }
+        // (the one exception: "there's no room for X" about a floor that's otherwise as good as it gets)
+        if Rearranger.displacement(before, after, floor: floor) < 1 && r.unplaced.isEmpty { v.fails.append("no-change") }
         // nothing overlapping, nothing through a wall or a built-in
         let bad = Rearranger.overlapping(after, floor: floor, rules: rules)
         let was = Rearranger.overlapping(before, floor: floor, rules: rules)
@@ -229,6 +230,14 @@ final class ModelTests: XCTestCase {
     func testRearrangeFuzz2() throws { try fuzz(2) }
     func testRearrangeFuzz3() throws { try fuzz(3) }
 
+    /// Particular random layouts again, with everything written out (CHALET_SEEDS=277,520): the ones a big run tripped on.
+    func testRearrangeSeeds() throws {
+        let seeds = (ProcessInfo.processInfo.environment["CHALET_SEEDS"] ?? "").split(separator: ",").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
+        guard !seeds.isEmpty else { return }
+        let c = try Catalog.load(), rules = Rules(catalog: c)
+        try run(seeds.map { randomLayout(c, rules: rules, seed: $0) }, label: "seeds", presses: 4, rules: rules, keepAll: true, traceAll: true)
+    }
+
     /// Random layouts, split four ways so the Linux run can do them side by side.
     func fuzz(_ shard: Int) throws {
         let c = try Catalog.load(), rules = Rules(catalog: c)
@@ -237,7 +246,7 @@ final class ModelTests: XCTestCase {
         try run(starts, label: "fuzz\(shard)", presses: 3, rules: rules, keepAll: false)
     }
 
-    func run(_ starts: [Start], label: String, presses: Int, rules: Rules, keepAll: Bool) throws {
+    func run(_ starts: [Start], label: String, presses: Int, rules: Rules, keepAll: Bool, traceAll: Bool = false) throws {
         var cases: [Case] = [], tally: [String: Int] = [:], pressed = 0, worst = 0.0, total = 0.0, clean = 0
         var failedNames: [String] = [], designs: [String] = []
         for (si, s) in starts.enumerated() {
@@ -247,7 +256,7 @@ final class ModelTests: XCTestCase {
                 var onlyOne = false
                 for press in 1...presses {
                     var traced: [String] = []
-                    Rearranger.trace = keepAll && press == 1 ? { traced.append("        " + $0) } : nil
+                    Rearranger.trace = keepAll && (press == 1 || traceAll) ? { traced.append("        " + $0) } : nil
                     let t0 = Date()
                     let r = Rearranger.rearrange(cur, floor: floor, rules: rules)
                     let secs = Date().timeIntervalSince(t0)
@@ -262,7 +271,7 @@ final class ModelTests: XCTestCase {
                     for n in Set(v.notes) { tally["note:" + n, default: 0] += 1 }
                     if !v.fails.isEmpty { failedNames.append("\(s.name) \(floor.rawValue) #\(press): \(Set(v.fails).sorted().joined(separator: ","))") }
                     if keepAll { designs.append("\(s.name) \(floor.rawValue) #\(press): \(r.map { "\($0.design) [\($0.index)/\($0.choices ?? 0)] problems \($0.before)→\($0.report.problems) \($0.report.issues.filter { $0.level == .problem }.map(\.id).joined(separator: " "))\($0.unplaced.isEmpty ? "" : " NO ROOM FOR \($0.unplaced)")" } ?? "(nothing else fits)") \(String(format: "%.2fs", secs))") }
-                    if keepAll, press == 1 { designs.append(contentsOf: traced) }
+                    if keepAll, press == 1 || traceAll { designs.append(contentsOf: traced) }
                     if keepAll, press == 1, let r {
                         for i in r.report.issues where i.level == .problem { designs.append("      \(i.id): \(i.title) | \(i.detail.prefix(70))") }
                     }

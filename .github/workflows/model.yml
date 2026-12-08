@@ -11,6 +11,9 @@ on:
       count:
         description: How many random layouts to try
         default: "120"
+      seeds:
+        description: Random layouts to replay in full (comma-separated numbers, e.g. 277,520)
+        default: ""
 
 permissions:
   contents: write
@@ -29,4 +32,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CHALET_FUZZ: ${{ inputs.count || '120' }}
+          CHALET_SEEDS: ${{ inputs.seeds || '277,520,588' }}
         run: ci/model.sh

@@ -119,8 +119,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                     guard let old = before.piece(pieces[i].id), old == pieces[i], let new = result.layout.piece(pieces[i].id) else { continue }
                     pieces[i] = new
                 }
-                self.store.applyPieces(pieces)
-                self.rearrangeApplied = true
+                // (a "no room for X" answer can leave everything where it was: then there's nothing to apply or undo)
+                let changed = pieces != self.layout.pieces
+                if changed { self.store.applyPieces(pieces) }
+                self.rearrangeApplied = changed
                 self.rearrangeMore = (result.choices ?? 1) > 1
                 self.rearrangeNote = SceneController.rearrangeText(result)
                 appLog.info("rearrange: \(result.design, privacy: .public), moved \(result.moved, privacy: .public), problems \(result.before, privacy: .public) to \(result.report.problems, privacy: .public), \(secs, privacy: .public)s")
