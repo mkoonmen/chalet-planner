@@ -234,6 +234,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private var arScaleStart: Float = 1
     private var alignTaps: [SIMD3<Float>] = []
     private let light = UIImpactFeedbackGenerator(style: .light)
+    /// The dragged piece is up against something and being held out of it.
+    private var dragHeld = false
     private let tick = UISelectionFeedbackGenerator()
 
     private static let unit: Float = 0.0254 // metres per inch
@@ -984,7 +986,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     private func continuePieceDrag(_ pt: CGPoint) {
         guard let id = store.selection?.pieceID, let hit = floorHit(pt, y: dragFloorY) else { return }
-        var didSnap = false
+        var didSnap = false, held = false
         let l = layout
         if dragFollowers.isEmpty {
             store.updatePiece(id, undoable: false) { p in
@@ -992,6 +994,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
                 didSnap = store.rules.snap(&p, in: l)
                 store.rules.clamp(&p)
+                held = store.rules.keepClear(&p, in: l)
             }
         } else if var p = l.piece(id) {
             // the table snaps as if its own chairs weren't there, then the chairs come along
@@ -1002,14 +1005,19 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
             didSnap = store.rules.snap(&p, in: alone)
             store.rules.clamp(&p)
+            held = store.rules.keepClear(&p, in: alone)
             store.placeGroup(id, x: p.x, z: p.z, followers: dragFollowers)
         }
         if didSnap && !snapped { light.impactOccurred(intensity: 0.6) }
-        snapped = didSnap
+        // (a firmer tap the moment the piece comes up against something and stops)
+        if held && !dragHeld { light.impactOccurred(intensity: 1) }
+        dragHeld = held
+        snapped = didSnap || held
         sync()
     }
 
     private func endDrag() {
+        dragHeld = false
         dragKind = .none
         dragFollowers = []
         dragging = false

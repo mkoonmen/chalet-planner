@@ -301,6 +301,62 @@ struct Rules {
         return bestX != nil || bestZ != nil
     }
 
+    /// Dragging: keeps a piece out of whatever the finger would push it into. It is moved the shortest way clear of the
+    /// thing it overlaps most, a few times over, so it stops at a wall, a counter or another piece and slides along it, and
+    /// hops to the far side once the finger is past the middle. What a piece may sit in stays allowed: a chair goes under
+    /// its table as far as a chair goes (`tuckDepth`), a rug lies under anything, a wall-hung piece hangs over furniture.
+    /// Returns true if the piece was moved. If there's no clear spot within reach (boxed in), it's left where the finger
+    /// put it and the fit check says what it's on top of, as before.
+    @discardableResult
+    func keepClear(_ p: inout Piece, in layout: Layout, tries: Int = 8) -> Bool {
+        if p.ignoresBumps { return false }
+        let start = (p.x, p.z)
+        var moved = false
+        for _ in 0..<tries {
+            var best: (dx: Double, dz: Double, depth: Double)?
+            let R = rects(p)
+            func consider(_ o: Rect) {
+                for a in R where a.overlaps(o) {
+                    // the four ways out, each leaving the two just touching
+                    let ways = [(o.x0 - a.x1, 0.0), (o.x1 - a.x0, 0.0), (0.0, o.z0 - a.z1), (0.0, o.z1 - a.z0)]
+                    guard let m = ways.min(by: { abs($0.0) + abs($0.1) < abs($1.0) + abs($1.1) }) else { continue }
+                    let depth = abs(m.0) + abs(m.1)
+                    if depth > 0.25, best == nil || depth > best!.depth { best = (m.0, m.1, depth) }
+                }
+            }
+            for f in Plan.fixed(p.floor) { consider(f.rect) }
+            if p.kind != "wall" {
+                for q in layout.pieces where q.id != p.id && q.floor == p.floor && blocks(q) {
+                    let pair = (Rules.isSeat(p) && Rules.isTop(q)) || (Rules.isSeat(q) && Rules.isTop(p))
+                    if pair {
+                        // a chair and its table: only the part past a chair's reach under the top has to come back out
+                        if tucks(p, q) { continue }
+                        let a = hull(p), o = hull(q)
+                        let ow = min(a.x1, o.x1) - max(a.x0, o.x0), od = min(a.z1, o.z1) - max(a.z0, o.z0)
+                        let need = Rules.tuckDepth - 0.5
+                        let byX = (ow - need) * (a.cx < o.cx ? -1 : 1), byZ = (od - need) * (a.cz < o.cz ? -1 : 1)
+                        let m = abs(byX) <= abs(byZ) ? (byX, 0.0) : (0.0, byZ)
+                        let depth = abs(m.0) + abs(m.1)
+                        if depth > 0.25, best == nil || depth > best!.depth { best = (m.0, m.1, depth) }
+                    } else {
+                        for r in rects(q) { consider(r) }
+                    }
+                }
+            }
+            guard let b = best else { break }
+            // (a hair past touching, so the next look doesn't see it as still overlapping)
+            p.x += b.dx + (b.dx > 0 ? 0.02 : (b.dx < 0 ? -0.02 : 0))
+            p.z += b.dz + (b.dz > 0 ? 0.02 : (b.dz < 0 ? -0.02 : 0))
+            clamp(&p)
+            moved = true
+        }
+        if moved && !clashes(p, in: layout).isEmpty {
+            p.x = start.0; p.z = start.1
+            return false
+        }
+        return moved
+    }
+
     struct Cord { let outlet: Outlet; let length: Double; let from: (Double, Double) }
 
     /// The nearest powered outlet on the same floor and how much cord it takes.

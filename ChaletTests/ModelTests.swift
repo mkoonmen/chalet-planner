@@ -230,6 +230,61 @@ final class ModelTests: XCTestCase {
     func testRearrangeFuzz2() throws { try fuzz(2) }
     func testRearrangeFuzz3() throws { try fuzz(3) }
 
+    /// Dragging: a piece stops at what it's pushed into, slides along it, and hops over once the finger is past the middle.
+    func testDraggingKeepsPiecesOutOfThings() throws {
+        let c = try Catalog.load(), rules = Rules(catalog: c)
+        let home = base(c)
+        // the coffee table pushed 8 inches into the end wall's sofa stops against the sofa instead of going in
+        var coffee = try XCTUnwrap(home.piece("coffee")), sofa = rules.hull(try XCTUnwrap(home.piece("sofa")))
+        let was = rules.hull(coffee)
+        coffee.x -= (was.x0 - sofa.x1) + 8
+        XCTAssertFalse(rules.clashes(coffee, in: home).isEmpty)
+        XCTAssertTrue(rules.keepClear(&coffee, in: home))
+        XCTAssertTrue(rules.clashes(coffee, in: home).isEmpty, "\(rules.clashes(coffee, in: home))")
+        // a dining chair shoved right through the table comes back out to where a chair tucks, not all the way out
+        var chair = try XCTUnwrap(home.piece("chairN1")), table = try XCTUnwrap(home.piece("table"))
+        chair.z = table.z
+        XCTAssertTrue(rules.keepClear(&chair, in: home))
+        XCTAssertTrue(rules.clashes(chair, in: home).isEmpty)
+        let ch = rules.hull(chair), th = rules.hull(table)
+        XCTAssertGreaterThan(min(ch.z1, th.z1) - max(ch.z0, th.z0), 10, "still tucked under the table")
+        // a piece that's clear of everything is left exactly where the finger put it
+        var palm = try XCTUnwrap(home.piece("palm"))
+        if rules.clashes(palm, in: home).isEmpty {
+            let before = (palm.x, palm.z)
+            XCTAssertFalse(rules.keepClear(&palm, in: home))
+            XCTAssertEqual(palm.x, before.0); XCTAssertEqual(palm.z, before.1)
+        }
+        // a rug goes under anything
+        var rug = try XCTUnwrap(home.pieces.first { $0.kind == "rug" })
+        rug.x = table.x; rug.z = table.z
+        XCTAssertFalse(rules.keepClear(&rug, in: home))
+        // any piece dropped anywhere on its floor: afterwards it's either clear of everything, or (boxed in) exactly where
+        // it was dropped
+        var rng = Rng(s: 7), held = 0, boxed = 0, free = 0
+        for i in 0..<1500 {
+            var p = home.pieces[i % home.pieces.count]
+            if p.ignoresBumps { continue }
+            let B = Plan.bound(p.floor)
+            p.x = B.x0 + rng.next() * B.w; p.z = B.z0 + rng.next() * B.d
+            if rng.next() < 0.3 { p.rot = Double(Int(rng.next() * 4)) * 90 }
+            rules.clamp(&p)
+            let drop = (p.x, p.z), wasClear = rules.clashes(p, in: home).isEmpty
+            let moved = rules.keepClear(&p, in: home)
+            if moved {
+                held += 1
+                XCTAssertTrue(rules.clashes(p, in: home).isEmpty, "\(p.id) at \(drop) moved to \(p.x), \(p.z) still on \(rules.clashes(p, in: home))")
+                XCTAssertLessThan(hypot(p.x - drop.0, p.z - drop.1), 150)
+            } else {
+                XCTAssertEqual(p.x, drop.0); XCTAssertEqual(p.z, drop.1)
+                if wasClear { free += 1 } else { boxed += 1 }
+            }
+        }
+        print("drag: held \(held), free \(free), boxed in \(boxed)")
+        XCTAssertGreaterThan(held, 300)
+        XCTAssertLessThan(boxed, held / 3, "most drops onto something find a clear spot beside it")
+    }
+
     /// Particular random layouts again, with everything written out (CHALET_SEEDS=277,520): the ones a big run tripped on.
     func testRearrangeSeeds() throws {
         let seeds = (ProcessInfo.processInfo.environment["CHALET_SEEDS"] ?? "").split(separator: ",").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
