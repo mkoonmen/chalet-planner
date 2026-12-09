@@ -233,7 +233,8 @@ final class ModelTests: XCTestCase {
     /// Dragging: a piece's middle lines up with the middle of what it's next to, and only then.
     func testDraggingLinesUpMiddles() throws {
         let c = try Catalog.load(), rules = Rules(catalog: c)
-        let home = base(c)
+        var home = base(c)
+        home.pieces.removeAll { $0.kind == "rug" }      // (the rug's middle is half an inch from the sofa's: either would do)
         let sofa = rules.hull(try XCTUnwrap(home.piece("sofa")))
         // the coffee table 1.5 inches off the sofa's middle, front to back: pulled onto it, with a line across the room
         var coffee = try XCTUnwrap(home.piece("coffee"))
