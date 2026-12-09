@@ -320,6 +320,19 @@ final class RulesTests: XCTestCase {
         // keep a copy for the cloud build's screenshots
         try? FileManager.default.removeItem(atPath: "/tmp/chalet-plan.pdf")
         try? FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: "/tmp/chalet-plan.pdf"))
+        // the plan, the list, and at least one move-in page; a picture of the move-in page for the cloud build
+        let doc = try XCTUnwrap(CGPDFDocument(url as CFURL))
+        XCTAssertGreaterThanOrEqual(doc.numberOfPages, 3)
+        for n in [1, 3] {
+            guard let page = doc.page(at: n) else { continue }
+            let box = page.getBoxRect(.mediaBox)
+            let img = UIGraphicsImageRenderer(size: CGSize(width: box.width * 2, height: box.height * 2)).image { ctx in
+                UIColor.white.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: box.width * 2, height: box.height * 2))
+                ctx.cgContext.translateBy(x: 0, y: box.height * 2); ctx.cgContext.scaleBy(x: 2, y: -2)
+                ctx.cgContext.drawPDFPage(page)
+            }
+            try? img.pngData()?.write(to: URL(fileURLWithPath: "/tmp/chalet-plan-page\(n).png"))
+        }
     }
 
     func testSavedFileRoundTrip() throws {

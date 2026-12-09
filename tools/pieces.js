@@ -62,7 +62,10 @@ function ghost(g,build){ var q=new T.Group(); g.add(q); build(q); bake(q); q.tra
 var DM={};
 function GLASS(c,o){ var k='g'+c+'|'+(o||1); if(!DM[k]){ DM[k]=new T.MeshPhongMaterial({color:c,shininess:95,specular:0x999999,transparent:!!o&&o<1,opacity:o||1,depthWrite:!(o&&o<1)}); DM[k].userData.cls='glass'; } return DM[k]; }
 function METAL(c){ var k='t'+c; if(!DM[k]){ DM[k]=new T.MeshPhongMaterial({color:c,shininess:70,specular:0x888888}); DM[k].userData.metal=1; } return DM[k]; }
-function PIC(t){ var m=new T.MeshLambertMaterial({map:t}); return m; }
+/* a picture drawn here and shown in the app the same way up: the app reads a picture's rows from the other end, so the
+   picture is stored unflipped and the shape that carries it has its up-and-down texture direction turned over (flipV) */
+function PIC(t){ t.flipY=false; t.needsUpdate=true; var m=new T.MeshLambertMaterial({map:t}); return m; }
+function flipV(geo){ var U=geo.attributes.uv; for(var i=0;i<U.count;i++){ U.setY(i,1-U.getY(i)); } return geo; }
 /* a shape turned on a lathe about the upright axis, from [radius, height] pairs going up; faces and normals made to point outward */
 function latheGeo(pts,segs){ var g=new T.LatheGeometry(pts.map(function(p){ return new T.Vector2(Math.max(p[0],1e-4),p[1]); }),segs||24).toNonIndexed();
   var P=g.attributes.position, N=g.attributes.normal, face=0, vert=0, a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), n=new T.Vector3();
@@ -78,10 +81,10 @@ function band(g,r,h,x,y,z,mat){ var m=new T.Mesh(new T.CylinderGeometry(r,r,h,24
 
 /* bottles: a real silhouette (body, shoulder, neck, lip), glass that takes a highlight, a paper label and a cap */
 var BOTTLES=[ /* shape, glass, see-through, label, label band, cap, cap is metal */
-  ['whiskey',0x6a3410,0,0xf0e8d5,0x1c1c1c,0x151515,0], ['wine',0x16301c,0,0xf4f1e8,0x7a1f24,0x5a1418,0], ['tall',0xdfe7e8,.38,0xf4f4f1,0x1e3a5f,0xc0c4c8,1],
-  ['wine',0x1a1410,0,0xe9dcc0,0xb08d3c,0xb08d3c,1], ['stout',0x7a3d12,0,0x1c1c1c,0xc9a25a,0xc9a25a,1], ['tall',0x1d3f6e,0,0xf2efe6,0xc9a25a,0xc0c4c8,1],
-  ['whiskey',0x8a4a16,0,0x20201e,0xd8c9a0,0x151515,0], ['stout',0x1c3a24,0,0xe8dfc8,0x2a2a28,0x1b1b1b,0], ['tall',0xd9e4e2,.38,0x2b4a3a,0xe8e0cc,0x1b1b1b,0],
-  ['wine',0x23140c,0,0xf3efe2,0x1b2a3a,0x1b2a3a,0] ];
+  ['whiskey',0x4a2208,0,0xe9dfc8,0x1c1c1c,0x151515,0], ['wine',0x0d2012,0,0xefeadc,0x6a171c,0x4a1014,0], ['tall',0xdfe7e8,.3,0xeeeeea,0x1e3a5f,0xc0c4c8,1],
+  ['wine',0x120d0a,0,0xe2d3b4,0xb08d3c,0xb08d3c,1], ['stout',0x552708,0,0x1a1a1a,0xc9a25a,0xc9a25a,1], ['tall',0x10264a,0,0xebe7dc,0xc9a25a,0xc0c4c8,1],
+  ['whiskey',0x5e300c,0,0x1c1c1a,0xd8c9a0,0x151515,0], ['stout',0x11261a,0,0xe2d8be,0x2a2a28,0x1b1b1b,0], ['tall',0xd9e4e2,.3,0x243f31,0xe8e0cc,0x1b1b1b,0],
+  ['wine',0x170c07,0,0xece7d8,0x1b2a3a,0x1b2a3a,0] ];
 function bottleShape(kind,H,R){
   if(kind==='wine'){ return [[0,.25],[R*.55,.05],[R*.94,0],[R,.3],[R,H*.58],[R*.97,H*.63],[R*.8,H*.69],[R*.5,H*.735],[.5,H*.77],[.48,H*.95],[.6,H*.955],[.6,H],[0,H]]; }
   if(kind==='whiskey'){ return [[0,.2],[R*.9,0],[R,.3],[R,H*.6],[R*.93,H*.66],[R*.6,H*.71],[.62,H*.74],[.58,H*.9],[.74,H*.905],[.74,H],[0,H]]; }
@@ -116,7 +119,7 @@ function basketT(a,b){ return tex(512,160,function(c,w,h){ var A='#'+('00000'+a.
   for(var y=0;y<h;y+=8){ c.fillStyle='rgba(60,40,15,.28)'; c.fillRect(0,y,w,1.4); c.fillStyle='rgba(255,245,220,.16)'; c.fillRect(0,y+3,w,1.6); }
   c.fillStyle='rgba(50,32,12,.17)'; for(var r=0;r<h/8;r++){ for(var x=(r%2)*4;x<w;x+=8){ c.fillRect(x,r*8+1.5,1.3,6); } } }); }
 function basket(g,x,y,R,a,b){ /* (the side you see is the inside of the dish, so it is turned inside out) */
-  var geo=flipGeo(latheGeo([[0,.3],[R*.3,.3],[R*.62,.5],[R*.86,.95],[R,1.6],[R*1.015,1.75]],40)); geo.rotateX(Math.PI/2);
+  var geo=flipGeo(latheGeo([[0,.3],[R*.3,.3],[R*.62,.5],[R*.86,.95],[R,1.6],[R*1.015,1.75]],40)); geo.rotateX(Math.PI/2); flipV(geo);
   var t=basketT(a,b), mat=PIC(t); mat.side=T.DoubleSide; var m=new T.Mesh(geo,mat); m.position.set(x,y,.05); m.userData.keep=true; add(g,m); }
 
 /* a framed print: a slim oak frame, a white mount and the picture */
@@ -138,7 +141,7 @@ function framed(g,cx,y0,W,H,t){ var f=.95, d=1.05, wood=0xcf9550, x0=cx-W/2;
   var hole=new T.Path(); hole.moveTo(-W/2+f,-H/2+f); hole.lineTo(-W/2+f,H/2-f); hole.lineTo(W/2-f,H/2-f); hole.lineTo(W/2-f,-H/2+f); hole.closePath(); sh.holes.push(hole);
   var fr=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:d-.2,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2,curveSegments:1}),M(wood)); fr.position.set(cx,y0+H/2,.2); add(g,fr);
   box0(g,W-2*f+.1,H-2*f+.1,.3,x0+f-.05,y0+f-.05,.28,0xf7f4ee);
-  var mw=1.7, pw=W-2*f-2*mw, ph=H-2*f-2*mw; var m=new T.Mesh(new T.PlaneGeometry(pw,ph),PIC(t)); m.position.set(cx,y0+H/2,.6); m.userData.keep=true; add(g,m); }
+  var mw=1.7, pw=W-2*f-2*mw, ph=H-2*f-2*mw; var m=new T.Mesh(flipV(new T.PlaneGeometry(pw,ph)),PIC(t)); m.position.set(cx,y0+H/2,.6); m.userData.keep=true; add(g,m); }
 
 /* trailing plants: heart-shaped leaves folded along the midrib, on stems that curve out over the rim and hang */
 var VGREENS=[0x2f6a36,0x3a7a3e,0x417f43,0x4f8f47,0x2a5f33,0x5c9a50,0x356f3a], VNEW=[0x86b860,0x9cc46c,0x74ad58];
@@ -170,7 +173,7 @@ function trough(g,x,y,z,w,h,d){ box(g,w,h,d,x-w/2,y,z,0x2e3136); box0(g,w-1.1,.2
 /* a throw pillow: two faces sewn round the edge, fullest in the middle, its sides drawn in a little between the corners */
 function pillowGeo(w,h,t){ var n=16, P=[], I=[];
   [1,-1].forEach(function(sd){ var base=P.length/3;
-    for(var j=0;j<=n;j++){ for(var i=0;i<=n;i++){ var u=i/n*2-1, v=j/n*2-1, e=Math.pow(Math.max(0,(1-Math.pow(Math.abs(u),2.4))*(1-Math.pow(Math.abs(v),2.4))),.42);
+    for(var j=0;j<=n;j++){ for(var i=0;i<=n;i++){ var u=i/n*2-1, v=j/n*2-1, e=Math.pow(Math.max(0,(1-Math.pow(Math.abs(u),3))*(1-Math.pow(Math.abs(v),3))),.36);
       P.push(u*w/2*(1-.075*(1-v*v)), v*h/2*(1-.075*(1-u*u)), sd*t/2*e); } }
     for(var b=0;b<n;b++){ for(var a=0;a<n;a++){ var k=base+b*(n+1)+a, r=k+1, up=k+n+1, ur=up+1; if(sd>0){ I.push(k,r,ur,k,ur,up); } else { I.push(k,ur,r,k,up,ur); } } } });
   var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals();
@@ -271,8 +274,8 @@ makePiece('sofa','U sectional','main',0,function(g){ var q=sub(g,0,0,10), SOFA=0
   /* back cushions lean into the back a little, as they do once someone has sat there */
   [106.5,135,163,191].forEach(function(z){ var m=soft(q,7,16.8,26.6,13.7,16.6,z,SOFC,3); m.rotation.z=.07; });
   /* throw pillows propped against the back, and a folded throw on the chaise */
-  pillow(q,13,13,4.8,23.9,23.6,115.6,0xd8c7a3,Math.PI/2+.16,-.3,.05); pillow(q,13,13,4.8,23.9,23.6,208.4,0x2f3136,Math.PI/2-.14,-.3,-.04);
-  pillow(q,11.5,11.5,4.4,23.5,22.9,155.2,VELVET(0x7a8f7a),Math.PI/2+.06,-.27,.03);
+  pillow(q,13.5,13.5,6.4,24.3,23.7,115.6,0xd8c7a3,Math.PI/2+.16,-.3,.05); pillow(q,13.5,13.5,6.4,24.3,23.7,208.4,0x2f3136,Math.PI/2-.14,-.3,-.04);
+  pillow(q,12,12,5.8,23.9,23,155.2,VELVET(0x7a8f7a),Math.PI/2+.06,-.27,.03);
   soft(q,22,1.5,16,29,16.9,191.5,0xcdb89a,.7); soft(q,21.4,1.2,15.4,29.3,18.1,191.8,0xcdb89a,.6); for(var fr=0;fr<26;fr++){ box0(q,.14,.1,1.3,29.5+fr*.82,17,207.3,0xbfa988); } },
   [[6,116,52.4,146.8],[6,146.7,36,197.1],[6,197.1,52.4,227.8]]);
 makePiece('coffee','Coffee table','main',0,function(g){ var q=sub(g,0,0,10);

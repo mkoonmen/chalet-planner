@@ -23,7 +23,8 @@ grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" results/test.log
 if [ -f /tmp/chalet-rearrange.txt ]; then cp /tmp/chalet-rearrange.txt results/rearrange.txt; fi
 if [ -f /tmp/chalet-open.txt ]; then cp /tmp/chalet-open.txt results/open.txt; fi
 if [ -f /tmp/chalet-fit.txt ]; then cp /tmp/chalet-fit.txt results/fit.txt; fi
-if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; sips -s format png /tmp/chalet-plan.pdf --out results/plan-page1.png >/dev/null 2>&1; fi
+if [ -f /tmp/chalet-plan.pdf ]; then cp /tmp/chalet-plan.pdf results/; fi
+for n in 1 3; do if [ -f /tmp/chalet-plan-page$n.png ]; then cp /tmp/chalet-plan-page$n.png results/plan-page$n.png; fi; done
 echo "tests exit $tstatus" >> results/summary.txt
 (ci/publish.sh tested) >/dev/null 2>&1
 APP=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Chalet.app 2>/dev/null | head -1)
@@ -39,28 +40,17 @@ shot() { # name, then launch arguments
   xcrun simctl io "$SIM" screenshot "results/shots/$name.png" >/dev/null 2>&1
   sips -Z ${SIZE:-1000} "results/shots/$name.png" >/dev/null 2>&1
 }
-# How it looks, first and larger (published early as stage "shots1"): the rooms with the finishing pass, the occlusion on
-# its own, and one room without the pass to compare
+# How it looks, first and larger (published early as stage "shots1"). The Simulator cannot run the finishing pass (see
+# README, "How the look is checked"), so these are the plain picture: enough to see that every room draws and nothing is
+# missing. The true look comes from the "Shading check (Mac)" workflow.
 SIZE=1500
-# (the plain ones first, with the finishing pass off from the very start, so they exist whatever the pass does)
-WAIT=25 shot P1-living -reset -softShadingOff YES -view living -sun 13:00
-shot P4-dining -softShadingOff YES -view dining -sun 12:30
-shot P5-kitchen -softShadingOff YES -view kitchen -sun 10:00
-shot P6-loft -softShadingOff YES -view loft -sun 14:00
-shot P7-bed -softShadingOff YES -view bed -sun 11:00
-shot P8-table -softShadingOff YES -view dining -sun 12:30 -cam 128,58,112,74,26,66
-shot P9-outside -softShadingOff YES -view outside -sun 15:30
-shot P10-plan -softShadingOff YES -view planMain -sun 13:00
-shot P12-sofa -softShadingOff YES -view living -sun 15:00 -cam 150,62,200,40,24,150
-shot L1-living -view living -sun 13:00
-shot L2-living-ao -view living -sun 13:00 -fx ao
-shot L4-dining -view dining -sun 12:30
-shot L5-kitchen -view kitchen -sun 10:00
-shot L6-loft -view loft -sun 14:00
-shot L7-bed -view bed -sun 11:00
-shot L9-outside -view outside -sun 15:30
-shot L10-plan -view planMain -sun 13:00
-shot L11-night -view living -sun 20:30
+WAIT=25 shot P1-living -reset -view living -sun 13:00
+shot P4-dining -view dining -sun 12:30
+shot P6-loft -view loft -sun 14:00
+shot P7-bed -view bed -sun 11:00
+shot P10-plan -view planMain -sun 13:00
+shot P13-bar -view dining -sun 12:30 -cam 100,64,62,66,62,0
+shot P14-movein -sheet movein -view planMain
 # if the app went down in any of those, the top of the newest crash report says where
 CR=$(ls -t ~/Library/Logs/DiagnosticReports/Chalet* 2>/dev/null | head -1)
 if [ -n "$CR" ]; then python3 - "$CR" > results/crash.txt 2>/dev/null <<'PYEOF'
@@ -84,7 +74,6 @@ fi
 (ci/publish.sh shots1) >/dev/null 2>&1
 SIZE=1000
 WAIT=25 shot 1-outside -reset -view outside -sun 15:30
-shot 6-living -view living -sun 16:00
 # Rearrange first (published early as stage "shots1"): the Dec 7 screenshot layout, pressed, then Next; then the move-in plan
 WAIT=25 shot 30a-mess-3d -reset -start screenshot -view living -sun 15:00
 shot 30b-mess-plan -view planMain
@@ -105,17 +94,10 @@ shot 3-selected-table -view planMain -select table
 shot 4-plan-loft -view planLoft -sun 13:00
 shot 5-selected-desk -view planLoft -select desk
 shot 7-kitchen -view kitchen -sun 10:00
-shot 8-loft-room -view loft -sun 14:00
 shot 9-night -view outside -sun 19:30
-shot 10-dining -view dining -sun 12:30
-shot 11-bed -view bed -sun 11:00
 shot 12-close-sofa -view living -sun 15:00
 shot 12a-outside-close -view outside -sun 15:00 -cam 380,90,520,120,60,240
 shot 12b-plants -view living -sun 15:00 -cam 120,70,150,170,30,215
-shot 12c-woods -view outside -sun 15:00 -cam 300,60,900,-200,150,2200 -cam 112,52,214,34,20,172
-shot 12d-row-street -view outside -sun 14:00 -cam -900,66,1500,300,110,150
-shot 12e-row-end -view outside -sun 14:00 -cam -2300,80,1100,-1450,110,-100
-shot 12f-row-air -view outside -sun 14:00 -cam -1500,1500,2300,105,0,-150
 shot 13-close-table -view dining -sun 12:30 -cam 128,58,112,74,26,66
 shot 14-close-bed -view bed -sun 11:00 -cam 118,150,118,60,112,48
 shot 15-close-floor -view living -sun 14:00 -cam 150,30,150,120,0,190
