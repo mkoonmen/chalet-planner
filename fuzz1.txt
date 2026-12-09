@@ -1,0 +1,5 @@
+fuzz1: layouts 30, presses 158, clean 158, failed 0
+time: average 0.96s, worst 4.04s
+  note:nothing-else-fits: 23
+  note:no-room: 9
+  note:overlaps-left: 4

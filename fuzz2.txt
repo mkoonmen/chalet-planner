@@ -1,0 +1,5 @@
+fuzz2: layouts 30, presses 155, clean 155, failed 0
+time: average 1.05s, worst 4.06s
+  note:nothing-else-fits: 24
+  note:no-room: 9
+  note:chairs-not-at-table: 1

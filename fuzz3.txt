@@ -1,0 +1,7 @@
+fuzz3: layouts 30, presses 157, clean 157, failed 0
+time: average 0.77s, worst 2.65s
+  note:nothing-else-fits: 23
+  note:no-room: 18
+  note:overlaps-left: 1
+  note:chairs-not-at-table: 1
+  note:table-not-in-dining: 1

@@ -1,0 +1,153 @@
+seeds: layouts 3, presses 22, clean 22, failed 0
+time: average 0.62s, worst 2.40s
+  note:no-room: 8
+  note:nothing-else-fits: 1
+r277 removed+nudged main #1: Sofa on the end wall, TV by the stairs [1/2] problems 15→2 closet-main route-door-closet 0.85s
+        * 426 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 607 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+          1518 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1554 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+      closet-main: Only 9″ in front of the closet doors | Extendable dining table (63–79″) is the closest thing. You need about 
+      route-door-closet: Front door → closet: only 1′ 5″ | Tightest between the corner cabinet and the dining chair. 3 ft is a co
+r277 removed+nudged main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 2→1 closet-main 0.58s
+        * 214 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main"]
+        * 607 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+          1313 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+          1343 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen"]
+r277 removed+nudged main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 1→2 closet-main route-door-closet 0.51s
+        * 214 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main"]
+        * 620 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+          1313 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+          1333 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+r277 removed+nudged main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 2→1 closet-main 0.48s
+        * 214 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main"]
+        * 620 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+          1333 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+          1334 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+r277 removed+nudged loft #1: Bed against the back wall, desk on the end wall (wall TV raised 14″) [1/1] problems 3→0  0.28s
+        * 68 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+        * 69 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+          1370 Bed against the back wall, desk at the rail, left (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed", "route-stairs-desk"]
+          1761 Bed against the back wall, desk at the rail by the stairs clean=true faults=[] unplaced=[] problems=["route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "route-bed"]
+r277 removed+nudged loft #2: (nothing else fits) 0.26s
+        * 68 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=[] problems=[]
+        * 69 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=[] problems=[]
+          1370 Bed against the back wall, desk at the rail, left clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed", "route-stairs-desk"]
+          1761 Bed against the back wall, desk at the rail by the stairs clean=true faults=[] unplaced=[] problems=["route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "route-bed"]
+r520 ideas+added+half-scrambled main #1: Sofa on the end wall, TV by the stairs · table the long way [1/1] problems 24→4 entry-add2 closet-main route-door-closet heat-greenwall 2.40s
+        * 1128 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "heat-greenwall"]
+          1763 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1787 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          2016 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "heat-greenwall", "route-door-dining", "route-door-kitchen", "seat-table-0"]
+      entry-add2: Recliner may not fit through the front door | Its smallest side is 3′ 0″; the door opening is about 2′ 9″ wide and 6
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a co
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+r520 ideas+added+half-scrambled main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 4→3 entry-add2 closet-main heat-greenwall 1.28s
+        * 768 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "heat-greenwall"]
+        * 1128 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "heat-greenwall"]
+          1763 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1793 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["entry-add2", "route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+r520 ideas+added+half-scrambled main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 3→4 entry-add2 closet-main route-door-closet heat-greenwall 1.19s
+        * 768 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "heat-greenwall"]
+        * 1128 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "heat-greenwall"]
+          1763 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1793 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["entry-add2", "route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+r520 ideas+added+half-scrambled main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 4→3 entry-add2 closet-main heat-greenwall 1.28s
+        * 768 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "heat-greenwall"]
+        * 1128 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "heat-greenwall"]
+          1763 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["entry-add2", "closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1793 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["entry-add2", "route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+r520 ideas+added+half-scrambled loft #1: Bed against the back wall, desk on the end wall [1/1] problems 6→6 bump-add3 route-stairs-bath route-stairs-desk route-stairs-closet entry-add3 route-bed NO ROOM FOR ["L sectional"] 0.09s
+        * 2283 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["add3"] problems=["bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "entry-add3", "route-bed"]
+        * 7712 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          7737 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          13396 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["add3"] problems=["bump-desk", "bump-deskchair", "bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+      bump-add3: L sectional bumps into the bathroom and the closet | Move it until the outline turns orange.
+      route-stairs-bath: Top of stairs → bathroom: no way through | 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning 
+      route-stairs-desk: Top of stairs → desk: no way through | 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning 
+      route-stairs-closet: Top of stairs → loft closet: no way through | 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning 
+      entry-add3: L sectional may not go up the stairs | Its smallest side is 2′ 7″; the stairs are about 2′ 6″ wide. If it com
+      route-bed: No easy way into bed | Both sides of the bed have less than 22″ to walk in.
+r520 ideas+added+half-scrambled loft #2: Bed against the back wall, desk on the end wall [1/1] problems 6→6 bump-add3 route-stairs-bath route-stairs-desk route-stairs-closet entry-add3 route-bed NO ROOM FOR ["L sectional"] 0.09s
+        * 2283 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["add3"] problems=["bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "entry-add3", "route-bed"]
+        * 7712 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          7737 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          13396 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["add3"] problems=["bump-desk", "bump-deskchair", "bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+r520 ideas+added+half-scrambled loft #3: Bed against the back wall, desk on the end wall [1/1] problems 6→6 bump-add3 route-stairs-bath route-stairs-desk route-stairs-closet entry-add3 route-bed NO ROOM FOR ["L sectional"] 0.09s
+        * 2283 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["add3"] problems=["bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "entry-add3", "route-bed"]
+        * 7712 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          7737 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          13396 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["add3"] problems=["bump-desk", "bump-deskchair", "bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+r520 ideas+added+half-scrambled loft #4: Bed against the back wall, desk on the end wall [1/1] problems 6→6 bump-add3 route-stairs-bath route-stairs-desk route-stairs-closet entry-add3 route-bed NO ROOM FOR ["L sectional"] 0.09s
+        * 2283 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["add3"] problems=["bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "entry-add3", "route-bed"]
+        * 7712 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          7737 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["add3"] problems=["bump-add3", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+          13396 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["add3"] problems=["bump-desk", "bump-deskchair", "bump-add3", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "entry-add3", "route-bed"]
+r588 ideas+floors+added+nudged main #1: Sofa against the stairs, TV on the end wall [4/6] problems 17→4 seat-table-1 closet-main route-door-closet heat-greenwall 1.93s
+        * 625 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+        * 625 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+        * 625 Sofa against the stairs, TV on the end wall · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+        * 1027 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+        * 1027 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+        * 1027 Sofa against the stairs, TV on the end wall clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1070 Sofa under the window, TV on the kitchen wall clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1384 Sofa under the window, TV on the kitchen wall · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-kitchen", "heat-greenwall", "seat-table-3"]
+      seat-table-1: Extendable dining table (63–79″): 1′ 3″ behind the chairs | Measured from its edge to the corner cabinet. 3 ft lets someone sit wh
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the closet doors. 3 ft is a comf
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+r588 ideas+floors+added+nudged main #2: Sofa against the stairs, TV on the end wall · table the long way [1/3] problems 4→2 closet-main heat-greenwall 1.40s
+        * 426 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa against the stairs, TV on the end wall · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+          1027 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1027 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1027 Sofa against the stairs, TV on the end wall clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1070 Sofa under the window, TV on the kitchen wall clean=true faults=[] unplaced=[] problems=["seat-table-1", "closet-main", "route-door-closet", "heat-greenwall"]
+          1384 Sofa under the window, TV on the kitchen wall · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-kitchen", "heat-greenwall", "seat-table-3"]
+r588 ideas+floors+added+nudged main #3: Sofa as a divider facing the window, TV under the window [2/6] problems 2→2 closet-main heat-greenwall 0.27s
+        * 426 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa against the stairs, TV on the end wall clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa against the stairs, TV on the end wall · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+          644 Sofa under the window, TV on the kitchen wall clean=true faults=[] unplaced=[] problems=["seat-table-3", "closet-main", "heat-greenwall"]
+          1173 Sofa under the window, TV on the kitchen wall · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall", "route-door-dining", "route-door-kitchen"]
+r588 ideas+floors+added+nudged main #4: Sofa on the end wall, TV by the stairs [3/6] problems 2→2 closet-main heat-greenwall 0.27s
+        * 426 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 426 Sofa against the stairs, TV on the end wall clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 454 Sofa against the stairs, TV on the end wall · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+          644 Sofa under the window, TV on the kitchen wall clean=true faults=[] unplaced=[] problems=["seat-table-3", "closet-main", "heat-greenwall"]
+          1173 Sofa under the window, TV on the kitchen wall · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall", "route-door-dining", "route-door-kitchen"]
+r588 ideas+floors+added+nudged loft #1: Bed against the back wall, desk on the end wall [1/1] problems 9→7 bump-bed route-stairs-desk route-stairs-closet bump-sofa route-stairs-bath route-bed entry-sofa NO ROOM FOR ["U sectional"] 0.08s
+        * 7505 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "route-stairs-bath", "route-bed", "entry-sofa"]
+        * 7704 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          7729 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          18849 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["sofa"] problems=["bump-desk", "bump-deskchair", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "seat-desk-2", "route-bed", "entry-sofa"]
+      bump-bed: LIKIMIO Cal king bed (green) bumps into the U sectional | Move it until the outline turns orange.
+      route-stairs-desk: Top of stairs → desk: no way through | 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning 
+      route-stairs-closet: Top of stairs → loft closet: no way through | 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning 
+      bump-sofa: U sectional bumps into the closet and the LIKIMIO Cal king bed (green) | Move it until the outline turns orange.
+      route-stairs-bath: Top of stairs → bathroom: only 8″ | Tightest between the U sectional and the stair opening. 3 ft is a comf
+      route-bed: No easy way into bed | Both sides of the bed have less than 22″ to walk in.
+      entry-sofa: U sectional may not go up the stairs | Its smallest side is 2′ 7″ per section; the stairs are about 2′ 6″ wid
+r588 ideas+floors+added+nudged loft #2: Bed against the back wall, desk on the end wall [1/1] problems 7→7 bump-bed route-stairs-desk route-stairs-closet bump-sofa route-stairs-bath route-bed entry-sofa NO ROOM FOR ["U sectional"] 0.08s
+        * 2505 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "route-stairs-bath", "route-bed", "entry-sofa"]
+        * 7704 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          7729 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          18849 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["sofa"] problems=["bump-desk", "bump-deskchair", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "seat-desk-2", "route-bed", "entry-sofa"]
+r588 ideas+floors+added+nudged loft #3: Bed against the back wall, desk on the end wall [1/1] problems 7→7 bump-bed route-stairs-desk route-stairs-closet bump-sofa route-stairs-bath route-bed entry-sofa NO ROOM FOR ["U sectional"] 0.09s
+        * 2505 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "route-stairs-bath", "route-bed", "entry-sofa"]
+        * 7704 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          7729 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          18849 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["sofa"] problems=["bump-desk", "bump-deskchair", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "seat-desk-2", "route-bed", "entry-sofa"]
+r588 ideas+floors+added+nudged loft #4: Bed against the back wall, desk on the end wall [1/1] problems 7→7 bump-bed route-stairs-desk route-stairs-closet bump-sofa route-stairs-bath route-bed entry-sofa NO ROOM FOR ["U sectional"] 0.08s
+        * 2505 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "route-stairs-bath", "route-bed", "entry-sofa"]
+        * 7704 Bed against the back wall, desk on the end wall clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          7729 Bed against the back wall, desk at the rail, left clean=false faults=[] unplaced=["sofa"] problems=["bump-bed", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "route-stairs-bath", "route-bed", "entry-sofa"]
+          18849 Bed against the back wall, desk at the rail by the stairs clean=false faults=["desk-blocked"] unplaced=["sofa"] problems=["bump-desk", "bump-deskchair", "bump-bed", "route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "bump-sofa", "closet-loft", "seat-desk-2", "route-bed", "entry-sofa"]
