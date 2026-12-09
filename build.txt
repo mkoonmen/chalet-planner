@@ -1,0 +1,41 @@
+228 |         if let albedo, let a = surface(albedo, .color) {
+
+/private/tmp/fxmac/Sources/fxmac/MeshLibrary.swift:48:13: warning: using '_' to ignore the result of a Void-returning function is redundant
+ 46 |         var out = [Float](repeating: 0, count: count)
+ 47 |         out.withUnsafeMutableBytes { dst in
+ 48 |             _ = bin.copyBytes(to: dst.bindMemory(to: UInt8.self), from: offset..<(offset + count * 4))
+    |             `- warning: using '_' to ignore the result of a Void-returning function is redundant
+ 49 |         }
+ 50 |         return out
+
+/private/tmp/fxmac/Sources/fxmac/MeshLibrary.swift:57:13: warning: using '_' to ignore the result of a Void-returning function is redundant
+ 55 |         var out = [UInt32](repeating: 0, count: count)
+ 56 |         out.withUnsafeMutableBytes { dst in
+ 57 |             _ = bin.copyBytes(to: dst.bindMemory(to: UInt8.self), from: offset..<(offset + count * 4))
+    |             `- warning: using '_' to ignore the result of a Void-returning function is redundant
+ 58 |         }
+ 59 |         return out
+
+/private/tmp/fxmac/Sources/fxmac/MeshLibrary.swift:146:44: warning: 'generate(from:withName:options:)' was deprecated in macOS 15.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+144 |         var opts = TextureResource.CreateOptions(semantic: .color)
+145 |         opts.mipmapsMode = .allocateAndGenerateAll
+146 |         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
+    |                                            |- warning: 'generate(from:withName:options:)' was deprecated in macOS 15.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+    |                                            `- note: use 'init(image:withName:options:)' instead
+147 |         textures[i] = t
+148 |         return t
+
+/private/tmp/fxmac/Sources/fxmac/MeshLibrary.swift:159:44: warning: 'generate(from:withName:options:)' was deprecated in macOS 15.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+157 |         var opts = TextureResource.CreateOptions(semantic: semantic)
+158 |         opts.mipmapsMode = .allocateAndGenerateAll
+159 |         guard let t = try? TextureResource.generate(from: img, options: opts) else { return nil }
+    |                                            |- warning: 'generate(from:withName:options:)' was deprecated in macOS 15.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+    |                                            `- note: use 'init(image:withName:options:)' instead
+160 |         surfaces[name] = t
+161 |         return t
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[3/5] Write Objects.LinkFileList
+[4/5] Linking fxmac
+Build complete! (16.30s)
+build exit 0
