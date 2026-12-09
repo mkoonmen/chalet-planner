@@ -1,0 +1,104 @@
+named: layouts 5, presses 48, clean 48, failed 0
+time: average 1.09s, worst 2.42s
+  note:nothing-else-fits: 3
+move-in main #1: Sofa on the end wall, TV by the stairs [1/2] problems 6→3 closet-main route-door-closet heat-greenwall 0.86s
+        * 454 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 837 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "heat-greenwall"]
+          1518 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1548 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a co
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+move-in main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 0.80s
+move-in main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.09s
+move-in main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 0.96s
+move-in main #5: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.23s
+move-in main #6: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 1.02s
+move-in loft #1: Bed against the back wall, desk on the end wall (wall TV raised 14″) [1/1] problems 2→0  0.37s
+        * 68 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+        * 69 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+          1370 Bed against the back wall, desk at the rail, left (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed", "route-stairs-desk"]
+          1761 Bed against the back wall, desk at the rail by the stairs clean=true faults=[] unplaced=[] problems=["route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "route-bed"]
+move-in loft #2: (nothing else fits) 0.39s
+screenshot main #1: Sofa on the end wall, TV by the stairs [1/2] problems 13→3 closet-main route-door-closet heat-greenwall 2.06s
+        * 479 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 862 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "heat-greenwall"]
+          1542 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+          1566 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a co
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+screenshot main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 2.20s
+screenshot main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 2.32s
+screenshot main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 2.03s
+screenshot main #5: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 2.42s
+screenshot main #6: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 2.19s
+screenshot loft #1: Bed against the back wall [1/2] problems 0→0  0.60s
+        * 46 Bed on the end wall clean=true faults=[] unplaced=[] problems=[]
+        * 47 Bed against the back wall clean=true faults=[] unplaced=[] problems=[]
+        * 210 Bed against the back wall clean=true faults=[] unplaced=[] problems=["closet-loft"]
+        * 1000 Bed against the back wall clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed"]
+screenshot loft #2: Bed on the end wall [2/2] problems 0→0  0.49s
+screenshot loft #3: Bed against the back wall [1/2] problems 0→0  0.55s
+screenshot loft #4: Bed on the end wall [2/2] problems 0→0  0.49s
+screenshot loft #5: Bed against the back wall [1/2] problems 0→0  0.47s
+screenshot loft #6: Bed on the end wall [2/2] problems 0→0  0.47s
+screenshot-sofa-in-dining main #1: Sofa on the end wall, TV by the stairs [1/2] problems 18→3 closet-main route-door-closet heat-greenwall 2.09s
+        * 479 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 862 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "heat-greenwall"]
+          1542 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+          1566 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a co
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+screenshot-sofa-in-dining main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 1.79s
+screenshot-sofa-in-dining main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.93s
+screenshot-sofa-in-dining main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 2.06s
+screenshot-sofa-in-dining main #5: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 2.02s
+screenshot-sofa-in-dining main #6: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 2.18s
+screenshot-sofa-in-dining loft #1: Bed against the back wall [1/2] problems 0→0  0.53s
+        * 46 Bed on the end wall clean=true faults=[] unplaced=[] problems=[]
+        * 47 Bed against the back wall clean=true faults=[] unplaced=[] problems=[]
+        * 210 Bed against the back wall clean=true faults=[] unplaced=[] problems=["closet-loft"]
+        * 1000 Bed against the back wall clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed"]
+screenshot-sofa-in-dining loft #2: Bed on the end wall [2/2] problems 0→0  0.52s
+screenshot-sofa-in-dining loft #3: Bed against the back wall [1/2] problems 0→0  0.49s
+screenshot-sofa-in-dining loft #4: Bed on the end wall [2/2] problems 0→0  0.49s
+screenshot-sofa-in-dining loft #5: Bed against the back wall [1/2] problems 0→0  0.53s
+screenshot-sofa-in-dining loft #6: Bed on the end wall [2/2] problems 0→0  0.54s
+ideas main #1: Sofa on the end wall, TV by the stairs [2/2] problems 6→2 closet-main heat-greenwall 1.04s
+        * 454 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "heat-greenwall"]
+        * 837 Sofa on the end wall, TV by the stairs · table the long way clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "heat-greenwall"]
+          1518 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet", "route-door-dining", "route-door-kitchen", "heat-greenwall"]
+          1548 Sofa as a divider facing the window, TV under the window · table the long way clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main", "heat-greenwall"]
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      heat-greenwall: Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater.
+ideas main #2: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.04s
+ideas main #3: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 1.09s
+ideas main #4: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.22s
+ideas main #5: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 3→2 closet-main heat-greenwall 1.04s
+ideas main #6: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 2→3 closet-main route-door-closet heat-greenwall 1.26s
+ideas loft #1: Bed against the back wall, desk on the end wall [1/1] problems 0→0  0.42s
+        * 68 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=[] problems=[]
+        * 69 Bed against the back wall, desk on the end wall clean=true faults=[] unplaced=[] problems=[]
+          1370 Bed against the back wall, desk at the rail, left clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed", "route-stairs-desk"]
+          1761 Bed against the back wall, desk at the rail by the stairs clean=true faults=[] unplaced=[] problems=["route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "route-bed"]
+ideas loft #2: (nothing else fits) 0.44s
+fixed main #1: Sofa on the end wall, TV by the stairs [1/2] problems 2→2 closet-main route-door-closet 1.08s
+        * 242 Sofa on the end wall, TV by the stairs · table turned clean=true faults=[] unplaced=[] problems=["closet-main"]
+        * 625 Sofa on the end wall, TV by the stairs clean=true faults=[] unplaced=[] problems=["closet-main", "route-door-closet"]
+          1313 Sofa as a divider facing the window, TV under the window · table turned clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+          1337 Sofa as a divider facing the window, TV under the window clean=true faults=[] unplaced=[] problems=["route-door-closet", "route-door-dining", "route-door-kitchen", "closet-main"]
+      closet-main: Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ t
+      route-door-closet: Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a co
+fixed main #2: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 2→1 closet-main 1.12s
+fixed main #3: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 1→2 closet-main route-door-closet 0.87s
+fixed main #4: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 2→1 closet-main 1.11s
+fixed main #5: Sofa on the end wall, TV by the stairs · table the long way [1/2] problems 1→2 closet-main route-door-closet 0.78s
+fixed main #6: Sofa on the end wall, TV by the stairs · table turned [2/2] problems 2→1 closet-main 0.84s
+fixed loft #1: Bed against the back wall, desk on the end wall (wall TV raised 14″) [1/1] problems 2→0  0.48s
+        * 68 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+        * 69 Bed against the back wall, desk on the end wall (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=[]
+          1370 Bed against the back wall, desk at the rail, left (wall TV raised 14″) clean=true faults=[] unplaced=[] problems=["route-stairs-closet", "closet-loft", "route-bed", "route-stairs-desk"]
+          1761 Bed against the back wall, desk at the rail by the stairs clean=true faults=[] unplaced=[] problems=["route-stairs-bath", "route-stairs-desk", "route-stairs-closet", "closet-loft", "route-bed"]
+fixed loft #2: (nothing else fits) 0.36s
