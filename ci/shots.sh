@@ -44,7 +44,7 @@ shot() { # name, then launch arguments
 # README, "How the look is checked"), so these are the plain picture: enough to see that every room draws and nothing is
 # missing. The true look comes from the "Shading check (Mac)" workflow.
 SIZE=1500
-WAIT=25 shot P1-living -reset -view living -sun 13:00
+WAIT=45 shot P1-living -reset -view living -sun 13:00   # (the first launch on a fresh Simulator is slow)
 shot P4-dining -view dining -sun 12:30
 shot P6-loft -view loft -sun 14:00
 shot P7-bed -view bed -sun 11:00

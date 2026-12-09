@@ -936,9 +936,13 @@ struct MoveInSheet: View {
                 Text("\(feetInches(size.w)) × \(feetInches(size.d)) × \(feetInches(size.h)) tall · \(store.rules.room(p).capitalized)")
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 if !s.tape.isEmpty && !placed {
-                    Label(MoveIn.tapeText(s.tape), systemImage: "ruler")
-                        .font(.caption).foregroundStyle(.primary.opacity(0.8)).monospacedDigit()
-                        .labelStyle(.titleAndIcon).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "ruler").font(.caption2).foregroundStyle(Color.accentColor)
+                        Text(MoveIn.tapeText(s.tape)).font(.caption).foregroundStyle(.primary.opacity(0.85)).monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Where it goes: \(MoveIn.tapeText(s.tape))")
                 }
                 HStack(spacing: 6) {
                     if p.status == .toBuy { tag("Still to buy", .blue) }
