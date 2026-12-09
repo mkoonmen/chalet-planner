@@ -1,0 +1,26 @@
+key check: header found=False, pasted lines=4, key characters=200 (Apple keys are about 200)
+simulator 8670E6AF-5319-4748-8377-A0562972F623
+release build for the Simulator: exit 0
+com.michaelkoonmen.chalet: 4386
+first launch: still open after 10s
+first launch: still open after 25s
+first launch: still open after 45s
+first launch: still open after 70s
+com.michaelkoonmen.chalet: 6472
+second launch: still open after 10s
+second launch: still open after 25s
+second launch: still open after 45s
+second launch: still open after 70s
+no crash report
+build number 202612090459
+** ARCHIVE SUCCEEDED **
+note: Using codesigning identity override: 
+2026-12-09 05:10:51.750 xcodebuild[24068:68365] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/Chalet_2026-12-09_05-10-51.736.xcdistributionlogs".
+2026-12-09 05:11:21.881 xcodebuild[24068:68365] Starting upload
+warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+
+Uploaded Chalet
+** EXPORT SUCCEEDED **
+
+UPLOADED build 202612090459
+Wed Dec  9 05:13:23 UTC 2026
