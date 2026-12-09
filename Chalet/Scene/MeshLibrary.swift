@@ -328,12 +328,11 @@ final class MeshLibrary {
             case "paint":
                 scanned(&pb, m.c, albedo: "a_paint", normal: "n_paint", rough: 0.74)
             case "glass":
-                // bottle glass: dark and mirror-smooth, so it carries a window highlight down its side
-                pb.roughness = .init(floatLiteral: 0.05)
+                // bottle glass: deep colour and one smooth, sharp reflection (a second glossy coat on top of it washes the
+                // colour out to pastel under the room light), so the body stays dark and the edges and window side catch
+                pb.roughness = .init(floatLiteral: 0.09)
                 pb.metallic = .init(floatLiteral: 0)
-                pb.specular = .init(floatLiteral: 0.9)
-                pb.clearcoat = .init(floatLiteral: 1)
-                pb.clearcoatRoughness = .init(floatLiteral: 0.03)
+                pb.specular = .init(floatLiteral: 0.45)
             default:
                 break
             }
