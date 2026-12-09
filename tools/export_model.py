@@ -56,6 +56,13 @@ if os.path.exists(old_path):
         if q and close(p['fp'], q['fp']) and abs(p['x'] - q['x']) <= 0.5 and abs(p['z'] - q['z']) <= 0.5:
             if (p['fp'], p['x'], p['z']) != (q['fp'], q['x'], q['z']): print('kept the shipped outline of', p['id'])
             p['fp'], p['x'], p['z'] = q['fp'], q['x'], q['z']
+        # (and the same for its overall size box, which the app sizes and resizes the piece by: a different bottle or
+        # plant on it can nudge the box or pull it in, and that is not a change of size; only growing past it is)
+        if q and len(p.get('bb', [])) == 6 and len(q.get('bb', [])) == 6:
+            n, o = p['bb'], q['bb']
+            if all(n[i] >= o[i] - 1.0 for i in range(3)) and all(n[i] <= o[i] + 1.0 for i in range(3, 6)):
+                if n != o: print('kept the shipped size box of', p['id'])
+                p['bb'] = o
     wasc = {c['key']: c for c in old.get('catalog', [])}
     for c in e['catalog']:
         q = wasc.get(c['key'])

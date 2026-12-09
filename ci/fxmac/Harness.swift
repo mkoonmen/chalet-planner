@@ -141,6 +141,11 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
 
         let sofa = CamState.standing(at: SIMD3(150, 62, 200), looking: SIMD3(40, 24, 150), fov: 80)
         let table = CamState.standing(at: SIMD3(128, 58, 112), looking: SIMD3(74, 26, 66), fov: 78)
+        // close looks at the decor: the bar shelves, the prints over the bed, the planters on the loft half wall, the green wall
+        let bar = CamState.standing(at: SIMD3(100, 64, 62), looking: SIMD3(66, 62, 0), fov: 62)
+        let prints = CamState.standing(at: SIMD3(63, 96 + 60, 52), looking: SIMD3(63, 96 + 61, 0), fov: 58)
+        let vines = CamState.standing(at: SIMD3(92, 56, 226), looking: SIMD3(60, 104, 140), fov: 74)
+        let green = CamState.standing(at: SIMD3(84, 50, 128), looking: SIMD3(6, 36, 88), fov: 60)
         shots = [
             Shot(name: "living-1-plain", viewID: "living", minutes: 780, fx: false),
             Shot(name: "living-2-finished", viewID: "living", minutes: 780),
@@ -150,6 +155,10 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
             Shot(name: "dining-1-plain", viewID: "dining", minutes: 750, fx: false),
             Shot(name: "dining-2-finished", viewID: "dining", minutes: 750),
             Shot(name: "table-2-finished", viewID: "dining", minutes: 750, cam: table),
+            Shot(name: "bar-2-finished", viewID: "dining", minutes: 750, cam: bar),
+            Shot(name: "prints-2-finished", viewID: "bed", minutes: 660, cam: prints),
+            Shot(name: "vines-2-finished", viewID: "living", minutes: 780, cam: vines),
+            Shot(name: "green-2-finished", viewID: "living", minutes: 780, cam: green),
             Shot(name: "kitchen-2-finished", viewID: "kitchen", minutes: 600),
             Shot(name: "loft-2-finished", viewID: "loft", minutes: 840),
             Shot(name: "loft2-2-finished", viewID: "loft2", minutes: 840),

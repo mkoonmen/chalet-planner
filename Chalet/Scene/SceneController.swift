@@ -35,6 +35,12 @@ private final class PieceNode {
     var outlineKey = ""
     var shadow: Entity?
     var shadowKey = ""
+    /// Where the plan has it. The entity glides there over a few frames instead of jumping (see `glide`).
+    var goal = SIMD3<Float>()
+    var goalTurn = simd_quatf(angle: 0, axis: SIMD3(0, 1, 0))
+    var settled = false
+    /// How far it's picked up off the floor while it's being dragged (inches).
+    var raised: Float = 0
     init(model: Entity, key: String) {
         self.model = model
         self.modelKey = key
@@ -61,6 +67,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// Soft shading where surfaces meet (ambient occlusion) and the photographic grade. On unless switched off in More.
     @Published var softShading = !UserDefaults.standard.bool(forKey: "softShadingOff")
     private let fx = PostFX()
+    /// False while taking test screenshots, so pieces are where the plan has them the moment it changes.
+    private var glides = true
+    /// A finger is moving or turning a piece right now (it should keep up with the finger, not ease).
+    private var handsOn = false
     private var fxChecked = false
     private var fxConfirmed = false
     /// The outlet the selected piece plugs into, shown even when outlets are hidden.
@@ -234,6 +244,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private var arScaleStart: Float = 1
     private var alignTaps: [SIMD3<Float>] = []
     private let light = UIImpactFeedbackGenerator(style: .light)
+    private let soft = UIImpactFeedbackGenerator(style: .soft)
     /// The dragged piece is up against something and being held out of it.
     private var dragHeld = false
     private let tick = UISelectionFeedbackGenerator()
@@ -379,9 +390,15 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             }
             guard let n = node else { continue }
             let parent = p.floor == .loft ? loftLevel : mainLevel
-            if n.wrap.parent !== parent { parent.addChild(n.wrap) }
-            n.wrap.position = SIMD3(Float(p.x), Float(p.lift ?? 0), Float(p.z))
-            n.wrap.orientation = simd_quatf(angle: Float(-p.rot * .pi / 180), axis: SIMD3(0, 1, 0))
+            // (a piece that's new, or has just changed floors, appears in place; anything else glides to its new spot)
+            if n.wrap.parent !== parent { parent.addChild(n.wrap); n.settled = false }
+            n.goal = SIMD3(Float(p.x), Float(p.lift ?? 0), Float(p.z))
+            n.goalTurn = simd_quatf(angle: Float(-p.rot * .pi / 180), axis: SIMD3(0, 1, 0))
+            if !n.settled || !glides {
+                n.wrap.position = n.goal + SIMD3(0, n.raised, 0)
+                n.wrap.orientation = n.goalTurn
+                n.settled = true
+            }
             n.model.scale = SIMD3(Float(p.sx), Float(p.sy), Float(p.sz))
             n.wrap.isEnabled = arMode != .piece || store.selection == .piece(p.id)
             // a soft shadow on the floor under it, so it sits in the room instead of floating
@@ -644,8 +661,33 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     // MARK: per-frame work
 
+    /// Moves every piece a step toward where the plan has it, so a snap, an undo, Rearrange or a fix reads as the
+    /// furniture sliding there. The piece under the finger keeps up almost instantly; everything else takes about a
+    /// quarter of a second. A piece being dragged is also picked up a little, with its shadow left on the floor.
+    private func glide(_ dt: TimeInterval) {
+        let held: Set<String> = dragging && dragKind == .piece ? Set([store.selection?.pieceID].compactMap { $0 } + dragFollowers.map(\.id)) : []
+        let step = Float(min(dt, 0.05))
+        let quick = 1 - exp(-step / 0.035), easy = 1 - exp(-step / 0.11)
+        for (id, n) in nodes {
+            let up: Float = held.contains(id) ? 1.8 : 0
+            if abs(n.raised - up) > 0.01 { n.raised += (up - n.raised) * (1 - exp(-step / 0.07)) } else { n.raised = up }
+            let k = handsOn ? quick : easy
+            let want = n.goal + SIMD3(0, n.raised, 0)
+            let off = want - n.wrap.position
+            if simd_length_squared(off) > 0.0004 { n.wrap.position += off * k } else if off != .zero { n.wrap.position = want }
+            let d = abs(simd_dot(n.wrap.orientation.vector, n.goalTurn.vector))
+            if d < 0.999999 { n.wrap.orientation = simd_slerp(n.wrap.orientation, n.goalTurn, k) } else { n.wrap.orientation = n.goalTurn }
+            // the shadow stays down on the floor and spreads a touch as the piece comes up
+            if let sh = n.shadow, sh.position.y != -n.raised {
+                sh.position.y = -n.raised
+                sh.scale = SIMD3(repeating: 1 + n.raised * 0.02)
+            }
+        }
+    }
+
     private func frame(_ dt: TimeInterval) {
         confirmFX()
+        glide(dt)
         if walking && simd_length(walkInput) > 0.05 && arMode == .off {
             camTo = nil
             let speed = 50.0 * min(dt, 0.05)
@@ -922,6 +964,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         let deg = Double(g.rotation) * 180 / .pi
         if let id = store.selection?.pieceID, !measuring, arMode == .off || arPlaced {
             if g.state == .began { store.checkpoint(); rotateStart = layout.piece(id)?.rot ?? 0 }
+            handsOn = g.state == .began || g.state == .changed
             var r = rotateStart + deg
             let near15 = (r / 15).rounded() * 15
             if abs(r - near15) < 4 { r = near15 }
@@ -981,6 +1024,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         }
         dragKind = .piece
         dragging = true
+        handsOn = true
         camTo = nil
     }
 
@@ -1017,6 +1061,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     private func endDrag() {
+        if dragging { soft.impactOccurred(intensity: 0.7) }   // set down
+        handsOn = false
         dragHeld = false
         dragKind = .none
         dragFollowers = []
@@ -1572,6 +1618,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        if args.contains("-noglide") { glides = false }
         if args.contains("-reset") {
             let fresh = store.catalog.defaultPieces()
             store.update(undoable: false) { $0.pieces = fresh; $0.frontFaces = 0 }
