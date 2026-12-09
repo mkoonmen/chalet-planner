@@ -235,9 +235,9 @@ final class ModelTests: XCTestCase {
         let c = try Catalog.load(), rules = Rules(catalog: c)
         let home = base(c)
         // the coffee table pushed 8 inches into the end wall's sofa stops against the sofa instead of going in
-        var coffee = try XCTUnwrap(home.piece("coffee")), sofa = rules.hull(try XCTUnwrap(home.piece("sofa")))
+        var coffee = try XCTUnwrap(home.piece("coffee"))
         let was = rules.hull(coffee)
-        coffee.x -= (was.x0 - sofa.x1) + 8
+        coffee.x -= was.x0 - 30          // (its near edge 30 inches from the end wall: well into the middle of the sectional)
         XCTAssertFalse(rules.clashes(coffee, in: home).isEmpty)
         XCTAssertTrue(rules.keepClear(&coffee, in: home))
         XCTAssertTrue(rules.clashes(coffee, in: home).isEmpty, "\(rules.clashes(coffee, in: home))")
@@ -282,7 +282,7 @@ final class ModelTests: XCTestCase {
         }
         print("drag: held \(held), free \(free), boxed in \(boxed)")
         XCTAssertGreaterThan(held, 300)
-        XCTAssertLessThan(boxed, held / 3, "most drops onto something find a clear spot beside it")
+        XCTAssertLessThan(boxed, held / 4, "most drops onto something find a clear spot beside it")
     }
 
     /// Particular random layouts again, with everything written out (CHALET_SEEDS=277,520): the ones a big run tripped on.

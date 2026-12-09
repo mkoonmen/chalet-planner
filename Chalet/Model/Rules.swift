@@ -301,60 +301,67 @@ struct Rules {
         return bestX != nil || bestZ != nil
     }
 
-    /// Dragging: keeps a piece out of whatever the finger would push it into. It is moved the shortest way clear of the
-    /// thing it overlaps most, a few times over, so it stops at a wall, a counter or another piece and slides along it, and
-    /// hops to the far side once the finger is past the middle. What a piece may sit in stays allowed: a chair goes under
-    /// its table as far as a chair goes (`tuckDepth`), a rug lies under anything, a wall-hung piece hangs over furniture.
-    /// Returns true if the piece was moved. If there's no clear spot within reach (boxed in), it's left where the finger
-    /// put it and the fit check says what it's on top of, as before.
+    /// Dragging: keeps a piece out of whatever the finger would push it into. If where the finger has it overlaps a wall,
+    /// a counter or another piece, it goes to the nearest spot that doesn't: first by sliding one way (so it stops against
+    /// the thing and runs along it, and hops to the far side once the finger is past the middle), then both ways (into a
+    /// corner). What a piece may sit in stays allowed: a chair goes under its table as far as a chair goes (`tuckDepth`),
+    /// a rug lies under anything, a wall-hung piece hangs over furniture. Returns true if the piece was moved. If there's
+    /// no clear spot within `reach` inches (boxed in), it's left where the finger put it and the fit check says what it's
+    /// on top of, as before.
     @discardableResult
-    func keepClear(_ p: inout Piece, in layout: Layout, tries: Int = 8) -> Bool {
-        if p.ignoresBumps { return false }
-        let start = (p.x, p.z)
-        var moved = false
-        for _ in 0..<tries {
-            var best: (dx: Double, dz: Double, depth: Double)?
-            let R = rects(p)
-            func consider(_ o: Rect) {
-                for a in R where a.overlaps(o) {
-                    // the four ways out, each leaving the two just touching
-                    let ways = [(o.x0 - a.x1, 0.0), (o.x1 - a.x0, 0.0), (0.0, o.z0 - a.z1), (0.0, o.z1 - a.z0)]
-                    guard let m = ways.min(by: { abs($0.0) + abs($0.1) < abs($1.0) + abs($1.1) }) else { continue }
-                    let depth = abs(m.0) + abs(m.1)
-                    if depth > 0.25, best == nil || depth > best!.depth { best = (m.0, m.1, depth) }
+    func keepClear(_ p: inout Piece, in layout: Layout, reach: Double = 72) -> Bool {
+        if p.ignoresBumps || clashes(p, in: layout).isEmpty { return false }
+        let R = rects(p), B = Plan.bound(p.floor)
+        // everything the piece can't be inside
+        var obs: [Rect] = Plan.fixed(p.floor).map(\.rect)
+        if p.kind != "wall" {
+            for q in layout.pieces where q.id != p.id && q.floor == p.floor && blocks(q) {
+                if Rules.isSeat(p) && Rules.isTop(q) {
+                    // a chair may go under a table's edge: only the middle of the top, past a chair's reach, is out of bounds
+                    let h = hull(q), ix = min(Rules.tuckDepth - 0.5, h.w / 2 - 0.5), iz = min(Rules.tuckDepth - 0.5, h.d / 2 - 0.5)
+                    obs.append(Rect(x0: h.x0 + ix, z0: h.z0 + iz, x1: h.x1 - ix, z1: h.z1 - iz))
+                } else {
+                    obs.append(contentsOf: rects(q))
                 }
             }
-            for f in Plan.fixed(p.floor) { consider(f.rect) }
-            if p.kind != "wall" {
-                for q in layout.pieces where q.id != p.id && q.floor == p.floor && blocks(q) {
-                    let pair = (Rules.isSeat(p) && Rules.isTop(q)) || (Rules.isSeat(q) && Rules.isTop(p))
-                    if pair {
-                        // a chair and its table: only the part past a chair's reach under the top has to come back out
-                        if tucks(p, q) { continue }
-                        let a = hull(p), o = hull(q)
-                        let ow = min(a.x1, o.x1) - max(a.x0, o.x0), od = min(a.z1, o.z1) - max(a.z0, o.z0)
-                        let need = Rules.tuckDepth - 0.5
-                        let byX = (ow - need) * (a.cx < o.cx ? -1 : 1), byZ = (od - need) * (a.cz < o.cz ? -1 : 1)
-                        let m = abs(byX) <= abs(byZ) ? (byX, 0.0) : (0.0, byZ)
-                        let depth = abs(m.0) + abs(m.1)
-                        if depth > 0.25, best == nil || depth > best!.depth { best = (m.0, m.1, depth) }
-                    } else {
-                        for r in rects(q) { consider(r) }
-                    }
-                }
+        }
+        func free(_ dx: Double, _ dz: Double) -> Bool {
+            for a in R {
+                let m = Rect(x0: a.x0 + dx, z0: a.z0 + dz, x1: a.x1 + dx, z1: a.z1 + dz)
+                if m.x0 < B.x0 - 0.5 || m.z0 < B.z0 - 0.5 || m.x1 > B.x1 + 0.5 || m.z1 > B.z1 + 0.5 { return false }
+                for o in obs where m.overlaps(o) { return false }
             }
-            guard let b = best else { break }
-            // (a hair past touching, so the next look doesn't see it as still overlapping)
-            p.x += b.dx + (b.dx > 0 ? 0.02 : (b.dx < 0 ? -0.02 : 0))
-            p.z += b.dz + (b.dz > 0 ? 0.02 : (b.dz < 0 ? -0.02 : 0))
-            clamp(&p)
-            moved = true
+            return true
         }
-        if moved && !clashes(p, in: layout).isEmpty {
-            p.x = start.0; p.z = start.1
-            return false
+        // the only moves worth trying: those that bring an edge of the piece flush with a wall or with something in the way
+        var xs: [Double] = [], zs: [Double] = []
+        for a in R {
+            xs += [B.x0 - a.x0, B.x1 - a.x1]; zs += [B.z0 - a.z0, B.z1 - a.z1]
+            for o in obs {
+                xs += [o.x0 - a.x1 - 0.02, o.x1 - a.x0 + 0.02]
+                zs += [o.z0 - a.z1 - 0.02, o.z1 - a.z0 + 0.02]
+            }
         }
-        return moved
+        xs = xs.filter { abs($0) <= reach }.sorted { abs($0) < abs($1) }
+        zs = zs.filter { abs($0) <= reach }.sorted { abs($0) < abs($1) }
+        func settle(_ dx: Double, _ dz: Double) -> Bool {
+            guard free(dx, dz) else { return false }
+            var q = p
+            q.x += dx; q.z += dz
+            guard clashes(q, in: layout).isEmpty else { return false }
+            p = q
+            return true
+        }
+        // one way: whichever of the two directions is the shorter move comes first
+        var one = xs.map { ($0, 0.0) } + zs.map { (0.0, $0) }
+        one.sort { abs($0.0) + abs($0.1) < abs($1.0) + abs($1.1) }
+        for c in one where settle(c.0, c.1) { return true }
+        // both ways, nearest first
+        var two: [(Double, Double)] = []
+        for dx in xs.prefix(16) { for dz in zs.prefix(16) { two.append((dx, dz)) } }
+        two.sort { hypot($0.0, $0.1) < hypot($1.0, $1.1) }
+        for c in two where settle(c.0, c.1) { return true }
+        return false
     }
 
     struct Cord { let outlet: Outlet; let length: Double; let from: (Double, Double) }
