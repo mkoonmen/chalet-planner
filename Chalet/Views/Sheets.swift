@@ -854,6 +854,7 @@ struct MoveInSheet: View {
     @ObservedObject var store: PlannerStore
     @ObservedObject var scene: SceneController
     @Environment(\.dismiss) private var dismiss
+    @State private var share: ShareItem?
 
     var body: some View {
         let steps = MoveIn.order(store.current, rules: store.rules, report: scene.fit)
@@ -873,7 +874,7 @@ struct MoveInSheet: View {
                         ProgressView(value: Double(done), total: Double(max(1, steps.count))).tint(.green)
                     }
                 } footer: {
-                    Text("Carry things in from the top of this list down: the loft first, then the main floor from the far corner back to the door, so nothing you've placed blocks the way.")
+                    Text("Carry things in from the top of this list down: the loft first, then the main floor from the far corner back to the door, so nothing you've placed blocks the way. The ruler line under each piece is where it goes, measured off the walls with a tape. The share button prints the whole list.")
                 }
                 Section {
                     Stepper(value: Binding(get: { store.current.doorWidth ?? Places.defaultDoor }, set: { v in store.update(undoable: false) { $0.doorWidth = v } }), in: 24...48, step: 0.5) {
@@ -893,8 +894,17 @@ struct MoveInSheet: View {
             }
             .navigationTitle("Move-in day")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        if let url = PlanPDF.make(store.current, rules: store.rules, fit: scene.fit) { share = ShareItem(url: url) }
+                    } label: { Image(systemName: "square.and.arrow.up") }
+                    .accessibilityLabel("Print or share the move-in sheet")
+                }
+            }
             .onAppear { scene.refreshFit() }
+            .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
         }
         .presentationDetents([.large])
     }
@@ -922,6 +932,11 @@ struct MoveInSheet: View {
                 Text("\(n). \(p.name)").font(.subheadline.weight(.semibold)).strikethrough(placed).foregroundStyle(placed ? Color.secondary : Color.primary)
                 Text("\(feetInches(size.w)) × \(feetInches(size.d)) × \(feetInches(size.h)) tall · \(store.rules.room(p).capitalized)")
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                if !s.tape.isEmpty && !placed {
+                    Label(MoveIn.tapeText(s.tape), systemImage: "ruler")
+                        .font(.caption).foregroundStyle(.primary.opacity(0.8)).monospacedDigit()
+                        .labelStyle(.titleAndIcon).fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 6) {
                     if p.status == .toBuy { tag("Still to buy", .blue) }
                     if p.comesApart { tag("Comes apart", .secondary) }

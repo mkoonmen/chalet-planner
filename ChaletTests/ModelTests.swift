@@ -230,6 +230,37 @@ final class ModelTests: XCTestCase {
     func testRearrangeFuzz2() throws { try fuzz(2) }
     func testRearrangeFuzz3() throws { try fuzz(3) }
 
+    /// Move-in day: every piece gets tape-measure readings off the walls, and they put it back where the plan has it.
+    func testMoveInTapeReadings() throws {
+        let c = try Catalog.load(), rules = Rules(catalog: c)
+        let home = base(c)
+        let steps = MoveIn.order(home, rules: rules, report: FitCheck.run(home, rules: rules))
+        XCTAssertEqual(steps.count, home.pieces.filter { $0.kind != "scale" }.count)
+        var lines: [String] = []
+        for s in steps {
+            let p = s.piece, h = rules.hull(p), B = Plan.bound(p.floor)
+            XCTAssertGreaterThanOrEqual(s.tape.count, 2, p.name)
+            for t in s.tape.prefix(2) {
+                XCTAssertGreaterThanOrEqual(t.dist, 0)
+                XCTAssertFalse(t.from.contains("heater"), p.name)
+                // each reading is no longer than the distance to the outer wall on that side
+                XCTAssertLessThanOrEqual(t.dist, max(B.w, B.d))
+            }
+            // the two readings are one across and one along: together they can't both be longer than to the nearer outer walls
+            let across = min(h.x0 - B.x0, B.x1 - h.x1), along = min(h.z0 - B.z0, B.z1 - h.z1)
+            let got = s.tape.prefix(2).map(\.dist).sorted(), want = [max(0, across), max(0, along)].sorted()
+            XCTAssertLessThanOrEqual(got[0], want[0] + 0.5, p.name)
+            XCTAssertLessThanOrEqual(got[1], want[1] + 0.5, p.name)
+            if p.kind == "wall" { XCTAssertEqual(s.tape.count, 3, p.name) }
+            lines.append("tape: \(p.name): \(MoveIn.tapeText(s.tape))")
+        }
+        let out = ProcessInfo.processInfo.environment["CHALET_OUT"] ?? NSTemporaryDirectory()
+        try? lines.joined(separator: "\n").write(toFile: out + "/tape.txt", atomically: true, encoding: .utf8)
+        // the sectional stands on the end wall in the plan he approved
+        let sofa = try XCTUnwrap(steps.first { $0.piece.id == "sofa" })
+        XCTAssertTrue(MoveIn.tapeText(sofa.tape).contains("the sofa wall"), MoveIn.tapeText(sofa.tape))
+    }
+
     /// Dragging: a piece stops at what it's pushed into, slides along it, and hops over once the finger is past the middle.
     func testDraggingKeepsPiecesOutOfThings() throws {
         let c = try Catalog.load(), rules = Rules(catalog: c)

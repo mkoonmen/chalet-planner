@@ -15,6 +15,14 @@ enum PlanPDF {
                 ctx.beginPage()
                 UIColor.white.setFill(); ctx.fill(page)
                 drawList(l, rules: rules, fit: fit, in: page)
+                // move-in day: the carrying order with a box to tick and where each piece goes off the walls
+                let steps = MoveIn.order(l, rules: rules, report: fit)
+                var from = 0
+                while from < steps.count {
+                    ctx.beginPage()
+                    UIColor.white.setFill(); ctx.fill(page)
+                    from = drawMoveIn(l, steps, from: from, rules: rules, in: page)
+                }
             }
             return url
         } catch {
@@ -133,6 +141,50 @@ enum PlanPDF {
         let dim = text(feetInches(B.d), 7.5, .medium)
         ctx.saveGState(); ctx.translateBy(x: left - 7, y: o.y + CGFloat(B.d) * s / 2); ctx.rotate(by: -.pi / 2)
         drawCentered(dim, at: .zero); ctx.restoreGState()
+    }
+
+    /// One page of the move-in list, starting at step `from`. Returns the index of the first step that didn't fit.
+    private static func drawMoveIn(_ l: Layout, _ steps: [MoveIn.Step], from: Int, rules: Rules, in page: CGRect) -> Int {
+        let ctx = UIGraphicsGetCurrentContext()!
+        text(from == 0 ? "Move-in day" : "Move-in day (continued)", 16, .bold).draw(at: CGPoint(x: 36, y: 24))
+        var y: CGFloat = 50
+        if from == 0 {
+            text("Carry things in from the top down: the loft first, then the main floor from the far corner back to the door. \"Where it goes\" is measured with a tape from the walls to the nearest edge of the piece.", 8.5, .regular, .darkGray)
+                .draw(in: CGRect(x: 36, y: y, width: 720, height: 24))
+            y += 22
+            let door = l.doorWidth, stairs = l.stairWidth
+            text("Front door opening: \(feetInches(door ?? Places.defaultDoor))\(door == nil ? " (estimate, measure it)" : "")     Stairs: \(feetInches(stairs ?? Places.defaultStairs))\(stairs == nil ? " (estimate, measure them)" : "")", 8.5, .semibold)
+                .draw(at: CGPoint(x: 36, y: y))
+            y += 20
+        }
+        let cols: [CGFloat] = [36, 56, 250, 372, 446]
+        for (i, h) in ["", "Piece", "Size (W × D × H)", "Room", "Where it goes"].enumerated() { text(h, 8, .semibold, .darkGray).draw(at: CGPoint(x: cols[i], y: y)) }
+        y += 14
+        var i = from
+        while i < steps.count {
+            if y > 586 { break }
+            let s = steps[i], p = s.piece, size = rules.size(p)
+            // a section line where the loft ends and the main floor begins
+            if i == from || steps[i - 1].piece.floor != p.floor {
+                if y > 566 { break }
+                text(p.floor == .loft ? "Up to the loft" : "Main floor", 9.5, .bold).draw(at: CGPoint(x: 36, y: y + 2))
+                y += 17
+            }
+            ctx.setStrokeColor(UIColor.black.cgColor); ctx.setLineWidth(0.8)
+            ctx.stroke(CGRect(x: 37, y: y + 0.5, width: 9, height: 9))
+            if p.placed == true {
+                ctx.move(to: CGPoint(x: 39, y: y + 5)); ctx.addLine(to: CGPoint(x: 41, y: y + 7.5)); ctx.addLine(to: CGPoint(x: 44.5, y: y + 2.5)); ctx.strokePath()
+            }
+            var name = "\(i + 1). \(p.name)"
+            if let e = s.entry { name += e.level == .problem ? "  (may not fit in)" : "  (tight fit)" }
+            text(name, 8.5, .semibold, s.entry?.level == .problem ? .systemRed : .black).draw(in: CGRect(x: cols[1], y: y, width: cols[2] - cols[1] - 6, height: 11))
+            text("\(feetInches(size.w)) × \(feetInches(size.d)) × \(feetInches(size.h))", 8.5).draw(at: CGPoint(x: cols[2], y: y))
+            text(rules.room(p).capitalized, 8.5).draw(at: CGPoint(x: cols[3], y: y))
+            text(MoveIn.tapeText(s.tape), 8.5).draw(in: CGRect(x: cols[4], y: y, width: page.width - cols[4] - 30, height: 11))
+            y += 14
+            i += 1
+        }
+        return max(i, from + 1)
     }
 
     private static func drawList(_ l: Layout, rules: Rules, fit: FitReport, in page: CGRect) {
