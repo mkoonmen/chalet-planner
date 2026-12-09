@@ -217,6 +217,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     private var lastOutlets: [Outlet] = []
     private var cordNodes: [String: (ModelEntity, ModelEntity)] = [:]
     private var gapNodes: [ModelEntity] = []
+    private var lineNodes: [ModelEntity] = []
+    private var dragLines: [Rules.Guide] = []
     private var measureNodes: [ModelEntity] = []
     private var measurePoints: [SIMD3<Double>] = []
     private var measureFloor: Floor = .main
@@ -1030,15 +1032,19 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     private func continuePieceDrag(_ pt: CGPoint) {
         guard let id = store.selection?.pieceID, let hit = floorHit(pt, y: dragFloorY) else { return }
-        var didSnap = false, held = false
+        var didSnap = false, held = false, lined: [Rules.Guide] = []
         let l = layout
         if dragFollowers.isEmpty {
             store.updatePiece(id, undoable: false) { p in
                 p.x = ((hit.x + dragOffset.x) * 2).rounded() / 2
                 p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
+                let x0 = p.x, z0 = p.z
                 didSnap = store.rules.snap(&p, in: l)
+                // where it didn't pull flush to an edge, its middle lines up with the middle of what it's next to
+                lined = store.rules.align(&p, in: l, freeX: p.x == x0, freeZ: p.z == z0)
                 store.rules.clamp(&p)
                 held = store.rules.keepClear(&p, in: l)
+                lined = lined.filter { store.rules.holds($0, for: p) }
             }
         } else if var p = l.piece(id) {
             // the table snaps as if its own chairs weren't there, then the chairs come along
@@ -1047,11 +1053,18 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
             alone.pieces.removeAll { riding.contains($0.id) }
             p.x = ((hit.x + dragOffset.x) * 2).rounded() / 2
             p.z = ((hit.y + dragOffset.y) * 2).rounded() / 2
+            let x0 = p.x, z0 = p.z
             didSnap = store.rules.snap(&p, in: alone)
+            lined = store.rules.align(&p, in: alone, freeX: p.x == x0, freeZ: p.z == z0)
             store.rules.clamp(&p)
             held = store.rules.keepClear(&p, in: alone)
+            lined = lined.filter { store.rules.holds($0, for: p) }
             store.placeGroup(id, x: p.x, z: p.z, followers: dragFollowers)
         }
+        // a tick as each centre line appears
+        if lined.count > dragLines.count { tick.selectionChanged() }
+        dragLines = lined
+        showDragLines()
         if didSnap && !snapped { light.impactOccurred(intensity: 0.6) }
         // (a firmer tap the moment the piece comes up against something and stops)
         if held && !dragHeld { light.impactOccurred(intensity: 1) }
@@ -1060,8 +1073,26 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         sync()
     }
 
+    /// The pink centre lines shown while a dragged piece is lined up with another.
+    private func showDragLines() {
+        while lineNodes.count < 2 {
+            let e = bar(UIColor(red: 0.93, green: 0.22, blue: 0.55, alpha: 1))
+            guides.addChild(e)
+            lineNodes.append(e)
+        }
+        let y = dragFloorY + 0.7
+        for (i, e) in lineNodes.enumerated() {
+            guard i < dragLines.count, arMode == .off else { e.isEnabled = false; continue }
+            let g = dragLines[i]
+            e.isEnabled = true
+            place(e, from: SIMD3(g.ax, y, g.az), to: SIMD3(g.bx, y, g.bz), thick: 0.45)
+        }
+    }
+
     private func endDrag() {
         if dragging { soft.impactOccurred(intensity: 0.7) }   // set down
+        dragLines = []
+        showDragLines()
         handsOn = false
         dragHeld = false
         dragKind = .none

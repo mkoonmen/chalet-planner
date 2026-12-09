@@ -230,6 +230,34 @@ final class ModelTests: XCTestCase {
     func testRearrangeFuzz2() throws { try fuzz(2) }
     func testRearrangeFuzz3() throws { try fuzz(3) }
 
+    /// Dragging: a piece's middle lines up with the middle of what it's next to, and only then.
+    func testDraggingLinesUpMiddles() throws {
+        let c = try Catalog.load(), rules = Rules(catalog: c)
+        let home = base(c)
+        let sofa = rules.hull(try XCTUnwrap(home.piece("sofa")))
+        // the coffee table 1.5 inches off the sofa's middle, front to back: pulled onto it, with a line across the room
+        var coffee = try XCTUnwrap(home.piece("coffee"))
+        coffee.z += sofa.cz - rules.hull(coffee).cz + 1.5
+        var lines = rules.align(&coffee, in: home, freeX: true, freeZ: true)
+        XCTAssertEqual(rules.hull(coffee).cz, sofa.cz, accuracy: 0.01)
+        XCTAssertTrue(lines.contains { !$0.alongZ }, "\(lines)")
+        XCTAssertTrue(lines.allSatisfy { rules.holds($0, for: coffee) })
+        // five inches off is not lined up, and is left alone
+        coffee.z += 5
+        let z = coffee.z
+        lines = rules.align(&coffee, in: home, freeX: false, freeZ: true)
+        XCTAssertEqual(coffee.z, z)
+        XCTAssertTrue(lines.isEmpty)
+        // a direction that just snapped to an edge is not touched
+        coffee.z = z - 5 + 1
+        let z2 = coffee.z
+        XCTAssertTrue(rules.align(&coffee, in: home, freeX: false, freeZ: false).isEmpty)
+        XCTAssertEqual(coffee.z, z2)
+        // nothing lines up with something across the room, and plants and wall pieces never do
+        var palm = try XCTUnwrap(home.piece("palm"))
+        XCTAssertTrue(rules.align(&palm, in: home, freeX: true, freeZ: true).isEmpty)
+    }
+
     /// Move-in day: every piece gets tape-measure readings off the walls, and they put it back where the plan has it.
     func testMoveInTapeReadings() throws {
         let c = try Catalog.load(), rules = Rules(catalog: c)

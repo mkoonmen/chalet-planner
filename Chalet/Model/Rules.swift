@@ -301,6 +301,44 @@ struct Rules {
         return bestX != nil || bestZ != nil
     }
 
+    /// A line through the middles of two pieces that have been lined up. `alongZ`: the line runs front to back (they share
+    /// an x); otherwise it runs across the room (they share a z). `a` to `b` spans both pieces.
+    struct Guide: Equatable {
+        let alongZ: Bool
+        let ax, az, bx, bz: Double
+    }
+
+    /// Dragging: lines the middle of a piece up with the middle of something it's on or next to (the coffee table with the
+    /// sofa, a rug with the bed, a chair with the one beside it) once it's within `reach` inches of lined up. Only in a
+    /// direction that didn't just snap flush to an edge (`freeX`, `freeZ`).
+    func align(_ p: inout Piece, in layout: Layout, freeX: Bool, freeZ: Bool, reach: Double = 2.5) -> [Guide] {
+        if p.kind == "scale" || p.kind == "wall" || p.kind == "plant" || !(freeX || freeZ) { return [] }
+        let A = hull(p)
+        var bestX: (d: Double, h: Rect)?, bestZ: (d: Double, h: Rect)?
+        for q in layout.pieces where q.id != p.id && q.floor == p.floor && q.kind != "scale" && q.kind != "wall" && q.kind != "plant" {
+            let h = hull(q)
+            // only what it's on or beside: nothing more than four feet off
+            let gx = max(0, max(h.x0 - A.x1, A.x0 - h.x1)), gz = max(0, max(h.z0 - A.z1, A.z0 - h.z1))
+            if hypot(gx, gz) > 48 { continue }
+            let dx = h.cx - A.cx, dz = h.cz - A.cz
+            if freeX, abs(dx) < reach, bestX == nil || abs(dx) < abs(bestX!.d) { bestX = (dx, h) }
+            if freeZ, abs(dz) < reach, bestZ == nil || abs(dz) < abs(bestZ!.d) { bestZ = (dz, h) }
+        }
+        if let b = bestX { p.x += b.d }
+        if let b = bestZ { p.z += b.d }
+        let N = hull(p)
+        var out: [Guide] = []
+        if let b = bestX { out.append(Guide(alongZ: true, ax: N.cx, az: min(N.z0, b.h.z0), bx: N.cx, bz: max(N.z1, b.h.z1))) }
+        if let b = bestZ { out.append(Guide(alongZ: false, ax: min(N.x0, b.h.x0), az: N.cz, bx: max(N.x1, b.h.x1), bz: N.cz)) }
+        return out
+    }
+
+    /// True while a piece is still where a guide lined it up (the keep-clear step can move it off again).
+    func holds(_ g: Guide, for p: Piece) -> Bool {
+        let h = hull(p)
+        return g.alongZ ? abs(h.cx - g.ax) < 0.05 : abs(h.cz - g.az) < 0.05
+    }
+
     /// Dragging: keeps a piece out of whatever the finger would push it into. If where the finger has it overlaps a wall,
     /// a counter or another piece, it goes to the nearest spot that doesn't: first by sliding one way (so it stops against
     /// the thing and runs along it, and hops to the far side once the finger is past the middle), then both ways (into a
