@@ -289,7 +289,6 @@ struct Toolbar: View {
                     Label(scene.outletsVisible ? "Hide outlets on the plan" : "Show outlets on the plan", systemImage: scene.outletsVisible ? "eye.slash" : "eye")
                 }
                 Button { withAnimation(.snappy) { showSun.toggle() } } label: { Label(showSun ? "Hide sun & time of day" : "Sun & time of day", systemImage: "sun.max.fill") }
-                Button { scene.setSoftShading(!scene.softShading) } label: { Label(scene.softShading ? "Plain shading (faster)" : "Realistic shading", systemImage: "circle.lefthalf.filled") }
                 Button { scene.setMeasuring(!scene.measuring) } label: { Label(scene.measuring ? "Stop measuring" : "Tape measure", systemImage: "ruler.fill") }
                 Button { scene.setFitVisible(!scene.fitVisible) } label: { Label(scene.fitVisible ? "Hide walking paths" : "Show walking paths", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
                 Divider()

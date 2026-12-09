@@ -64,15 +64,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     /// Outlets and cords are hidden until asked for (the Outlets sheet, the More menu, or selecting something that
     /// plugs in, which shows just its own cord and outlet), so they don't cover the furniture.
     @Published var outletsVisible = UserDefaults.standard.bool(forKey: "outletsVisible")
-    /// Soft shading where surfaces meet (ambient occlusion) and the photographic grade. On unless switched off in More.
-    @Published var softShading = !UserDefaults.standard.bool(forKey: "softShadingOff")
-    private let fx = PostFX()
     /// False while taking test screenshots, so pieces are where the plan has them the moment it changes.
     private var glides = true
     /// A finger is moving or turning a piece right now (it should keep up with the finger, not ease).
     private var handsOn = false
-    private var fxChecked = false
-    private var fxConfirmed = false
     /// The outlet the selected piece plugs into, shown even when outlets are hidden.
     private var focusOutlet: String? {
         guard let id = store.selection?.pieceID, let p = layout.piece(id), p.watts > 0 else { return store.selection?.outletID }
@@ -276,15 +271,10 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         fill.light.color = UIColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
         fill.look(at: .zero, from: SIMD3(-3, 6, -4), relativeTo: nil)
         installGestures()
-        // compile the finishing shader off the main thread; the view shows as RealityKit draws it until that's done
-        let fx = self.fx
-        Task.detached(priority: .userInitiated) { [weak self] in
-            if let device = MTLCreateSystemDefaultDevice() { fx.prepare(device: device) }
-            await MainActor.run {
-                if let e = fx.error { appLog.error("post fx: \(e, privacy: .public)") }
-                self?.applyFX()
-            }
-        }
+        // (No finishing pass here. The soft-shading pass in PostFX.swift runs through RealityKit's post-process callback,
+        // and switching that callback on stops the app on a real iPhone: TestFlight crash report of Dec 8 2026,
+        // iPhone18,1 on iOS 27.2, EXC_BREAKPOINT inside RealityKit under the setter, half a second after launch. It also
+        // stops the app in the Simulator. Nothing in this app touches ARView.renderCallbacks any more. See README.)
         updateSub = arView.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
             let dt = e.deltaTime
             MainActor.assumeIsolated { self?.frame(dt) }
@@ -688,7 +678,6 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
     }
 
     private func frame(_ dt: TimeInterval) {
-        confirmFX()
         glide(dt)
         if walking && simd_length(walkInput) > 0.05 && arMode == .off {
             camTo = nil
@@ -1210,58 +1199,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     // MARK: sky, setting, lamps
 
-    func setSoftShading(_ on: Bool) {
-        softShading = on
-        UserDefaults.standard.set(!on, forKey: "softShadingOff")
-        if on { UserDefaults.standard.set(false, forKey: "fxTrying") }   // asked for by hand: a fresh try
-        applyFX()
-    }
-
-    /// RealityKit calls the finishing pass from its render thread, so the closure must not belong to the main actor
-    /// (one written inside a main-actor method does, and Swift stops the app when it's called from anywhere else).
-    nonisolated private static func fxCallback(_ fx: PostFX) -> (ARView.PostProcessContext) -> Void {
-        { context in fx.process(context) }
-    }
-
-    /// Turns the finishing pass on or off: only in the 3D model views (never over the camera in AR).
-    ///
-    /// Two guards. The iPhone Simulator can't run RealityKit postprocessing (setting the callback stops the app), so it's
-    /// never set there. And on a phone the first try is watched: "fxTrying" is saved before the pass is switched on and
-    /// cleared once it has drawn a second's worth of frames (`confirmFX`). If the app is ever opened with that flag still
-    /// set, the last try never got that far, so the pass is switched off for good (More > Realistic shading tries again).
-    private func applyFX() {
-        #if targetEnvironment(simulator)
-        arView.renderCallbacks.postProcess = nil
-        #else
-        let d = UserDefaults.standard
-        if !fxChecked {
-            fxChecked = true
-            if d.bool(forKey: "fxTrying") && !d.bool(forKey: "fxProven") {
-                appLog.error("post fx: the last try didn't finish, so it's off")
-                d.set(false, forKey: "fxTrying")
-                d.set(true, forKey: "softShadingOff")
-                softShading = false
-            }
-        }
-        if fx.ready && softShading && arMode == .off {
-            if !d.bool(forKey: "fxProven") { d.set(true, forKey: "fxTrying") }
-            arView.renderCallbacks.postProcess = SceneController.fxCallback(fx)
-        } else {
-            arView.renderCallbacks.postProcess = nil
-        }
-        #endif
-    }
-
-    /// Called every frame: once the pass has drawn a second's worth of frames on this device, it's known to work here.
-    private func confirmFX() {
-        guard !fxConfirmed, fx.frames > 60 else { return }
-        fxConfirmed = true
-        UserDefaults.standard.set(true, forKey: "fxProven")
-        UserDefaults.standard.set(false, forKey: "fxTrying")
-    }
-
     private func applyEnvironment() {
-        applyFX()
         if arMode == .off {
             if let sky {
                 arView.environment.lighting.resource = outdoorView ? sky : (roomLight ?? sky)
@@ -1677,14 +1615,6 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
                 store.applyPieces(ps)
             }
             sync()
-        }
-        if let f = value("-fx") {
-            // off = as RealityKit draws it; ao = the occlusion on its own; depth = distance bands (for checking the shader)
-            var s = fx.settings
-            s.debug = f == "ao" ? 1 : (f == "depth" ? 2 : 0)
-            fx.settings = s
-            softShading = f != "off"
-            applyFX()
         }
         if let f = value("-press") {
             // the real Rearrange button path, for the screenshot run

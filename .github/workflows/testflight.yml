@@ -52,6 +52,13 @@ jobs:
               f.write(f"key check: header found={had_header}, pasted lines={s.count(chr(10)) + 1}, key characters={len(body)} (Apple keys are about 200)\n")
           PY
 
+      - name: Open a release build the way a person would (no upload if it doesn't stay open)
+        run: |
+          mkdir -p shipres
+          ci/plain_launch.sh shipres > launch.txt 2>&1; ok=$?
+          cat launch.txt >> ship.txt
+          if [ $ok -ne 0 ]; then echo "NOT UPLOADED: the app did not stay open in the Simulator" >> ship.txt; exit 1; fi
+
       - name: Archive, sign and upload
         run: ci/ship.sh
 

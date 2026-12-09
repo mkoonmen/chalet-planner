@@ -67,5 +67,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ci/plain_launch.sh > fbres/launch.txt 2>&1 || true
+          ci/plain_launch.sh fbres > launch.txt 2>&1 || true
+          cp launch.txt fbres/launch.txt
           ci/feedback_publish.sh done
