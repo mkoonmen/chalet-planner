@@ -1,0 +1,71 @@
+name: Crash reports (TestFlight)
+
+# Push to the `feedback` branch (or run by hand): reads the newest TestFlight crash reports for the app from App Store
+# Connect, rebuilds the app to put function names on its frames, then launches a release build in the Simulator the way a
+# person would (no test switches). Results go to the feedback-results branch.
+on:
+  push:
+    branches: [feedback]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feedback
+  cancel-in-progress: true
+
+env:
+  TEAM_ID: T3893TN44X
+  ASC_KEY_ID: F48B8G39GC
+  ASC_ISSUER_ID: 59704823-0f72-4338-927f-e587491a70bb
+
+jobs:
+  read:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/private_keys
+          python3 - <<'PY'
+          import os, re
+          s = os.environ["ASC_KEY_P8"].replace("\r", "")
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", s)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i+64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(os.path.expanduser("~/private_keys/AuthKey_" + os.environ["ASC_KEY_ID"] + ".p8"), "w").write(pem)
+          PY
+
+      - name: Read the crash reports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 ci/feedback.py fetch fbres "$RUNNER_TEMP/raw" > /dev/null 2> fbres-error.txt || true
+          mkdir -p fbres; tail -5 fbres-error.txt >> fbres/feedback.txt
+          ci/feedback_publish.sh read
+
+      - name: Rebuild the app and name its frames
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          DEVELOPMENT_TEAM=$TEAM_ID xcodegen generate >/dev/null
+          mkdir -p build
+          xcodebuild archive -project Chalet.xcodeproj -scheme Chalet -configuration Release -destination "generic/platform=iOS" \
+            -archivePath build/Chalet.xcarchive DEVELOPMENT_TEAM=$TEAM_ID CURRENT_PROJECT_VERSION=1 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build/archive.log 2>&1 || tail -20 build/archive.log >> fbres/names.txt
+          BIN=build/Chalet.xcarchive/dSYMs/Chalet.app.dSYM/Contents/Resources/DWARF/Chalet
+          if [ -f "$BIN" ]; then python3 ci/feedback.py names fbres "$RUNNER_TEMP/raw" "$BIN" > /dev/null 2>> fbres/names.txt || true; else echo "no dSYM was built" >> fbres/names.txt; fi
+          ci/feedback_publish.sh named
+
+      - name: Launch a release build the way a person would
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ci/plain_launch.sh > fbres/launch.txt 2>&1 || true
+          ci/feedback_publish.sh done
