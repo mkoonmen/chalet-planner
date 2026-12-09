@@ -18,7 +18,12 @@ enum MoveIn {
     struct Tape: Equatable {
         let dist: Double
         let from: String
-        var text: String { dist < 0.75 ? "against \(from)" : "\(feetInches(dist)) from \(from)" }
+        /// True for the height of something on a wall (`dist` is the floor to its bottom edge).
+        var up = false
+        var text: String {
+            if up { return "bottom edge \(feetInches(dist)) up" }
+            return dist < 0.75 ? "against \(from)" : "\(feetInches(dist)) from \(from)"
+        }
     }
 
     /// Where a piece goes on the day, read off the room itself and not off other furniture (which may not be in yet):
@@ -40,7 +45,7 @@ enum MoveIn {
         // the wall it stands against first, then how far along that wall
         var out = [across, along].sorted { $0.0 < $1.0 }.map { Tape(dist: max(0, ($0.0 * 2).rounded() / 2), from: $0.1) }
         if p.kind == "wall", let inf = rules.info(p) {
-            out.append(Tape(dist: max(0, (((p.lift ?? 0) + inf.minY * p.sy) * 2).rounded() / 2), from: "the floor to its bottom edge"))
+            out.append(Tape(dist: max(0, (((p.lift ?? 0) + inf.minY * p.sy) * 2).rounded() / 2), from: "the floor", up: true))
         }
         return out
     }

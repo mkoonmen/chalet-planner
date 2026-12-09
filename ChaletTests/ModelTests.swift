@@ -280,7 +280,11 @@ final class ModelTests: XCTestCase {
             let got = s.tape.prefix(2).map(\.dist).sorted(), want = [max(0, across), max(0, along)].sorted()
             XCTAssertLessThanOrEqual(got[0], want[0] + 0.5, p.name)
             XCTAssertLessThanOrEqual(got[1], want[1] + 0.5, p.name)
-            if p.kind == "wall" { XCTAssertEqual(s.tape.count, 3, p.name) }
+            if p.kind == "wall" {
+                XCTAssertEqual(s.tape.count, 3, p.name)
+                XCTAssertTrue(MoveIn.tapeText(s.tape).hasSuffix(" up"), MoveIn.tapeText(s.tape))
+            }
+            XCTAssertLessThan(MoveIn.tapeText(s.tape).count, 80, "too long for one line of the printed sheet")
             lines.append("tape: \(p.name): \(MoveIn.tapeText(s.tape))")
         }
         let out = ProcessInfo.processInfo.environment["CHALET_OUT"] ?? NSTemporaryDirectory()
