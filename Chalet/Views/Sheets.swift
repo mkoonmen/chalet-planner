@@ -828,7 +828,12 @@ struct PiecesSheet: View {
 /// A short card showing the gestures, shown until it's closed.
 struct GestureHints: View {
     var onClose: () -> Void
-    private let rows: [(String, String)] = [
+    private let rows: [(String, String)] = onMac ? [
+        ("cursorarrow.click", "Click a piece to select it, drag it to move it"),
+        ("rotate.right", "R turns it 90°, Option-R a little; arrow keys nudge it, Delete removes it"),
+        ("contextualmenu.and.cursorarrow", "Right-click a piece for its menu"),
+        ("arrow.up.left.and.arrow.down.right", "Drag empty space or swipe two fingers to look around; pinch or the scroll wheel to zoom")
+    ] : [
         ("hand.tap.fill", "Tap a piece to select it"),
         ("hand.draw.fill", "Press and drag to move it"),
         ("arrow.triangle.2.circlepath", "Twist two fingers to turn it"),
@@ -907,7 +912,7 @@ struct MoveInSheet: View {
                 }
             }
             .onAppear { scene.refreshFit() }
-            .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
+            .shareFile($share)
         }
         .presentationDetents([.large])
     }

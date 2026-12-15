@@ -50,8 +50,41 @@ private final class PieceNode {
 
 /// Owns the RealityKit view: the Chalet, the furniture, the camera, touches, the sun and AR.
 @MainActor
-final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDelegate {
-    let arView: ARView
+/// The 3D view. It also takes the keyboard (on a Mac, or an iPad with a keyboard): see `SceneController.key`.
+final class ChaletARView: ARView {
+    var onKey: ((UIKey, Bool) -> Bool)?
+    override var canBecomeFirstResponder: Bool { true }
+    private func route(_ presses: Set<UIPress>, down: Bool) -> Set<UIPress> {
+        presses.filter { p in
+            guard let k = p.key, let f = onKey else { return true }
+            return !f(k, down)
+        }
+    }
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = route(presses, down: true)
+        if !rest.isEmpty { super.pressesBegan(rest, with: event) }
+    }
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = route(presses, down: false)
+        if !rest.isEmpty { super.pressesEnded(rest, with: event) }
+    }
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = route(presses, down: false)
+        if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
+    }
+}
+
+/// True when running as the Mac app (Mac Catalyst).
+let onMac: Bool = {
+    #if targetEnvironment(macCatalyst)
+    return true
+    #else
+    return false
+    #endif
+}()
+
+final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDelegate, UIContextMenuInteractionDelegate {
+    let arView: ChaletARView
     let store: PlannerStore
     private(set) var lib: MeshLibrary?
 
@@ -167,6 +200,8 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     /// A sheet one sheet asks to open after it closes (the planner view picks it up).
     @Published var requestSheet: SheetKind?
+    /// A file for the screen to offer to share or save (the Mac menu's export commands use this).
+    @Published var requestShare: URL?
     /// What the last fix did (or why it couldn't), shown in the fit check.
     @Published var fixNote = ""
     @Published var fixMoved = false
@@ -250,7 +285,7 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
 
     init(store: PlannerStore) {
         self.store = store
-        arView = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        arView = ChaletARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         super.init()
         arView.environment.background = .color(MeshLibrary.linear([0.70, 0.79, 0.84]))
         arView.renderOptions.insert(.disableMotionBlur)
@@ -852,19 +887,140 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         let rot = UIRotationGestureRecognizer(target: self, action: #selector(onRotate(_:)))
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(onHold(_:)))
         hold.minimumPressDuration = 0.32
-        for g in [tap, pan1, pan2, pinch, rot, hold] as [UIGestureRecognizer] {
+        var all: [UIGestureRecognizer] = [tap, pan1, pan2, pinch, rot, hold]
+        // Mouse and trackpad: a scroll wheel zooms; two fingers on a trackpad look around (with Shift, slide the view).
+        let wheel = UIPanGestureRecognizer(target: self, action: #selector(onWheel(_:)))
+        wheel.allowedScrollTypesMask = .discrete
+        wheel.maximumNumberOfTouches = 0
+        let swipe = UIPanGestureRecognizer(target: self, action: #selector(onSwipe(_:)))
+        swipe.allowedScrollTypesMask = .continuous
+        swipe.maximumNumberOfTouches = 0
+        all += [wheel, swipe]
+        for g in all {
             g.delegate = self
             arView.addGestureRecognizer(g)
+        }
+        #if targetEnvironment(macCatalyst)
+        // right-click on a piece: its menu
+        arView.addInteraction(UIContextMenuInteraction(delegate: self))
+        #endif
+        arView.onKey = { [weak self] k, down in self?.key(k, down: down) ?? false }
+    }
+
+    private func isScroll(_ g: UIGestureRecognizer) -> Bool {
+        (g as? UIPanGestureRecognizer).map { $0.maximumNumberOfTouches == 0 } ?? false
+    }
+
+    @objc private func onWheel(_ g: UIPanGestureRecognizer) {
+        guard arMode == .off else { return }
+        let t = g.translation(in: arView)
+        g.setTranslation(.zero, in: arView)
+        camTo = nil
+        let k = exp(-Double(t.y) * 0.006)
+        if cam.lookAround { cam.fov = max(35, min(110, cam.fov * k)) } else { cam.dist = max(40, min(2200, cam.dist * k)) }
+        applyCamera()
+    }
+
+    @objc private func onSwipe(_ g: UIPanGestureRecognizer) {
+        guard arMode == .off else { return }
+        let t = g.translation(in: arView)
+        g.setTranslation(.zero, in: arView)
+        if g.state == .began { camTo = nil }
+        let dx = Double(t.x), dy = Double(t.y)
+        if g.modifierFlags.contains(.shift) && !cam.lookAround { panTarget(dx: dx, dy: dy); applyCamera() } else { cameraDrag(dx: dx, dy: dy) }
+    }
+
+    // MARK: right-click menu (Mac)
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard arMode == .off, !walking, !measuring, let id = pickPiece(location), let p = layout.piece(id) else { return nil }
+        store.selection = .piece(id)
+        sync()
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            guard let self else { return nil }
+            let other = p.floor == .main ? "Move to the loft" : "Move to the main floor"
+            return UIMenu(title: p.name, children: [
+                UIAction(title: "Turn 90°", image: UIImage(systemName: "rotate.right")) { _ in self.turnSelected(90) },
+                UIAction(title: "Turn the other way", image: UIImage(systemName: "rotate.left")) { _ in self.turnSelected(-90) },
+                UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { _ in self.store.duplicate(id); self.sync() },
+                UIAction(title: other, image: UIImage(systemName: "arrow.up.arrow.down")) { _ in self.store.moveToOtherFloor(id); self.sync() },
+                UIMenu(options: .displayInline, children: [
+                    UIAction(title: "Remove", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in self.store.remove(id); self.sync() }
+                ])
+            ])
+        }
+    }
+
+    // MARK: keyboard
+
+    private var keysDown = Set<UIKeyboardHIDUsage>()
+
+    /// Turns the selected piece (and the chairs tucked under it, for a table).
+    func turnSelected(_ deg: Double) {
+        guard let id = store.selection?.pieceID else { return }
+        store.rotateGroup(id, by: deg)
+        sync()
+    }
+
+    /// Moves the selected piece one step in the direction an arrow key points on screen (snapped to the room's walls).
+    func nudgeSelected(right: Double, up: Double, step: Double) {
+        guard let id = store.selection?.pieceID else { return }
+        let r = SIMD2(cos(cam.yaw), -sin(cam.yaw)), u = SIMD2(-sin(cam.yaw), -cos(cam.yaw))
+        var d = r * right + u * up
+        if abs(d.x) >= abs(d.y) { d = SIMD2(d.x > 0 ? 1 : -1, 0) } else { d = SIMD2(0, d.y > 0 ? 1 : -1) }
+        store.moveGroup(id, dx: d.x * step, dz: d.y * step)
+        sync()
+    }
+
+    /// Keys in the 3D view. Returns true when the key was used. (Command-key shortcuts are the menu bar's.)
+    func key(_ k: UIKey, down: Bool) -> Bool {
+        let c = k.keyCode
+        let move: Set<UIKeyboardHIDUsage> = [.keyboardW, .keyboardA, .keyboardS, .keyboardD, .keyboardUpArrow, .keyboardDownArrow, .keyboardLeftArrow, .keyboardRightArrow]
+        if down { keysDown.insert(c) } else { keysDown.remove(c) }
+        if walking {
+            func on(_ a: UIKeyboardHIDUsage, _ b: UIKeyboardHIDUsage) -> Double { keysDown.contains(a) || keysDown.contains(b) ? 1 : 0 }
+            let run = k.modifierFlags.contains(.shift) ? 1.0 : 0.6
+            walkInput = SIMD2(on(.keyboardD, .keyboardRightArrow) - on(.keyboardA, .keyboardLeftArrow),
+                              on(.keyboardW, .keyboardUpArrow) - on(.keyboardS, .keyboardDownArrow)) * run
+            if down && c == .keyboardEscape { stopWalk(); return true }
+            return move.contains(c)
+        }
+        guard down, arMode == .off, !k.modifierFlags.contains(.command) else { return false }
+        let shift = k.modifierFlags.contains(.shift), sel = store.selection?.pieceID
+        switch c {
+        case .keyboardEscape:
+            if measuring { setMeasuring(false) } else if store.selection != nil { store.selection = nil; sync() } else { return false }
+            return true
+        case .keyboardDeleteOrBackspace, .keyboardDeleteForward:
+            guard let sel else { return false }
+            store.remove(sel); sync(); return true
+        case .keyboardR:
+            guard sel != nil else { return false }
+            turnSelected(k.modifierFlags.contains(.alternate) ? (shift ? -15 : 15) : (shift ? -90 : 90)); return true
+        case .keyboardLeftArrow, .keyboardRightArrow, .keyboardUpArrow, .keyboardDownArrow:
+            let x: Double = c == .keyboardLeftArrow ? -1 : (c == .keyboardRightArrow ? 1 : 0)
+            let y: Double = c == .keyboardUpArrow ? 1 : (c == .keyboardDownArrow ? -1 : 0)
+            if sel != nil { nudgeSelected(right: x, up: y, step: shift ? 6 : 1) } else { camTo = nil; cameraDrag(dx: -x * 45, dy: y * 45) }
+            return true
+        case .keyboardEqualSign, .keyboardHyphen, .keypadPlus, .keypadHyphen:
+            camTo = nil
+            let f: Double = (c == .keyboardEqualSign || c == .keypadPlus) ? 0.85 : 1 / 0.85
+            if cam.lookAround { cam.fov = max(35, min(110, cam.fov * f)) } else { cam.dist = max(40, min(2200, cam.dist * f)) }
+            applyCamera(); return true
+        default:
+            return false
         }
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        if isScroll(g) || isScroll(other) { return true }
         let a = g is UIPinchGestureRecognizer || g is UIRotationGestureRecognizer || (g as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2
         let b = other is UIPinchGestureRecognizer || other is UIRotationGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2
         return a && b
     }
 
     @objc private func onTap(_ g: UITapGestureRecognizer) {
+        arView.becomeFirstResponder()
         let pt = g.location(in: arView)
         if arMode != .off && !arPlaced { arPlace(at: pt); return }
         if measuring { addMeasurePoint(pt); return }
@@ -896,8 +1052,13 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         let pt = g.location(in: arView)
         switch g.state {
         case .began:
+            arView.becomeFirstResponder()
             lastPan = g.translation(in: arView)
-            if let sel = store.selection?.pieceID, !measuring, pickPiece(pt) == sel {
+            // with a mouse, any piece can be dragged straight away (no need to click it first)
+            if onMac, !measuring, !walking, arMode == .off, let id = pickPiece(pt) {
+                if store.selection?.pieceID != id { store.selection = .piece(id); tick.selectionChanged() }
+                beginPieceDrag(id, at: pt)
+            } else if let sel = store.selection?.pieceID, !measuring, pickPiece(pt) == sel {
                 beginPieceDrag(sel, at: pt)
             } else if arMode != .off {
                 dragKind = arPlaced && (arMode == .piece || arMode == .dollhouse) ? .model : .none

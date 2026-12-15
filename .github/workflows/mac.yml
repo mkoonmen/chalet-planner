@@ -1,0 +1,37 @@
+name: Mac app
+
+# Push to the `mac` branch (and every push to main): builds the Mac app (Mac Catalyst), opens it, takes screenshots,
+# and publishes the results and Chalet-Mac.zip to the mac-results branch. See ci/mac.sh.
+on:
+  push:
+    branches: [mac, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          DEVELOPMENT_TEAM=T3893TN44X xcodegen generate
+      - name: Build, open and screenshot the Mac app
+        run: BUILD_NUMBER=$(date -u +%Y%m%d%H%M) ci/mac.sh || true
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p results-mac; echo "$GITHUB_SHA" > results-mac/source-commit.txt
+          cd results-mac && git init -q && git config user.name "mac app" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "Mac app for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:mac-results

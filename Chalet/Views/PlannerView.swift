@@ -23,6 +23,35 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
+/// Offers a file: the share sheet on a phone, a Save dialog on a Mac.
+struct ShareFile: ViewModifier {
+    @Binding var item: ShareItem?
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        content.onChange(of: item?.id) {
+            guard let url = item?.url else { return }
+            item = nil
+            let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+            topController()?.present(picker, animated: true)
+        }
+        #else
+        content.sheet(item: $item) { i in ShareSheet(url: i.url).presentationDetents([.medium, .large]) }
+        #endif
+    }
+}
+
+/// The view controller showing on top right now (to present a Save dialog from).
+func topController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var c = scenes.flatMap(\.windows).first { $0.isKeyWindow }?.rootViewController ?? scenes.first?.windows.first?.rootViewController
+    while let next = c?.presentedViewController { c = next }
+    return c
+}
+
+extension View {
+    func shareFile(_ item: Binding<ShareItem?>) -> some View { modifier(ShareFile(item: item)) }
+}
+
 struct PlannerView: View {
     @ObservedObject var store: PlannerStore
     @ObservedObject var scene: SceneController
@@ -35,13 +64,17 @@ struct PlannerView: View {
     @AppStorage("gesturesSeen") private var gesturesSeen = false
     private var hideHints: Bool { ProcessInfo.processInfo.arguments.contains("-noHints") }
 
+    /// A wide window (the Mac, an iPad, a phone on its side): the piece card goes to the side instead of the bottom.
+    @State private var wide = false
+
     private var cardHeight: CGFloat {
-        if scene.arMode != .off || store.selection == nil { return 0 }
+        if scene.arMode != .off || store.selection == nil || wide { return 0 }
         return cardExpanded ? 470 : 300
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
+            Color.clear.onGeometryChange(for: Bool.self) { $0.size.width >= 820 } action: { wide = $0 }
             ZStack {
                 SceneHost(controller: scene)
                 OverlayLayer(scene: scene, store: store)
@@ -58,6 +91,7 @@ struct PlannerView: View {
                     TopBar(store: store, scene: scene, sheet: $sheet)
                     ViewStrip(scene: scene)
                     Spacer()
+                    VStack(spacing: 8) {
                     if scene.measuring { MeasureBanner(scene: scene) }
                     if scene.fitVisible && store.selection == nil { FitBanner(scene: scene, sheet: $sheet) }
                     if scene.dragging { DragBanner(scene: scene) }
@@ -109,7 +143,10 @@ struct PlannerView: View {
                         GestureHints { withAnimation(.snappy) { gesturesSeen = true } }.transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     bottom
+                    }
+                    .frame(maxWidth: wide ? 720 : .infinity)
                 }
+                .overlay(alignment: .topTrailing) { sideCard }
             } else {
                 ARControls(scene: scene, store: store)
             }
@@ -135,7 +172,10 @@ struct PlannerView: View {
             // a solid backing: at half height the default glass lets the plan and the toolbar show through the text
             .presentationBackground(.thickMaterial)
         }
-        .sheet(item: $share) { item in ShareSheet(url: item.url).presentationDetents([.medium, .large]) }
+        .shareFile($share)
+        .onChange(of: scene.requestShare) { _, next in
+            if let next { share = ShareItem(url: next); scene.requestShare = nil }
+        }
         .onChange(of: scene.requestSheet) { _, next in
             if let next { sheet = next; scene.requestSheet = nil }
         }
@@ -163,12 +203,30 @@ struct PlannerView: View {
         }
     }
 
+    /// The piece or outlet card at the side of a wide window.
+    @ViewBuilder private var sideCard: some View {
+        if wide {
+            Group {
+                if let id = store.selection?.pieceID, store.current.piece(id) != nil {
+                    PieceCard(store: store, scene: scene, id: id, expanded: .constant(true), sheet: $sheet)
+                } else if let id = store.selection?.outletID, store.current.outlet(id) != nil {
+                    OutletCard(store: store, scene: scene, id: id)
+                }
+            }
+            .frame(width: 380)
+            .frame(maxHeight: 640, alignment: .top)
+            .padding(.top, 104).padding(.trailing, 14)
+            .transition(.move(edge: .trailing).combined(with: .opacity))
+            .animation(.snappy, value: store.selection)
+        }
+    }
+
     @ViewBuilder private var bottom: some View {
-        if let id = store.selection?.pieceID, store.current.piece(id) != nil {
+        if !wide, let id = store.selection?.pieceID, store.current.piece(id) != nil {
             PieceCard(store: store, scene: scene, id: id, expanded: $cardExpanded, sheet: $sheet)
                 .frame(maxHeight: cardHeight)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if let id = store.selection?.outletID, store.current.outlet(id) != nil {
+        } else if !wide, let id = store.selection?.outletID, store.current.outlet(id) != nil {
             OutletCard(store: store, scene: scene, id: id)
                 .frame(maxHeight: 300)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -272,7 +330,7 @@ struct Toolbar: View {
             tool("plus", "Add") { sheet = .add }
             tool("checkmark.seal.fill", "Check", badge: scene.fit.problems) { sheet = .fit }
             tool("figure.walk", "Walk") { scene.startWalk(scene.activeFloor) }
-            tool("arkit", "AR") { sheet = .ar }
+            if !onMac { tool("arkit", "AR") { sheet = .ar } }
             tool("shuffle", "Rearrange") { scene.rearrange() }
             Menu {
                 Button { sheet = .shop } label: { Label("Shopping list", systemImage: "cart.fill") }
@@ -370,7 +428,7 @@ struct WalkControls: View {
             }
             .padding(.horizontal, 14)
             .padding(.top, 6)
-            Text("Stick to walk · drag anywhere else to look around")
+            Text(onMac ? "W A S D or the arrow keys to walk (Shift to hurry) · drag to look around · Esc to stop" : "Stick to walk · drag anywhere else to look around")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .glassEffect(.regular, in: .capsule)

@@ -5,6 +5,7 @@ options:
   bundleIdPrefix: com.michaelkoonmen
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -32,6 +33,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.michaelkoonmen.chalet
         PRODUCT_NAME: Chalet
         TARGETED_DEVICE_FAMILY: "1"
+        # The Mac app is the same app built with Mac Catalyst, laid out for the Mac (not a scaled-up iPad):
+        # see README, "The Mac app".
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        "TARGETED_DEVICE_FAMILY[sdk=macosx*]": "6"
+        MACOSX_DEPLOYMENT_TARGET: "26.0"
         GENERATE_INFOPLIST_FILE: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
