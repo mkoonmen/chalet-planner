@@ -1,0 +1,13 @@
+simulator EDC6EEC2-B004-4673-96EA-C5EA1FF59B25
+release build for the Simulator: exit 0
+com.michaelkoonmen.chalet: 10585
+first launch: still open after 10s
+first launch: still open after 25s
+first launch: still open after 45s
+first launch: still open after 70s
+com.michaelkoonmen.chalet: 13164
+second launch: still open after 10s
+second launch: still open after 25s
+second launch: still open after 45s
+second launch: still open after 70s
+no crash report

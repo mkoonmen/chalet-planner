@@ -1,0 +1,4 @@
+rebuilt binary uuid: a6ff648b930a3a36bc2a606e1e0d07d0
+
+=== report 1: the app's own frames by name (the rebuilt app is NOT byte-identical to the one that crashed (uuid 256784e6ebfa3a36aa6c5fbd7014ecf4): names may be off)
+  (none of the app's own code is on the crashed thread)

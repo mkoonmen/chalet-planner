@@ -1,0 +1,24 @@
+crash reports on file: 1 (showing the newest 1)
+
+=== report 1: sent 2026-12-09T04:35:29.324Z, build 202612090425, iPhone18_1, iOS 27.2, running for None ms
+Hardware Model:      iPhone18,1
+Version:             1.0 (202612090425)
+Date/Time:           2026-12-08 23:32:21.5022 -0500
+Launch Time:         2026-12-08 23:32:20.9348 -0500
+OS Version:          iPhone OS 27.2 (24B5099f)
+Exception Type:  EXC_BREAKPOINT (SIGTRAP)
+Exception Codes: 0x0000000000000001, 0x0000000220e4e40c
+Termination Reason: SIGNAL 5 Trace/BPT trap: 5
+Triggered by Thread:  0
+Crashed thread:
+0   RealityKit                    	0x0000000220e4e40c 0x220e01000 + 316428
+1   RealityKit                    	0x0000000220e4e784 0x220e01000 + 317316
+2   Chalet                        	0x0000000103044ca0 SceneController.applyFX() + 1024 (/<compiler-generated>:0)
+3   Chalet                        	0x0000000103044860 closure #1 in closure #2 in SceneController.init(store:) + 460 (SceneController.swift:285)
+4   Chalet                        	0x000000010304464c specialized static MainActor.run<A>(resultType:body:) + 16 (SceneController.swift:283)
+5   Chalet                        	0x000000010304464c closure #2 in SceneController.init(store:) + 52
+6   Chalet                        	0x000000010305f5d1 <deduplicated_symbol> + 1
+7   Chalet                        	0x000000010305f5d5 specialized thunk for @escaping @isolated(any) @callee_guaranteed @async () -> (@out A) + 1
+8   Chalet                        	0x000000010305f5d1 <deduplicated_symbol> + 1
+9   libswift_Concurrency.dylib    	0x00000001986d3885 0x1986cc000 + 30853
+Chalet image: base 0x102f50000 uuid 256784e6ebfa3a36aa6c5fbd7014ecf4
