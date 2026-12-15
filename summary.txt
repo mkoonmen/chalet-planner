@@ -1,0 +1,18 @@
+build exit 0
+build/mac/Build/Products/Release-maccatalyst/Chalet.app: replacing existing signature
+signature ok (ad hoc)
+ 45M	build/mac/Build/Products/Release-maccatalyst/Chalet.app
+plain launch: open after 25s
+second launch: open
+1-whole: open
+2-living: open
+3-sofa-selected: open
+4-plan: open
+5-loft: open
+6-bed: open
+7-walk: open
+8-add: open
+9-movein: open
+build/sandboxed/Chalet.app: replacing existing signature
+sandboxed launch: open after 25s
+-rw-r--r--  1 runner  staff  23935912 Dec 15 05:13 results-mac/Chalet-Mac.zip
