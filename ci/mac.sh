@@ -51,6 +51,13 @@ shot 6-bed -view bed -sun 11:00
 shot 7-walk -walk main -sun 13:00
 shot 8-add -view living -sheet add
 shot 9-movein -view planMain -sheet movein
+pkill -x Chalet; sleep 1
+# the TestFlight build is sandboxed: open a sandboxed copy too
+rm -rf build/sandboxed && mkdir -p build/sandboxed && cp -R "$APP" build/sandboxed/
+codesign --force --sign - --entitlements Chalet/App/Chalet-Mac.entitlements build/sandboxed/Chalet.app >> $OUT/summary.txt 2>&1
+open -n build/sandboxed/Chalet.app; sleep 25
+pgrep -x Chalet >/dev/null && echo "sandboxed launch: open after 25s" >> $OUT/summary.txt || echo "sandboxed launch: NOT RUNNING" >> $OUT/summary.txt
+screencapture -x -o $OUT/shots/10-sandboxed.png; sips -Z 1600 $OUT/shots/10-sandboxed.png >/dev/null 2>&1
 pkill -x Chalet
 for f in ~/Library/Logs/DiagnosticReports/Chalet*; do [ -f "$f" ] && { echo "crash report: $f" >> $OUT/summary.txt; head -c 6000 "$f" > $OUT/crash.txt; }; done
 (cd build/mac/Build/Products/Release-maccatalyst && ditto -c -k --sequesterRsrc --keepParent Chalet.app "$OLDPWD/$OUT/Chalet-Mac.zip")
