@@ -170,6 +170,24 @@ function trough(g,x,y,z,w,h,d){ box(g,w,h,d,x-w/2,y,z,0x2e3136); box0(g,w-1.1,.2
   mound(g,x,y+h-.1,z+d/2,w/2-1.2,d/2-1,26,4.4);
   for(var v=0;v<7;v++){ var vx=x-w/2+1+v*(w-2)/6+drr(-.5,.5); vine(g,vx,y+h-.1,z+d-.7,drr(-.15,.15),.75,drr(16,48)); } }
 
+/* bedding laid over a box (x0..x1 across, zh..z1 from the head toward the foot, its top at y = top): flat on top with
+   a few soft ripples, rounding over the edges and hanging `hang` inches down the sides (and the foot, if `foot`) */
+function drape(g,x0,x1,zh,z1,top,hang,c,r,foot,wave){ wave=wave===undefined?.2:wave; var nx=72, nz=60, P=[], I=[], arc=r*Math.PI/2;
+  var X0=x0-hang-arc, X1=x1+hang+arc, Z1=foot?z1+hang+arc:z1;
+  for(var j=0;j<=nz;j++){ for(var i=0;i<=nx;i++){ var u=X0+(X1-X0)*i/nx, v=zh+(Z1-zh)*j/nz;
+    var ox=u<x0?u-x0:(u>x1?u-x1:0), oz=v>z1?v-z1:0, d=Math.sqrt(ox*ox+oz*oz), px=u, pz=v, py=top;
+    py+=.22*Math.sin(u*.21+v*.07)+.16*Math.sin(v*.33-u*.05);
+    if(d>0){ var nxo=ox/d, nzo=oz/d, out, down;
+      if(d<=arc){ var a=d/r; out=r*Math.sin(a); down=r*(1-Math.cos(a)); } else { var t=d-arc, f=Math.min(1,t/hang); out=r; down=r+t;
+        /* folds in the hanging part: in and out by up to `wave`, never past the frame's edge */
+        var along=ox!==0&&oz===0?v:u; out+=wave*(.5+.5*Math.sin(along*.31+1.7))*f-wave*.6*(.5+.5*Math.sin(along*.83))*f; }
+      px=(ox!==0?(ox<0?x0:x1):u)+nxo*out; pz=(oz!==0?z1:v)+nzo*out; py=top-down; }
+    P.push(px,py,pz); } }
+  for(var b=0;b<nz;b++){ for(var a2=0;a2<nx;a2++){ var k=b*(nx+1)+a2; I.push(k,k+nx+1,k+1,k+1,k+nx+1,k+nx+2); } }
+  var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(P,3)); geo.setIndex(I); geo.computeVertexNormals();
+  geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));
+  var m=new T.Mesh(geo,FAB(c)); return add(g,m); }
+
 /* a throw pillow: two faces sewn round the edge, fullest in the middle, its sides drawn in a little between the corners */
 function pillowGeo(w,h,t){ var n=16, P=[], I=[];
   [1,-1].forEach(function(sd){ var base=P.length/3;
@@ -212,10 +230,16 @@ function likimioBed(g,x0,z0,dressed){ var W=74,L=90.5,x1=x0+W,cx=x0+W/2,t=1.2;
     for(var w=0;w<=17;w++){ box(g,.15,5.5,.15,bx+w*2.04,.8,bz,0x16171a); } for(var w2=1;w2<8;w2++){ box(g,.15,5.5,.15,bx,.8,bz+w2*1.98,0x16171a); box(g,.15,5.5,.15,bx+34.85,.8,bz+w2*1.98,0x16171a); }
     soft(g,12,3,9,bx+3,1.2,bz+3,0xe6e0d4,1); soft(g,10,2.6,8,bx+19,1.2,bz+4,0x9aa58f,1); });
   if(!dressed){ return; }
-  soft(g,72,11,84,x0+1,13.4,z0+5.8,0xf5f2eb,3); soft(g,73,3.6,58,x0+.5,22,z0+31,0xefe9dd,1.6); soft(g,73,3.8,8,x0+.5,22.6,z0+27.5,0xf7f5f0,1.6);
-  soft(g,74.5,1.6,20,x0-.25,25,z0+60,0x5f7357,.7);
-  [[x0+5,z0+7],[x0+37.5,z0+7]].forEach(function(p){ soft(g,31.5,6.5,18,p[0],24.4,p[1],0xffffff,2.6); });
-  soft(g,22,6,13,x0+8,26,z0+19,0x9fb09a,2.4); soft(g,22,6,13,x0+W-30,26,z0+19,0x9fb09a,2.4); soft(g,20,5.5,12,cx-21,26.4,z0+21,0x8a6f66,2.2); soft(g,20,5.5,12,cx+1,26.4,z0+21,0x8a6f66,2.2); soft(g,16,8,4,cx-8,26.6,z0+27,0xf1ede4,1.6);
+  /* the mattress, a duvet that drapes over the sides and the foot with soft folds, the sheet turned down over it,
+     a throw across the foot, and pillows: two to sleep on, two shams standing against the headboard, two cushions and a lumbar */
+  soft(g,72,11,84,x0+1,13.4,z0+5.8,0xf5f2eb,3);
+  drape(g,x0+1,x0+73,z0+30,z0+89.8,24.5,10.5,0xefe9dd,.85,true,.25);
+  soft(g,72.6,2.6,7.5,x0+.7,23.9,z0+26.6,0xf7f5f0,1.3);
+  drape(g,x0+1,x0+73,z0+62,z0+80,25.45,12,0x5f7357,1.15,false,.1);
+  [x0+20.5,x0+53.5].forEach(function(x,i){ pillow(g,31,19,6.8,x,28.2,z0+15.5,0xfbfaf6,i?.03:-.03,-1.2,0); });
+  [x0+19.5,x0+54.5].forEach(function(x,i){ pillow(g,26,20,6.4,x,34.2,z0+11,0x9fb09a,i?-.05:.05,-.36,i?.02:-.02); });
+  [cx-9.8,cx+9.8].forEach(function(x,i){ pillow(g,17,17,5.6,x,33.4,z0+17.8,VELVET(0x8a6f66),i?-.1:.1,-.3,i?-.04:.04); });
+  pillow(g,17,9,4.6,cx,30.6,z0+23.4,0xf1ede4,0,-.22,0);
   herb(g,x0+6,z0+3,36.6,4.2); for(var bk=0;bk<4;bk++){ box(g,1.1,6.5+bk%2,4,x1-14+bk*1.3,36.6,z0+.9,pick([0x2f4f6a,0xd9d2c0,0x7a3a22,0x1b1c1f])); } cyl(g,1.8,3.4,cx+14,36.6,z0+2.8,0xf4f2ec,1.4,14);
 }
 /* Extendable dining table, white marble top, black legs: 63.02" (78.72" with the 15.72" leaf) x 31.52" x 29.92" */
@@ -299,7 +323,29 @@ makePiece('desk','Desk + monitor + lamp','loft',150,function(g){ var q=sub(g,0,0
   box(q,56,1.6,24,35.2,28.4,106,0x8a623b); [[35.6,106.5],[89.8,106.5],[35.6,128],[89.8,128]].forEach(function(p){ box(q,1.4,28.4,1.4,p[0],0,p[1],BLK); });
   box(q,24,14,1,51.2,33,126.4,0x101215); box(q,22.6,12.6,.2,51.9,33.7,126.2,MB(0x8fb6d9)); box(q,6,3,3,60.2,30,125.4,0x101215); box(q,14,.5,9,56.2,30,112,0xb9c0c7);
   cyl(q,2.6,.6,85.6,30,124,BLK); seg(q,[85.6,30,124],[85.6,43,121],.35,BLK); cyl(q,3,4,85.6,42,119.5,0xe0b040,1.6); herb(q,41,123,30,5); });
-makePiece('deskchair','Desk chair','loft',0,function(g){ var q=sub(g,0,0,2.5); soft(q,18,17,2.6,54.2,18,102.4,0x2f3136,1.2); soft(q,17,3,13,54.7,15.5,104.5,0x2f3136,1.3); box(q,1,15.5,1,62.7,0,110,BLK); cyl(q,9,1.2,63.2,0,111,BLK,9,5); });
+makePiece('deskchair','Desk chair','loft',0,function(g){ var q=sub(g,0,0,2.5);
+  /* (the outline it always had, kept by a hidden stand-in) */
+  ghost(q,function(o){ soft(o,18,17,2.6,54.2,18,102.4,0x2f3136,1.2); soft(o,17,3,13,54.7,15.5,104.5,0x2f3136,1.3); box(o,1,15.5,1,62.7,0,110,BLK); cyl(o,9,1.2,63.2,0,111,BLK,9,5); });
+  /* an office chair: five-star base on casters, a gas lift, a padded seat, a mesh back on a curved frame, arms */
+  var cx=63.2, cz=111, frame=0x1c1d20, MESH=0x2b2d31;
+  for(var k=0;k<5;k++){ var a=k/5*6.283+.3, ex=cx+Math.cos(a)*8.2, ez=cz+Math.sin(a)*8.2;
+    seg(q,[cx,3.1,cz],[ex,2.2,ez],.55,frame); cyl(q,.55,1,ex,1.2,ez,frame,.55); ball(q,.95,ex,.95,ez,0x111214,1.1,.9,.7); }
+  cyl(q,1.6,2.4,cx,2.2,cz,frame,1.6); cyl(q,.75,8.4,cx,4.4,cz,0x9a9ea4,.75); cyl(q,1.2,3.2,cx,7.6,cz,frame,1.2);
+  box(q,9,1,9,cx-4.5,12.2,cz-4.5,frame);
+  soft(q,17.4,3.2,16,cx-8.7,13,cz-7.4,0x2f3136,1.5);
+  /* the back: a curved frame holding stretched mesh, joined to the seat by a spine */
+  seg(q,[cx,13.6,cz-6],[cx,16,cz-8.2],.7,frame); seg(q,[cx,16,cz-8.2],[cx,20.5,cz-8.7],.7,frame);
+  var bw=16, bh=16.4, by=18, bz=cz-8.6, n=14, pts=[];
+  for(var i=0;i<=n;i++){ var t=i/n*2-1; pts.push([cx+t*bw/2, bz+ (t*t)*1.8]); }
+  for(var i2=0;i2<n;i2++){ var A=pts[i2], B=pts[i2+1], w=Math.hypot(B[0]-A[0],B[1]-A[1]);
+    var pane=new T.Mesh(new T.BoxGeometry(w+.05,bh,.35),M(MESH)); pane.position.set((A[0]+B[0])/2,by+bh/2,(A[1]+B[1])/2); pane.rotation.y=-Math.atan2(B[1]-A[1],B[0]-A[0]); add(q,pane); }
+  [by,by+bh].forEach(function(y){ for(var i3=0;i3<n;i3++){ seg(q,[pts[i3][0],y,pts[i3][1]],[pts[i3+1][0],y,pts[i3+1][1]],.45,frame); } });
+  [pts[0],pts[n]].forEach(function(p){ seg(q,[p[0],by,p[1]],[p[0],by+bh,p[1]],.45,frame); });
+  soft(q,9,3,1.4,cx-4.5,by+3.5,bz+.6,0x2f3136,.6);
+  /* arms */
+  [-1,1].forEach(function(sd){ var ax=cx+sd*7.8; seg(q,[cx+sd*4.4,13.2,cz-1],[ax,15.5,cz-1],.5,frame); seg(q,[ax,15.5,cz-1],[ax,21.5,cz-2.5],.5,frame);
+    soft(q,2.6,1.3,9,ax-1.3,21.2,cz-6.5,0x1b1c1f,.5); });
+});
 makePiece('swivel','43" TV on swivel arm','loft',80,function(g){ var q=sub(g,0,0,2.5);
   var m=new T.Mesh(new T.BoxGeometry(1.5,22,38),M(0x0b0d10)); m.position.set(14,46,113); m.rotation.y=Math.PI/4; add(q,m); wallpic(q,36,20,14.65,46,112.35,new T.MeshBasicMaterial({map:tvT()}),Math.PI*3/4); box(q,14,1.6,1.6,0,45,112.2,0x555a60); box(q,1,8,8,0,42,109,0x555a60); },null,'wall');
 makePiece('loftplant','Monstera','loft',0,function(g){ monstera(g,11,125.5,0,18); },null,'plant');

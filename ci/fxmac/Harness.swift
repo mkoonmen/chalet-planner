@@ -146,28 +146,31 @@ struct Shot { let name: String; let viewID: String; let minutes: Double; var fx 
         let prints = CamState.standing(at: SIMD3(63, 96 + 60, 52), looking: SIMD3(63, 96 + 61, 0), fov: 58)
         let vines = CamState.standing(at: SIMD3(92, 56, 226), looking: SIMD3(60, 104, 140), fov: 74)
         let green = CamState.standing(at: SIMD3(84, 50, 128), looking: SIMD3(6, 36, 88), fov: 60)
+        // Every shot is the plain picture: that is what the phone and the Mac app show (the soft-shading pass is off in
+        // the app; see README). "living-2-finished" is kept only to keep an eye on the pass itself.
+        let chair = CamState.standing(at: SIMD3(112, 96 + 46, 96), looking: SIMD3(60, 96 + 16, 122), fov: 64)
+        let bedside = CamState.standing(at: SIMD3(120, 96 + 44, 70), looking: SIMD3(52, 96 + 22, 40), fov: 70)
         shots = [
-            Shot(name: "living-1-plain", viewID: "living", minutes: 780, fx: false),
-            Shot(name: "living-2-finished", viewID: "living", minutes: 780),
-            Shot(name: "living-3-occlusion", viewID: "living", minutes: 780, debug: 1),
-            Shot(name: "sofa-1-plain", viewID: "living", minutes: 900, fx: false, cam: sofa),
-            Shot(name: "sofa-2-finished", viewID: "living", minutes: 900, cam: sofa),
-            Shot(name: "dining-1-plain", viewID: "dining", minutes: 750, fx: false),
-            Shot(name: "dining-2-finished", viewID: "dining", minutes: 750),
-            Shot(name: "table-2-finished", viewID: "dining", minutes: 750, cam: table),
-            Shot(name: "bar-2-finished", viewID: "dining", minutes: 750, cam: bar),
-            Shot(name: "prints-2-finished", viewID: "bed", minutes: 660, cam: prints),
-            Shot(name: "vines-2-finished", viewID: "living", minutes: 780, cam: vines),
-            Shot(name: "green-2-finished", viewID: "living", minutes: 780, cam: green),
-            Shot(name: "kitchen-2-finished", viewID: "kitchen", minutes: 600),
-            Shot(name: "loft-2-finished", viewID: "loft", minutes: 840),
-            Shot(name: "loft2-2-finished", viewID: "loft2", minutes: 840),
-            Shot(name: "bed-2-finished", viewID: "bed", minutes: 660),
-            Shot(name: "stairs-2-finished", viewID: "stairs", minutes: 780),
-            Shot(name: "outside-2-finished", viewID: "outside", minutes: 930),
-            Shot(name: "plan-2-finished", viewID: "planMain", minutes: 780),
-            Shot(name: "planloft-2-finished", viewID: "planLoft", minutes: 780),
-            Shot(name: "dusk-2-finished", viewID: "living", minutes: 975)
+            Shot(name: "living", viewID: "living", minutes: 780, fx: false),
+            Shot(name: "sofa", viewID: "living", minutes: 900, fx: false, cam: sofa),
+            Shot(name: "dining", viewID: "dining", minutes: 750, fx: false),
+            Shot(name: "table", viewID: "dining", minutes: 750, fx: false, cam: table),
+            Shot(name: "bar", viewID: "dining", minutes: 750, fx: false, cam: bar),
+            Shot(name: "prints", viewID: "bed", minutes: 660, fx: false, cam: prints),
+            Shot(name: "vines", viewID: "living", minutes: 780, fx: false, cam: vines),
+            Shot(name: "green", viewID: "living", minutes: 780, fx: false, cam: green),
+            Shot(name: "kitchen", viewID: "kitchen", minutes: 600, fx: false),
+            Shot(name: "loft", viewID: "loft", minutes: 840, fx: false),
+            Shot(name: "loft2", viewID: "loft2", minutes: 840, fx: false),
+            Shot(name: "bed", viewID: "bed", minutes: 660, fx: false),
+            Shot(name: "bedside", viewID: "bed", minutes: 660, fx: false, cam: bedside),
+            Shot(name: "chair", viewID: "loft", minutes: 840, fx: false, cam: chair),
+            Shot(name: "stairs", viewID: "stairs", minutes: 780, fx: false),
+            Shot(name: "outside", viewID: "outside", minutes: 930, fx: false),
+            Shot(name: "plan", viewID: "planMain", minutes: 780, fx: false),
+            Shot(name: "planloft", viewID: "planLoft", minutes: 780, fx: false),
+            Shot(name: "dusk", viewID: "living", minutes: 975, fx: false),
+            Shot(name: "living-2-finished", viewID: "living", minutes: 780)
         ]
         after(170) { [self] in note("gave up"); exit(2) }
         Task { @MainActor in
