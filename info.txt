@@ -1,0 +1,24 @@
+sky true room light true levels in 3.2 out 0.7
+shader ready true 
+saved living
+saved sofa
+saved dining
+saved table
+saved bar
+saved prints
+saved vines
+saved green
+saved kitchen
+saved loft
+saved loft2
+saved bed
+saved bedside
+saved chair
+saved stairs
+saved outside
+saved plan
+saved planloft
+saved dusk
+saved living-2-finished
+frames 70
+done
