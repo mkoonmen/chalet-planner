@@ -1,0 +1,48 @@
+== BEFORE: 8 problems, 6 warnings, cost 1037
+  problem route-stairs-desk | Top of stairs → desk: only 1′ 2″ | Tightest between the LIKIMIO Cal king bed (green) and the desk chair. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 16.0 movers ["bed", "deskchair"]
+  problem closet-main | Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ to stand there and slide them open. | deficit 14.1 movers ["bar"]
+  problem seat-desk-2 | Desk + monitor + lamp: 1′ 6″ behind the chair | Measured from its edge to the LIKIMIO Cal king bed (green). 3 ft lets someone sit while others pass; 2′ 6″ is the least that's comfortable. | deficit 12.0 movers []
+  problem route-door-closet | Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 12.0 movers ["chairN2", "corner"]
+  problem heat-greenwall | Green wall is on top of the baseboard heater | That's a fire risk. Keep furniture 6–12″ off the heater. | deficit 12.0 movers []
+  problem route-door-dining | Front door → dining table: only 1′ 8″ | Tightest between the shoe cabinet and the palm. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 10.0 movers ["shoe", "palm"]
+  problem route-door-kitchen | Front door → kitchen: only 1′ 8″ | Tightest between the shoe cabinet and the palm. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 10.0 movers ["shoe", "palm"]
+  problem route-door-sofa | Front door → living room: only 1′ 8″ | Tightest between the palm and the shoe cabinet. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 10.0 movers ["palm", "shoe"]
+  warning closet-loft | Only 2′ 2″ in front of the loft closet doors | LIKIMIO Cal king bed (green) is the closest thing. You need about 2′ 6″ to stand there and slide them open. | deficit 4.2 movers ["bed"]
+  warning route-stairs-closet | Top of stairs → loft closet: 2′ 2″ | Tightest between the LIKIMIO Cal king bed (green) and the closet. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 4.0 movers ["bed"]
+  warning seat-table-2 | Extendable dining table (63–79″): 2′ 2″ behind the chairs | Measured from its edge to the corner cabinet. 3 ft lets someone sit while others pass; 2′ 6″ is the least that's comfortable. | deficit 4.0 movers []
+  warning heat-monstera | Monstera is close to the baseboard heater | Leave at least 6″ so it doesn't scorch or block the heat. | deficit 3.0 movers []
+  warning heat-snake | Snake plant is close to the baseboard heater | Leave at least 6″ so it doesn't scorch or block the heat. | deficit 3.0 movers []
+  warning heat-sofa | U sectional is close to the baseboard heater | Leave at least 6″ so it doesn't scorch or block the heat. | deficit 3.0 movers []
+  note tv-tv | The 65″ TV is about 11′ 0″ from the U sectional | A 65″ screen fills your view best from 5′ 6″–8′ 6″. From here it's fine for everyday watching, just less of a movie-theater feel. | deficit 0.0 movers []
+  route door-kitchen 20.0
+  route door-sofa 20.0
+  route door-dining 20.0
+  route door-closet 18.0
+  route stairs-desk 14.0
+  route stairs-closet 26.0
+  route stairs-bath 36.0
+  route bed-a 14.0
+  route bed-b 26.0
+== AFTER FIX: 4 problems, 2 warnings, cost 503
+  problem route-stairs-desk | Top of stairs → desk: only 1′ 2″ | Tightest between the LIKIMIO Cal king bed (green) and the desk chair. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 16.0 movers ["bed", "deskchair"]
+  problem closet-main | Only 1′ 4″ in front of the closet doors | Bar cabinet + mini fridge is the closest thing. You need about 2′ 6″ to stand there and slide them open. | deficit 14.1 movers ["bar"]
+  problem seat-desk-2 | Desk + monitor + lamp: 1′ 6″ behind the chair | Measured from its edge to the LIKIMIO Cal king bed (green). 3 ft lets someone sit while others pass; 2′ 6″ is the least that's comfortable. | deficit 12.0 movers []
+  problem route-door-closet | Front door → closet: only 1′ 6″ | Tightest between the dining chair and the corner cabinet. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 12.0 movers ["chairN2", "corner"]
+  warning route-door-kitchen | Front door → kitchen: 2′ 0″ | Tightest between the kitchen wall and the dining chair. 3 ft is a comfortable walkway, 2′ 6″ is snug, under 22″ means turning sideways. | deficit 5.9 movers ["chairS2"]
+  warning seat-table-2 | Extendable dining table (63–79″): 2′ 2″ behind the chairs | Measured from its edge to the corner cabinet. 3 ft lets someone sit while others pass; 2′ 6″ is the least that's comfortable. | deficit 4.0 movers []
+  note tv-tv | The 65″ TV is about 10′ 6″ from the U sectional | A 65″ screen fills your view best from 5′ 6″–8′ 6″. From here it's fine for everyday watching, just less of a movie-theater feel. | deficit 0.0 movers []
+  route door-kitchen 24.1
+  route door-sofa 37.0
+  route door-dining 37.0
+  route door-closet 18.0
+  route stairs-desk 14.0
+  route stairs-closet 30.0
+  route stairs-bath 36.0
+  route bed-a 14.0
+  route bed-b 30.0
+  move heat-greenwall greenwall 10.0 0.0 | Moved the green wall 10″ away from the sofa wall.
+  move heat-sofa sofa 4.0 -4.0 | Moved the U sectional 5½″ away from the sofa wall and away from the front wall.
+  move heat-snake snake 0.0 -6.0 | Moved the snake plant 6″ away from the front wall.
+  move heat-monstera monstera 0.0 -6.0 | Moved the monstera 6″ away from the front wall.
+  move closet-loft bed -4.0 0.0 | Moved the LIKIMIO Cal king bed (green) 4″ toward the end wall.
+  move route-door-kitchen palm -84.0 -24.0 | Moved the palm 7′ 3½″, to beside the U sectional.

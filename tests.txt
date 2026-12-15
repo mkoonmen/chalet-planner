@@ -1,0 +1,40 @@
+	 Executed 1 test, with 0 failures (0 unexpected) in 6.737 (6.741) seconds
+	 Executed 25 tests, with 0 failures (0 unexpected) in 8.631 (8.710) seconds
+	 Executed 35 tests, with 0 failures (0 unexpected) in 151.298 (151.410) seconds
+	 Executed 35 tests, with 0 failures (0 unexpected) in 151.298 (151.413) seconds
+	 Executed 9 tests, with 0 failures (0 unexpected) in 135.930 (135.951) seconds
+Test Case '-[ChaletTests.ModelTests testDraggingKeepsPiecesOutOfThings]' passed (0.492 seconds).
+Test Case '-[ChaletTests.ModelTests testDraggingLinesUpMiddles]' passed (0.010 seconds).
+Test Case '-[ChaletTests.ModelTests testMoveInTapeReadings]' passed (0.048 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeFuzz0]' passed (12.100 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeFuzz1]' passed (17.257 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeFuzz2]' passed (11.821 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeFuzz3]' passed (11.509 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeNamedLayouts]' passed (82.689 seconds).
+Test Case '-[ChaletTests.ModelTests testRearrangeSeeds]' passed (0.005 seconds).
+Test Case '-[ChaletTests.RenderTests testPostFXShadesAStepAndLeavesFlatWallsAlone]' passed (6.737 seconds).
+Test Case '-[ChaletTests.RulesTests testAcceptedIssues]' passed (2.272 seconds).
+Test Case '-[ChaletTests.RulesTests testApprovedLayoutBumps]' passed (0.009 seconds).
+Test Case '-[ChaletTests.RulesTests testBlockedPathIsMeasured]' passed (0.009 seconds).
+Test Case '-[ChaletTests.RulesTests testCordsAndLoads]' passed (0.728 seconds).
+Test Case '-[ChaletTests.RulesTests testDoorSwingAndLandingAreCaught]' passed (0.017 seconds).
+Test Case '-[ChaletTests.RulesTests testFitCheckOnTheApprovedLayout]' passed (0.021 seconds).
+Test Case '-[ChaletTests.RulesTests testFixWhatICan]' passed (2.468 seconds).
+Test Case '-[ChaletTests.RulesTests testFloorPlanPDF]' passed (0.744 seconds).
+Test Case '-[ChaletTests.RulesTests testGettingThingsIn]' passed (0.060 seconds).
+Test Case '-[ChaletTests.RulesTests testKeepsTheTVInView]' passed (0.340 seconds).
+Test Case '-[ChaletTests.RulesTests testLayoutIdeas]' passed (0.061 seconds).
+Test Case '-[ChaletTests.RulesTests testLoftHeadroomSlopes]' passed (0.001 seconds).
+Test Case '-[ChaletTests.RulesTests testModelLoads]' passed (0.013 seconds).
+Test Case '-[ChaletTests.RulesTests testMoveInOrder]' passed (0.290 seconds).
+Test Case '-[ChaletTests.RulesTests testOneFixMovesOneThing]' passed (0.224 seconds).
+Test Case '-[ChaletTests.RulesTests testOpenFloorPerRoom]' passed (0.058 seconds).
+Test Case '-[ChaletTests.RulesTests testRoomBehindChairs]' passed (0.043 seconds).
+Test Case '-[ChaletTests.RulesTests testRoomsAndPathWidths]' passed (0.040 seconds).
+Test Case '-[ChaletTests.RulesTests testRotationFootprint]' passed (1.174 seconds).
+Test Case '-[ChaletTests.RulesTests testSavedFileRoundTrip]' passed (0.024 seconds).
+Test Case '-[ChaletTests.RulesTests testSnapPullsPieceToWall]' passed (0.009 seconds).
+Test Case '-[ChaletTests.RulesTests testSunIsSouthAtNoonInWinter]' passed (0.002 seconds).
+Test Case '-[ChaletTests.RulesTests testTableBringsItsChairs]' passed (0.007 seconds).
+Test Case '-[ChaletTests.RulesTests testUpgradeFromFirstVersion]' passed (0.007 seconds).
+Test Case '-[ChaletTests.RulesTests testUpgradeTucksChairs]' passed (0.012 seconds).

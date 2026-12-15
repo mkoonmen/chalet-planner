@@ -1,0 +1,4 @@
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/MeshLibrary.swift:146:44: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/MeshLibrary.swift:159:44: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/RealModels.swift:61:46: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'
+/Users/runner/work/chalet-planner/chalet-planner/Chalet/Scene/RealModels.swift:65:47: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)'
