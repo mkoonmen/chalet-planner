@@ -171,6 +171,8 @@ struct PlannerView: View {
             }
             // a solid backing: at half height the default glass lets the plan and the toolbar show through the text
             .presentationBackground(.thickMaterial)
+            // on a Mac a sheet is a panel in the window: give it room for its buttons and lists
+            .frame(minWidth: onMac ? 640 : nil, idealWidth: onMac ? 700 : nil, minHeight: onMac ? 720 : nil)
         }
         .shareFile($share)
         .onChange(of: scene.requestShare) { _, next in

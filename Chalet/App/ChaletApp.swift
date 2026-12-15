@@ -118,8 +118,10 @@ enum MacWindow {
         for case let ws as UIWindowScene in UIApplication.shared.connectedScenes {
             ws.titlebar?.titleVisibility = .hidden
             ws.titlebar?.toolbar = nil
-            // a large minimum first makes the first window open big; then it can be made smaller again
-            ws.sizeRestrictions?.minimumSize = CGSize(width: 1360, height: 880)
+            // a large minimum first makes the first window open big (but inside the screen, above the Dock); then it can
+            // be made smaller again
+            let screen = ws.screen.bounds.size
+            ws.sizeRestrictions?.minimumSize = CGSize(width: min(1360, screen.width - 120), height: min(860, screen.height - 190))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 ws.sizeRestrictions?.minimumSize = CGSize(width: 900, height: 620)
                 ws.sizeRestrictions?.maximumSize = CGSize(width: 10000, height: 10000)

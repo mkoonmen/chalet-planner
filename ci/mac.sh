@@ -19,7 +19,7 @@ BIN="$APP/Contents/MacOS/Chalet"
 shot() {   # shot NAME [switches...]
   local name=$1; shift
   pkill -x Chalet 2>/dev/null; sleep 1
-  "$BIN" -tipsSeen7 YES -gesturesSeen YES -noglide "$@" > build/run-$name.log 2>&1 &
+  "$BIN" -tipsSeen7 YES -gesturesSeen YES -noglide -camlog "$@" > $OUT/run-$name.log 2>&1 &
   local pid=$!
   sleep ${WAIT:-14}
   if kill -0 $pid 2>/dev/null; then
@@ -29,11 +29,13 @@ shot() {   # shot NAME [switches...]
     sips -Z 1600 "$OUT/shots/$name.png" >/dev/null 2>&1
     echo "$name: open" >> $OUT/summary.txt
   else
-    echo "$name: NOT RUNNING" >> $OUT/summary.txt; tail -20 build/run-$name.log >> $OUT/summary.txt
+    echo "$name: NOT RUNNING" >> $OUT/summary.txt; tail -20 $OUT/run-$name.log >> $OUT/summary.txt
   fi
 }
 # first, exactly as a person opens it (no switches at all), twice
 pkill -x Chalet 2>/dev/null
+# (a window is put back where it was last time: start from nothing, as on a Mac that never ran the app)
+rm -rf ~/Library/Containers/com.michaelkoonmen.chalet/Data/Library/Saved\ Application\ State ~/Library/Saved\ Application\ State/com.michaelkoonmen.chalet.savedState 2>/dev/null
 open -n "$APP"; sleep 25
 pgrep -x Chalet >/dev/null && echo "plain launch: open after 25s" >> $OUT/summary.txt || echo "plain launch: NOT RUNNING" >> $OUT/summary.txt
 screencapture -x -o $OUT/shots/0-first-open.png; sips -Z 1600 $OUT/shots/0-first-open.png >/dev/null 2>&1

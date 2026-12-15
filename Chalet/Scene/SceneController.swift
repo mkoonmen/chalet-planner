@@ -681,9 +681,24 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         let e = SIMD3(Float(eye.x * u), Float(eye.y * u), Float(eye.z * u))
         let t = SIMD3(Float(look.x * u), Float(look.y * u), Float(look.z * u))
         camera.look(at: t, from: e, relativeTo: nil)
-        camera.camera.fieldOfViewInDegrees = Float(cam.fov)
+        camera.camera.fieldOfViewInDegrees = Float(SceneController.verticalFOV(cam.fov, size: arView.bounds.size))
         let far = Float(cam.lookAround ? 12 : cam.dist * u + 12)
         sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: max(14, far), depthBias: 1.2)
+    }
+
+    /// The views were framed for a phone held upright. In a wide window (the Mac) the same vertical angle would take in a
+    /// very wide slice of the room and stretch the edges, so the angle narrows with the window's width.
+    nonisolated static func verticalFOV(_ fov: Double, size: CGSize) -> Double {
+        guard size.height > 1, size.width > size.height else { return fov }
+        let aspect = Double(size.width / size.height)
+        return 2 * atan(tan(fov * .pi / 360) / aspect.squareRoot()) * 180 / .pi
+    }
+
+    /// For the Mac screenshot run: what the camera is doing, every two seconds, on standard error.
+    private func logCamera() {
+        let t = camera.transformMatrix(relativeTo: nil).columns.3
+        FileHandle.standardError.write(Data("camera at \(t.x) \(t.y) \(t.z) fov \(camera.camera.fieldOfViewInDegrees) view \(arView.bounds.size) plan \(cam.plan) pitch \(cam.pitch) dist \(cam.dist) moving \(camTo != nil)\n".utf8))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.logCamera() }
     }
 
     // MARK: per-frame work
@@ -1810,5 +1825,6 @@ final class SceneController: NSObject, ObservableObject, UIGestureRecognizerDele
         if value("-front") == "north" { store.update(undoable: false) { $0.frontFaces = 0 }; applySiteOrientation(); updateSun() }
         if value("-fit") != nil { setFitVisible(true) }
         if let w = value("-walk") { startWalk(w == "loft" ? .loft : .main) }
+        if args.contains("-camlog") { logCamera() }
     }
 }
