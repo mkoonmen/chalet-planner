@@ -13,6 +13,11 @@ xcodebuild archive -project Chalet.xcodeproj -scheme Chalet -configuration Relea
 a=$?
 grep -E "error:|\*\* ARCHIVE" build/archive-mac.log | sort -u | head -40 >> ship.txt
 if [ $a -ne 0 ]; then echo "MAC ARCHIVE FAILED" >> ship.txt; tail -40 build/archive-mac.log >> ship.txt; exit 1; fi
+# An unsigned archive carries no entitlements, and the export re-signs with the ones it finds there: sign it ad hoc
+# with the Mac entitlements (the app sandbox Apple requires) so the cloud signature keeps them.
+APPX=build/ChaletMac.xcarchive/Products/Applications/Chalet.app
+codesign --force --sign - --entitlements Chalet/App/Chalet-Mac.entitlements --timestamp=none "$APPX" >> ship.txt 2>&1
+codesign -d --entitlements :- "$APPX" 2>/dev/null | grep -c "app-sandbox" | sed 's/^/sandbox entitlement present: /' >> ship.txt
 cat > build/ExportOptionsMac.plist <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
