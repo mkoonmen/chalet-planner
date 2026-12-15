@@ -49,7 +49,7 @@ struct AddSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search: sofa, lamp, shelf…")
             .navigationTitle("Add furniture")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .sheet(isPresented: $custom) { ProductForm(store: store, scene: scene, floor: floor, shopping: false) { dismiss() } }
         }
         .onAppear { floor = scene.activeFloor }
@@ -239,7 +239,7 @@ struct OutletsSheet: View {
             }
             .navigationTitle("Outlets & wiring")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -291,7 +291,7 @@ struct ShopSheet: View {
             }
             .navigationTitle("Shopping & budget")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .sheet(isPresented: $adding) { ProductForm(store: store, scene: scene, floor: scene.activeFloor, shopping: true) { dismiss() } }
         }
     }
@@ -402,7 +402,7 @@ struct LayoutsSheet: View {
             }
             .navigationTitle("Layouts")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .alert("Rename layout", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Name", text: $newName)
                 Button("Save") { if let r = renaming { store.rename(r.id, to: newName) }; renaming = nil }
@@ -454,7 +454,7 @@ struct ARSheet: View {
             }
             .navigationTitle("See it in AR")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
         }
         .presentationDetents([.medium])
     }
@@ -630,7 +630,7 @@ struct FitSheet: View {
             .navigationTitle("Fit check")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Show paths") { scene.setFitVisible(true); scene.applyView(scene.activeFloor == .loft ? "planLoft" : "planMain"); dismiss() }
                 }
@@ -811,7 +811,7 @@ struct PiecesSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a piece")
             .navigationTitle("Furniture (\(store.current.pieces.count))")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -903,7 +903,7 @@ struct MoveInSheet: View {
             .navigationTitle("Move-in day")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         if let url = PlanPDF.make(store.current, rules: store.rules, fit: scene.fit) { share = ShareItem(url: url) }

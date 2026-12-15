@@ -176,7 +176,7 @@ function drape(g,x0,x1,zh,z1,top,hang,c,r,foot,wave){ wave=wave===undefined?.2:w
   var X0=x0-hang-arc, X1=x1+hang+arc, Z1=foot?z1+hang+arc:z1;
   for(var j=0;j<=nz;j++){ for(var i=0;i<=nx;i++){ var u=X0+(X1-X0)*i/nx, v=zh+(Z1-zh)*j/nz;
     var ox=u<x0?u-x0:(u>x1?u-x1:0), oz=v>z1?v-z1:0, d=Math.sqrt(ox*ox+oz*oz), px=u, pz=v, py=top;
-    py+=.22*Math.sin(u*.21+v*.07)+.16*Math.sin(v*.33-u*.05);
+    py+=.07*Math.sin(u*.21+v*.07)+.05*Math.sin(v*.33-u*.05)+.035*Math.sin(u*.9+v*.4);
     if(d>0){ var nxo=ox/d, nzo=oz/d, out, down;
       if(d<=arc){ var a=d/r; out=r*Math.sin(a); down=r*(1-Math.cos(a)); } else { var t=d-arc, f=Math.min(1,t/hang); out=r; down=r+t;
         /* folds in the hanging part: in and out by up to `wave`, never past the frame's edge */

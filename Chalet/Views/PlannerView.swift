@@ -436,6 +436,7 @@ struct WalkControls: View {
                 .glassEffect(.regular, in: .capsule)
             Spacer()
             HStack(alignment: .bottom) {
+                if !onMac {
                 ZStack {
                     Circle().fill(.black.opacity(0.18)).frame(width: 132, height: 132)
                     Circle().stroke(.white.opacity(0.6), lineWidth: 2).frame(width: 132, height: 132)
@@ -454,6 +455,7 @@ struct WalkControls: View {
                         withAnimation(.snappy) { knob = .zero }
                         scene.walkInput = .zero
                     })
+                }
                 Spacer()
                 Button { scene.toggleWalkFloor() } label: {
                     Label(scene.walkFloor == .main ? "Upstairs" : "Downstairs", systemImage: scene.walkFloor == .main ? "arrow.up.right" : "arrow.down.left")
