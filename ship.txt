@@ -1,0 +1,12 @@
+key check: header found=False, pasted lines=4, key characters=200 (Apple keys are about 200)
+Mac build number 202612150502
+** ARCHIVE SUCCEEDED **
+build/ChaletMac.xcarchive/Products/Applications/Chalet.app: replacing existing signature
+sandbox entitlement present: 1
+2026-12-15 05:04:18.559 xcodebuild[2852:12061] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/Chalet_2026-12-15_05-04-18.550.xcdistributionlogs".
+2026-12-15 05:04:39.188 xcodebuild[2852:12061] Starting upload
+Uploaded Chalet
+** EXPORT SUCCEEDED **
+
+UPLOADED Mac build 202612150502
+Tue Dec 15 05:05:47 UTC 2026
